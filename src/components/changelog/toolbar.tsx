@@ -365,7 +365,8 @@ export function ChangelogToolbar({
         <div className="min-w-0 max-w-full overflow-x-auto [scrollbar-width:none] @7xl/list:shrink-0">
           <TypeFilter view={view} query={query} go={go} />
         </div>
-        <div className="flex min-w-[10rem] flex-1 items-center gap-2">
+        {/* The people take their own row unless room for a couple of chips is left beside Type: never just "All" and "+N". */}
+        <div className="flex min-w-[min(24rem,100%)] flex-1 items-center gap-2">
           <span aria-hidden className="mx-1 hidden h-5 w-px shrink-0 bg-border @7xl/list:block" />
           <People view={view} query={query} go={go} />
         </div>

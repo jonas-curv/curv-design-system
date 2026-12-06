@@ -475,6 +475,8 @@ test('list and toolbar follow the list card\'s own width, not the window\'s', as
   assert.match(divider.className, /\bhidden\b/, 'the divider takes no room when the rows stack, so every row starts at one edge');
   assert.match(divider.className, /@7xl\/list:block/);
   assert.doesNotMatch(toolbar.outerHTML, /\binvisible\b/);
+  const people = c.querySelector('[role="group"][aria-label="Author"]').parentElement;
+  assert.match(people.className, /min-w-\[min\(24rem,100%\)\]/, 'the people wrap to their own row rather than shrink to All and +N, and never overflow a phone');
   const typeWrap = c.querySelector('[aria-label="Type"]').parentElement;
   assert.match(typeWrap.className, /overflow-x-auto/, 'the type filter scrolls when it is wider than the card, never clips');
   assert.match(typeWrap.className, /\bmax-w-full\b/);
