@@ -109,7 +109,7 @@ export function ChangelogPage({ view, query, basePath, lastSeenAt, timeZone }: C
           <div ref={bodyRef} className="@container flex flex-col gap-4">
             <ActivityChart view={view} query={query} by={by} onBy={changeBy} go={go} />
             <div className="flex items-start gap-5">
-              <div className="min-w-0 flex-1">
+              <div className="@container/list min-w-0 flex-1">
                 <ChangelogList
                   view={view}
                   query={{ ...query, by }}

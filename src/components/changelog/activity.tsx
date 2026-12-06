@@ -10,11 +10,14 @@ import type { ChangelogBucket, ChangelogGrouping, ChangelogPersonRow, ChangelogQ
 import type { Patch } from "./toolbar";
 import { firstName, PersonMark } from "./marks";
 
-/** Bar slot and bar width per grouping. */
-const SIZE: Record<ChangelogGrouping, { pitch: number; bar: number }> = {
-  day: { pitch: 18, bar: 14 },
-  week: { pitch: 36, bar: 26 },
-  month: { pitch: 72, bar: 52 },
+/**
+ * Per grouping: the least slot width, the bar's width in it, and the widest a bar grows. A history shorter than the
+ * card stretches its slots to fill it (the bars grow with them, up to `max`); a longer one scrolls.
+ */
+const SIZE: Record<ChangelogGrouping, { pitch: number; bar: number; max: number }> = {
+  day: { pitch: 18, bar: 14, max: 24 },
+  week: { pitch: 36, bar: 26, max: 40 },
+  month: { pitch: 72, bar: 52, max: 64 },
 };
 const MAX_BAR = 140;
 /** The bar band: the tallest bar plus 4px of air; the axis labels sit under it. */
@@ -47,7 +50,10 @@ export function ActivityChart({
   onBy: (by: ChangelogGrouping) => void;
   go: (patch: Patch) => void;
 }) {
-  const { pitch, bar } = SIZE[by];
+  const { pitch, bar, max } = SIZE[by];
+  /** The bar's width in its slot: `bar` at the least slot width, growing with the slot up to `max`. */
+  // A bar keeps its share of a stretched slot, up to a cap, so a short history still reads as bars, not blocks.
+  const barShare = `${((bar / pitch) * 100).toFixed(3)}%`;
   const buckets = React.useMemo(() => bucketActivity(view.activity, by, view.todayKey), [view.activity, by, view.todayKey]);
   const people = React.useMemo(() => new Map(view.people.map((p) => [p.key, p])), [view.people]);
   const { top, ticks } = React.useMemo(() => niceTicks(Math.max(0, ...buckets.map((b) => b.count))), [buckets]);
@@ -177,12 +183,15 @@ export function ActivityChart({
             ref={scrollerRef}
             role="group"
             aria-label={GROUP_LABEL[by]}
-            className="relative flex flex-row-reverse overflow-x-auto overflow-y-hidden pb-1.5 [scrollbar-width:thin]"
+            className="relative flex flex-row-reverse overflow-x-auto overflow-y-hidden pb-1.5 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]"
             onBlur={(e) => {
               if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHot(null);
             }}
           >
-            <div className="relative flex flex-none flex-row-reverse pr-2" style={{ width: buckets.length * pitch + 8, height: PLOT_HEIGHT }}>
+            <div
+              className="relative flex flex-none flex-row-reverse pr-2"
+              style={{ minWidth: `max(100%, ${buckets.length * pitch + 8}px)`, height: PLOT_HEIGHT }}
+            >
               {buckets.map((b, i) => (
                 <button
                   key={b.key}
@@ -206,18 +215,22 @@ export function ActivityChart({
                     enter(i);
                   }}
                   onClick={() => go({ day: exact(b) ? null : { from: b.from, to: b.to }, selected: null, show: CHANGELOG_PAGE_SIZE })}
-                  className="relative flex flex-none items-end justify-center p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  style={{ width: pitch, height: BAND }}
+                  className="relative flex shrink-0 grow items-end justify-center p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  style={{ flexBasis: pitch, height: BAND }}
                 >
                   <span
                     className={cn("block rounded-b-[1px] rounded-t-[2px]", marked(i) ? "bg-chart" : "bg-chart-prev")}
-                    style={{ width: bar, height: Math.max(2, Math.round((b.count / top) * MAX_BAR)) }}
+                    style={{ width: barShare, maxWidth: max, height: Math.max(2, Math.round((b.count / top) * MAX_BAR)) }}
                   />
                   {b.mark && (
                     <span
                       aria-hidden
-                      className="absolute top-[148px] whitespace-nowrap text-micro text-muted-foreground"
-                      style={{ left: (pitch - bar) / 2 }}
+                      className={cn(
+                        "absolute top-[148px] whitespace-nowrap text-micro text-muted-foreground",
+                        // Every month is labelled, so each label sits under its own bar; day and week marks start where their bar does.
+                        by === "month" && "-translate-x-1/2",
+                      )}
+                      style={{ left: by === "month" ? "50%" : `calc((100% - min(${barShare}, ${max}px)) / 2)` }}
                     >
                       {b.mark}
                     </span>

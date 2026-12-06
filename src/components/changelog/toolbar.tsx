@@ -58,7 +58,7 @@ export function SearchBox({ q, go }: { q: string; go: (patch: Patch) => void }) 
   });
 
   return (
-    <div className="relative w-60">
+    <div className="relative min-w-0 flex-1 @5xl/list:w-60 @5xl/list:flex-none">
       <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
       <Input
         ref={ref}
@@ -283,45 +283,36 @@ function DayFilter({ view, query, go }: { view: ChangelogView; query: ChangelogQ
   );
 }
 
-/** The list card's header: one row at common widths; it wraps to two on a narrow window, and the divider then steps out of sight. */
+/**
+ * The list card's header, laid out by the list's own width. Wide: one row, search, type, people, then the date. Narrower:
+ * search and date on the first row, type and people on the second, every row starting at the same edge. The type filter
+ * scrolls sideways when it is wider than the card; people that do not fit fold into "+N".
+ */
 export function ChangelogToolbar({ view, query, go }: { view: ChangelogView; query: ChangelogQuery; go: (patch: Patch) => void }) {
-  const rowRef = React.useRef<HTMLDivElement>(null);
-  const typeRef = React.useRef<HTMLDivElement>(null);
-  const peopleRef = React.useRef<HTMLDivElement>(null);
-  const [wrapped, setWrapped] = React.useState(false);
   const filtered = isFiltered(query);
-
-  React.useLayoutEffect(() => {
-    const row = rowRef.current;
-    if (!row || typeof ResizeObserver === "undefined") return;
-    const measure = () => {
-      const type = typeRef.current;
-      const people = peopleRef.current;
-      if (type && people) setWrapped(people.offsetTop > type.offsetTop + type.offsetHeight / 2);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(row);
-    return () => ro.disconnect();
-  }, []);
-
   return (
-    <div ref={rowRef} className="flex min-h-8 flex-wrap items-center gap-2">
+    <div className="flex min-h-8 flex-col gap-2 @5xl/list:flex-row @5xl/list:items-center">
       <h1 className="sr-only">Changelog</h1>
-      <SearchBox q={query.q} go={go} />
-      <div ref={typeRef}>
-        <TypeFilter view={view} query={query} go={go} />
+      <div className="flex items-center gap-2 @5xl/list:contents">
+        <SearchBox q={query.q} go={go} />
+        <div className="flex shrink-0 items-center gap-2 @5xl/list:order-last">
+          {filtered && (
+            <Button variant="ghost" size="sm" onClick={() => go({ types: [], authors: [], agents: [], day: null, q: "", selected: null, show: CHANGELOG_PAGE_SIZE })}>
+              Clear
+            </Button>
+          )}
+          <DayFilter view={view} query={query} go={go} />
+        </div>
       </div>
-      <div ref={peopleRef} className="flex min-w-[10rem] flex-1 items-center gap-2">
-        <span aria-hidden className={cn("mx-1 h-5 w-px shrink-0 bg-border", wrapped && "invisible")} />
-        <People view={view} query={query} go={go} />
+      <div className="flex min-w-0 flex-wrap items-center gap-2 @5xl/list:contents">
+        <div className="min-w-0 max-w-full overflow-x-auto [scrollbar-width:none] @5xl/list:shrink-0">
+          <TypeFilter view={view} query={query} go={go} />
+        </div>
+        <div className="flex min-w-[10rem] flex-1 items-center gap-2">
+          <span aria-hidden className="mx-1 hidden h-5 w-px shrink-0 bg-border @5xl/list:block" />
+          <People view={view} query={query} go={go} />
+        </div>
       </div>
-      {filtered && (
-        <Button variant="ghost" size="sm" onClick={() => go({ types: [], authors: [], agents: [], day: null, q: "", selected: null, show: CHANGELOG_PAGE_SIZE })}>
-          Clear
-        </Button>
-      )}
-      <DayFilter view={view} query={query} go={go} />
     </div>
   );
 }
