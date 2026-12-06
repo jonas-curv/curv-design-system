@@ -1,0 +1,180 @@
+# Changelog kit
+
+One Changelog page for every Curv OS: the same commit parsing, filters, activity strip, list and detail pane, so the apps stop carrying hand copies. Ported from the Sales OS changelog.
+
+```tsx
+import {
+  ChangelogPage, ChangelogProvider, ChangelogSkeleton,
+  parseChangelogQuery, queryChangelog, parseCommitMessage, createAuthorResolver, isAgentIdentity,
+} from "@curvgroup/design-system/changelog";
+```
+
+The entry stands alone. It imports no `next/*`, needs no CSS import (Tailwind classes and theme tokens; `theme.css` already scans `dist`), and ships in two files: `dist/changelog.js` (types and server-safe helpers) re-exports `dist/changelog-client.js` (`"use client"`, the components). One import works from a server page or a client component.
+
+## What stays in the app
+
+This repo is public, so it holds no people, emails or photos. Each app keeps:
+
+1. **An identity file**: who the people are and which git identities to ignore (`ChangelogIdentity`).
+2. **A photo map**: lowercased email to profile photo URL.
+3. **An adapter**: commits (or rows) to `ChangelogEntry[]`.
+4. **A route**, a `ChangelogProvider` wrapper and a `loading.tsx`.
+5. Its seen-store and badge wiring (feeds `lastSeenAt`).
+
+## 1. Identity
+
+```ts
+// lib/changelog-identity.ts
+import type { ChangelogIdentity } from "@curvgroup/design-system/changelog";
+
+export const identity: ChangelogIdentity = {
+  people: [
+    { key: "ada", name: "Ada Lovelace", emails: ["ada@example.com"], gitNames: ["ada l"], github: "ada-l" },
+  ],
+  // Bots and the merge button. Checked before people. An entry matches when ANY of its emails
+  // OR ANY of its gitNames matches (case-insensitive), each list on its own.
+  ignore: [{ gitNames: ["github-actions[bot]", "merge-button"] }],
+};
+```
+
+`createAuthorResolver(identity, photos)` returns `(raw) => ChangelogPerson | null`:
+
+- `null` means ONLY "ignored": drop the entry.
+- A configured person matches by email, then by GitHub login for a noreply address (`login@` or `<id>+login@users.noreply.github.com` matches the person whose `github` is `login`), then git name. Everyone else becomes a synthesized person: `key` is the slug of the git name ("Sam Example" becomes `sam-example`), `name` is the git name.
+- Avatar: the app's photo (by email) first, then the GitHub avatar (`github` on the person, else the `githubLogin` you pass), else `null` and the initials show.
+- A rule with only `gitNames: ["merge-button"]` never drops a real person who shares that email: they have a different git name.
+
+## 2. Adapter
+
+```ts
+// lib/changelog-entries.ts
+import { createCommitAttributor, parseCommitMessage, type ChangelogEntry } from "@curvgroup/design-system/changelog";
+import { identity } from "./changelog-identity";
+import { photoByEmail } from "./changelog-photos";
+
+const attribute = createCommitAttributor(identity, photoByEmail);
+
+export function toEntries(commits: Commit[]): ChangelogEntry[] {
+  const out: ChangelogEntry[] = [];
+  for (const c of commits) {
+    if (c.isMerge || c.isEmpty) continue;                       // visibility rules are the app's
+    const who = attribute({
+      authorEmail: c.authorEmail, authorName: c.authorName, authorLogin: c.authorLogin,
+      committerEmail: c.committerEmail, committerName: c.committerName, committerLogin: c.committerLogin,
+      message: c.message,                                        // human Co-authored-by trailers credit agent commits
+    });
+    if (who.ignored) continue;                                   // a bot or the merge button, per identity.ignore
+    out.push({
+      hash: c.hash,
+      url: `https://github.com/your-org/your-repo/commit/${c.hash}`,
+      landedAt: c.date,
+      author: who.author,                                        // null: an agent with no human on the commit
+      ...parseCommitMessage(c.message, { authorEmail: c.authorEmail, authorName: c.authorName }),
+    });
+  }
+  return out;
+}
+```
+
+`createCommitAttributor` is the one place that decides who gets the credit, in this order:
+
+1. The author matches an `identity.ignore` rule (any email or any git name): `{ ignored: true }`, drop the entry.
+2. The author is configured on a person (by email or git name): that person, even when the address looks like an agent's.
+3. The author is a human, not `isAgentIdentity` (Claude, Codex, Cursor Agent, any `[bot]`, GitHub's `noreply@github.com` / `actions@github.com` / name "GitHub" / login `web-flow`): resolved by `createAuthorResolver`, unknown humans synthesized.
+4. Otherwise the first `Co-authored-by:` trailer in `message` that is a human configured on a person. This is how a Cursor Agent commit (agent as author and committer) finds its human. A trailer never creates a person: an unrecognised AI trailer would become a fake one, and nobody should configure the agent's address on one person.
+5. Otherwise the committer, under the same rules (ignored or a machine means nobody).
+6. Otherwise `author: null`.
+
+So a UI merge of an agent's commit gives `null`, never a person called "GitHub". Ignore rules run on the real identity, not after an agent check.
+
+`parseCommitMessage` gives `type`, `title`, `summary`, `body`, `agent` and `shipMinutes`:
+
+- `feat`/`fix`/`ui`/`style`/`docs`/`chore` map to their type; `refactor`/`build`/`ci`/`test`/`perf` map to chore. With no prefix, a subject starting with Add, Introduce or New is a feature, anything else a change.
+- The title drops the prefix, scope and trailing `(#123)`. Trailers (`Co-Authored-By`, `Signed-off-by`, `Time spent`, ...) never reach the body.
+- `shipMinutes` comes only from an explicit footer: `Time spent: ~20m`, `1h`, `1h 15m`.
+- The agent is the first `Co-Authored-By` naming Claude (`claude-opus-5.5`, `claude-sonnet-5.5`, `claude-fable-5.2`, bare `claude`), Codex or Cursor; else the git author when it is one. Codex means a name with the word Codex or an `@openai.com` address, Cursor a name starting with Cursor or `@cursor.com`, OpenCode `@opencode.ai`, Grok `@x.ai` or a name starting with Grok (model "Grok 4.7" when a version is present). Claude means exactly "Claude", "Claude Code", "Claude <Family> [version]", "Claude <version> <Family>", `claude[bot]` or `noreply@anthropic.com`: a person named Claude is not an agent. Human co-authors are ignored.
+- A plain subject keeps its meaning: "Fix login redirect" is a fix, "Docs update" is docs, "Add ..." is a feature.
+
+An entry with `author: null` is shown with a muted "—" in the author column and the detail pane, keeps its agent, and never counts as a person.
+
+## 3. Page
+
+```tsx
+// app/(app)/changelog/page.tsx
+import { ChangelogPage, parseChangelogQuery, queryChangelog } from "@curvgroup/design-system/changelog";
+import { ChangelogShell } from "./shell";
+
+export default async function Page(props: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const query = parseChangelogQuery(await props.searchParams, { legacyAuthorNameToKey });
+  const view = queryChangelog(await loadEntries(), query);
+  const lastSeenAt = await readLastSeen();
+  return (
+    <ChangelogShell>
+      <ChangelogPage view={view} query={query} basePath="/changelog" lastSeenAt={lastSeenAt} />
+    </ChangelogShell>
+  );
+}
+```
+
+`view` and `query` are plain data, so a server page passes them straight in.
+
+## 4. Provider
+
+The kit never imports `next/*`. The app hands it navigation and its Link:
+
+```tsx
+// app/(app)/changelog/shell.tsx
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ChangelogProvider } from "@curvgroup/design-system/changelog";
+
+export function ChangelogShell({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  return (
+    <ChangelogProvider
+      navigate={(href) => router.push(href, { scroll: false })}
+      replace={(href) => window.history.replaceState(null, "", href)}
+      Link={Link}
+    >
+      {children}
+    </ChangelogProvider>
+  );
+}
+```
+
+`navigate` runs for filters, the date range and "Show more". `replace` runs when a row is selected: the page already holds the entry, so only `c` changes in the URL and nothing is fetched (Next.js folds `history.replaceState` into its router). Without a provider, filters fall back to full page loads and plain anchors.
+
+## 5. loading.tsx
+
+```tsx
+export { ChangelogSkeleton as default } from "@curvgroup/design-system/changelog";
+```
+
+## Public API
+
+Types: `CommitIdentities`, `ChangeType`, `ChangelogEntry`, `ChangelogPerson`, `ChangelogAgent`, `ChangelogQuery`, `ChangelogView` (and its parts), `ChangelogIdentity`. Helpers: `parseCommitMessage`, `detectAgent`, `createCommitAttributor`, `createAuthorResolver`, `githubAvatarUrl`, `isAgentIdentity`, `parseChangelogQuery`, `changelogHref`, `queryChangelog`, plus `CHANGE_TYPES` and `CHANGELOG_PAGE_SIZE` (60). Components: `ChangelogPage`, `ChangelogProvider`, `ChangelogSkeleton`. Nothing else is public.
+
+`queryChangelog` caches the sorted, day-bucketed rows per entries array and time zone, so hand it the same array on every request (a module-level memo of the adapter output) and only the first query pays for ~20k entries. Build a new array when the entries change.
+
+`--changelog-top` (default `calc(3.5rem + env(safe-area-inset-top))`, the app top bar's height plus the notch inset) is where the sticky toolbar, day headers and detail column stop under the top bar; set it on a page or ancestor when your top bar differs.
+
+## URL
+
+`type`, `author`, `agent` (comma lists), `day` (`YYYY-MM-DD` or `a..b`), `q`, `c` (short hash of the selected change), `show`. `changelogHref(basePath, query, patch)` builds them, omitting defaults. `parseChangelogQuery` also reads the old links: `filter=<type>`, `from=&to=`, and `author=<display name>` through `legacyAuthorNameToKey`. `from` alone runs through today (in `timeZone`, default America/New_York; pass `now` to pin it), `to` alone from 1970-01-01.
+
+## What the page does
+
+- **Toolbar**: search (`/` focuses it; boolean: `"phrase"`, `a OR b`, `-x`, parentheses), Type control with counts that respect the other filters, the six most recent people as photo chips, a "+N" menu with every person and agent, a date range with "All time", and Clear when filtered.
+- **Activity strip**: 90 days, newest right, hover or focus for the day's top agents, click to filter to that day.
+- **List**: sticky day headers, New York day buckets (DST-safe), today as "18m ago" and older days as a clock time, a "Last visit" divider when `lastSeenAt` is given and something newer sits above it (an entry landed at exactly `lastSeenAt` counts as seen; the page keeps whatever `lastSeenAt` its first render received, none included, while mounted, so marking the changelog seen right after you read it does not make the divider vanish on the first filter click; a different `basePath` starts over), Show more.
+- **Detail**: a sticky 600px column once the page itself is 1600px wide or more (a 1920px window with the standard sidebar; a docked panel or a wider sidebar tips it into the Drawer), the Drawer below. The layout is a container query on the page body and a `ResizeObserver` decides Drawer or pane, so both follow the page, not the window. Cmd or ctrl click on a row opens GitHub.
+- People are round avatars (photo or initials); agents are a square muted tile with a sparkle.
+
+## Vendoring
+
+`npm run vendor -- /path/to/app` ships the whole package, this entry included (`docs/consuming-in-an-os.md`). Then, in the app:
+
+```
+cd /path/to/app && npm install
+```

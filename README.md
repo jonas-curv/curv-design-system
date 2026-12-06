@@ -65,6 +65,18 @@ Then add the `"./home"` and `"./home.css"` entries to the vendored `package.json
 
 ---
 
+## Changelog kit
+
+One shared Changelog page for every OS: types and pure helpers (`parseCommitMessage`, `detectAgent`, `createAuthorResolver`, `parseChangelogQuery`, `queryChangelog`) and the page itself (`ChangelogPage`, toolbar, activity strip, list, detail pane, skeleton). Each app keeps only its identity file, photo lookup, data adapter and route. Full reference: [`docs/changelog.md`](docs/changelog.md).
+
+```tsx
+import { ChangelogPage, ChangelogProvider, queryChangelog, parseChangelogQuery } from "@curvgroup/design-system/changelog";
+```
+
+No CSS import: the components use Tailwind classes and theme tokens, and `theme.css` already scans `dist`. It imports no `next/*`: the app injects navigation through `ChangelogProvider`. `npm run vendor -- /path/to/app` vendors it with the rest of the package.
+
+---
+
 ## Morph kit
 
 `MorphStack`: a one-line summary over a stack of faces that opens in place into the list it summarises, with row actions. Full reference: [`docs/morph.md`](docs/morph.md).
