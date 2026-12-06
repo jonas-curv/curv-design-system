@@ -99,6 +99,7 @@ export function ChangelogList({
   selectedHash,
   lastSeenAt,
   timeZone,
+  header,
   onPick,
 }: {
   view: ChangelogView;
@@ -107,6 +108,8 @@ export function ChangelogList({
   selectedHash: string | null;
   lastSeenAt?: string;
   timeZone?: string;
+  /** The card's header: the sticky toolbar. */
+  header: React.ReactNode;
   onPick: (entry: ChangelogEntry) => void;
 }) {
   const { navigate } = useChangelog();
@@ -129,7 +132,8 @@ export function ChangelogList({
 
   if (view.matched === 0) {
     return (
-      <section className="rounded-xl bg-card shadow-card">
+      <section className="overflow-clip rounded-xl bg-card shadow-card">
+        {header}
         <EmptyState title="No changes found" />
       </section>
     );
@@ -138,6 +142,7 @@ export function ChangelogList({
   return (
     <div>
       <section className="overflow-clip rounded-xl bg-card shadow-card">
+        {header}
         {view.groups.map((g) => (
           <div key={g.dayKey}>
             <div className="sticky top-[calc(var(--changelog-top,var(--changelog-top-auto,calc(3.5rem_+_env(safe-area-inset-top))))+var(--changelog-toolbar-h))] z-10 flex h-9 items-center justify-between border-b border-border bg-muted px-4">

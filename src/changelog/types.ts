@@ -44,6 +44,9 @@ export interface ChangelogEntry {
   shipMinutes: number | null;
 }
 
+/** How the activity chart buckets days. Weeks start on Sunday. */
+export type ChangelogGrouping = "day" | "week" | "month";
+
 export interface ChangelogQuery {
   types: ChangeType[];
   /** Person keys. */
@@ -53,6 +56,8 @@ export interface ChangelogQuery {
   /** YYYY-MM-DD in the business time zone. */
   day: { from: string; to: string } | null;
   q: string;
+  /** The chart's grouping. Not a filter: it never narrows the list. Default "day". */
+  by: ChangelogGrouping;
   /** Short hash (7). */
   selected: string | null;
   show: number;
@@ -77,13 +82,44 @@ export interface ChangelogGroup {
   entries: ChangelogEntry[];
 }
 
+/** One non-empty day of the chart's history. Names and photos come from `ChangelogView.people`, not from here. */
 export interface ChangelogActivityDay {
   dayKey: string;
-  label: string;
   count: number;
-  /** Top 3 people of the day (most changes, ties by latest change, then name). Changes with no author are not listed. */
-  topPeople: Array<{ key: string; name: string; avatarUrl: string | null; count: number }>;
-  /** People beyond the top 3 who shipped that day. */
+  /** [person key, count] per person who shipped that day: most changes first, ties by latest change. Changes with no author are not listed. */
+  people: Array<[key: string, count: number]>;
+}
+
+/** The chart's data: every day since the first entry, filters aside from day. Serializable and compact. */
+export interface ChangelogActivity {
+  /** The first day of ALL entries (today when there are none). */
+  from: string;
+  /** Today. */
+  to: string;
+  /** Only the non-empty days, NEWEST FIRST. */
+  days: ChangelogActivityDay[];
+}
+
+export interface ChangelogBucketPerson {
+  key: string;
+  count: number;
+}
+
+/** One bar of the chart. */
+export interface ChangelogBucket {
+  /** The bucket's first day (YYYY-MM-DD, calendar start: a Sunday for weeks, the 1st for months). */
+  key: string;
+  /** The day range a click filters to: the bucket clipped to the first entry's day and today. */
+  from: string;
+  to: string;
+  /** "Today · Sat, Dec 5" / "Week of Nov 29" / "November 2026". */
+  label: string;
+  /** The axis label under the bar, or "". */
+  mark: string;
+  count: number;
+  /** Top 3 people (most changes, ties by latest change). */
+  topPeople: ChangelogBucketPerson[];
+  /** People beyond the top 3. */
   morePeople: number;
 }
 
@@ -106,8 +142,8 @@ export interface ChangelogView {
   people: ChangelogPersonRow[];
   /** Every agent, newest first. */
   agents: ChangelogAgentRow[];
-  /** The last N days, NEWEST FIRST (index 0 is today), respecting every filter except day. */
-  activity: ChangelogActivityDay[];
+  /** The chart's full history, respecting every filter except day. Bucket it with `bucketActivity`. */
+  activity: ChangelogActivity;
   /** The earliest and latest day of ALL entries, or null when there are none. */
   bounds: { first: string; last: string } | null;
   selected: ChangelogEntry | null;

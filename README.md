@@ -67,7 +67,7 @@ Then add the `"./home"` and `"./home.css"` entries to the vendored `package.json
 
 ## Changelog kit
 
-One shared Changelog page for every OS: types and pure helpers (`parseCommitMessage`, `detectAgent`, `createAuthorResolver`, `parseChangelogQuery`, `queryChangelog`) and the page itself (`ChangelogPage`, toolbar, activity strip, list, detail pane, skeleton). Each app keeps only its identity file, photo lookup, data adapter and route. Full reference: [`docs/changelog.md`](docs/changelog.md).
+One shared Changelog page for every OS: types and pure helpers (`parseCommitMessage`, `detectAgent`, `createAuthorResolver`, `parseChangelogQuery`, `queryChangelog`) and the page itself (`ChangelogPage`, chart card, list with its toolbar, detail pane, skeleton). Each app keeps only its identity file, photo lookup, data adapter and route. Full reference: [`docs/changelog.md`](docs/changelog.md).
 
 ```tsx
 import { ChangelogPage, ChangelogProvider, queryChangelog, parseChangelogQuery } from "@curvgroup/design-system/changelog";

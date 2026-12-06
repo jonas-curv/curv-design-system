@@ -1,6 +1,6 @@
 import { changeTypeFromWord } from "./parse";
 import { dayKeyOf, DEFAULT_TIME_ZONE } from "./time";
-import { CHANGE_TYPES, type ChangeType, type ChangelogQuery } from "./types";
+import { CHANGE_TYPES, type ChangeType, type ChangelogGrouping, type ChangelogQuery } from "./types";
 
 export const CHANGELOG_PAGE_SIZE = 60;
 
@@ -24,7 +24,7 @@ function dayRange(from: string, to: string): { from: string; to: string } | null
 }
 
 /**
- * URL params: type, author, agent (comma lists), day (YYYY-MM-DD or a..b), q, c, show.
+ * URL params: type, author, agent (comma lists), day (YYYY-MM-DD or a..b), q, by (week|month; day is the default), c, show.
  * Legacy links still read: filter=<type>, from=&to= (either alone: from runs through today in the business time
  * zone, to starts at the beginning), author=<display name> (via legacyAuthorNameToKey).
  */
@@ -59,6 +59,8 @@ export function parseChangelogQuery(
     day = dayRange(from || (DAY_RE.test(to) ? EARLIEST_DAY : ""), to || (DAY_RE.test(from) ? today : ""));
   }
 
+  const byParam = one(sp, "by").toLowerCase();
+  const by: ChangelogGrouping = byParam === "week" || byParam === "month" ? byParam : "day";
   const c = one(sp, "c").toLowerCase();
   const shown = Number(one(sp, "show"));
   return {
@@ -67,6 +69,7 @@ export function parseChangelogQuery(
     agents: list(one(sp, "agent")),
     day,
     q: one(sp, "q"),
+    by,
     selected: /^[0-9a-f]{4,40}$/.test(c) ? c.slice(0, 7) : null,
     show: Number.isFinite(shown) && shown > CHANGELOG_PAGE_SIZE ? Math.floor(shown) : CHANGELOG_PAGE_SIZE,
   };
@@ -81,6 +84,7 @@ export function changelogHref(basePath: string, query: ChangelogQuery, patch: Pa
   if (next.agents.length) p.set("agent", next.agents.join(","));
   if (next.day) p.set("day", next.day.from === next.day.to ? next.day.from : `${next.day.from}..${next.day.to}`);
   if (next.q) p.set("q", next.q);
+  if (next.by === "week" || next.by === "month") p.set("by", next.by);
   if (next.selected) p.set("c", next.selected);
   if (next.show > CHANGELOG_PAGE_SIZE) p.set("show", String(next.show));
   const qs = p.toString().replace(/%2C/g, ",");

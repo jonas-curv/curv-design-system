@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import * as cl from '../dist/changelog.js';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const { parseCommitMessage, detectAgent, createAuthorResolver, githubAvatarUrl, isAgentIdentity, createCommitAttributor, parseChangelogQuery, changelogHref, queryChangelog, findScrollParent } = cl;
+const { bucketActivity, niceTicks, parseCommitMessage, detectAgent, createAuthorResolver, githubAvatarUrl, isAgentIdentity, createCommitAttributor, parseChangelogQuery, changelogHref, queryChangelog, findScrollParent } = cl;
 
 test('entry stands alone: no next/*, the client half is a separate "use client" file', () => {
   assert.doesNotMatch(read('dist/changelog.js') + read('dist/changelog-client.js'), /next\//);
@@ -13,7 +13,7 @@ test('entry stands alone: no next/*, the client half is a separate "use client" 
   assert.doesNotMatch(read('dist/changelog.js'), /^"use client"/);
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.exports['./changelog'].import, './dist/changelog.js');
-  assert.equal(pkg.version, '0.7.1');
+  assert.equal(pkg.version, '0.8.0');
 });
 
 test('parseCommitMessage: prefix mapping', () => {
@@ -193,16 +193,30 @@ test('createAuthorResolver: photo, then GitHub, then null', () => {
   assert.equal(githubAvatarUrl('octo', 28), 'https://avatars.githubusercontent.com/octo?s=56');
 });
 
-const empty = { types: [], authors: [], agents: [], day: null, q: '', selected: null, show: 60 };
+const empty = { types: [], authors: [], agents: [], day: null, q: '', by: 'day', selected: null, show: 60 };
 
 test('parseChangelogQuery / changelogHref round trip', () => {
-  const q = { types: ['feature', 'fix'], authors: ['ada', 'grace'], agents: ['claude-opus-5.5'], day: { from: '2026-12-01', to: '2026-12-05' }, q: 'profit OR "ship it"', selected: 'abc1234', show: 120 };
+  const q = { types: ['feature', 'fix'], authors: ['ada', 'grace'], agents: ['claude-opus-5.5'], day: { from: '2026-12-01', to: '2026-12-05' }, q: 'profit OR "ship it"', by: 'week', selected: 'abc1234', show: 120 };
   const href = changelogHref('/changelog', q, {});
   assert.deepEqual(parseChangelogQuery(Object.fromEntries(new URL(href, 'http://x').searchParams)), q);
   assert.equal(changelogHref('/changelog', empty, {}), '/changelog');
   assert.equal(changelogHref('/changelog', q, { day: { from: '2026-12-05', to: '2026-12-05' }, types: [], show: 60 }).includes('day=2026-12-05&'), true);
   assert.equal(changelogHref('/changelog', empty, { selected: 'abc1234' }), '/changelog?c=abc1234');
   assert.match(changelogHref('/changelog', q, {}), /type=feature,fix/);
+});
+
+test('query `by`: week and month round trip, day is the default and is omitted, junk and legacy links read as day, it is not a filter', () => {
+  assert.equal(parseChangelogQuery({}).by, 'day');
+  assert.equal(parseChangelogQuery({ by: 'week' }).by, 'week');
+  assert.equal(parseChangelogQuery({ by: 'MONTH' }).by, 'month');
+  assert.equal(parseChangelogQuery({ by: 'year' }).by, 'day');
+  assert.equal(parseChangelogQuery({ by: 'day' }).by, 'day');
+  assert.equal(parseChangelogQuery({ filter: 'feat', from: '2026-11-01', to: '2026-11-30' }).by, 'day');
+  assert.equal(changelogHref('/changelog', empty, { by: 'week' }), '/changelog?by=week');
+  assert.equal(changelogHref('/changelog', empty, { by: 'month', types: ['fix'] }), '/changelog?type=fix&by=month');
+  assert.equal(changelogHref('/changelog', { ...empty, by: 'week' }, { by: 'day' }), '/changelog');
+  assert.equal(changelogHref('/changelog', { ...empty, by: 'week' }, { q: 'x' }), '/changelog?q=x&by=week', 'a later href keeps the grouping');
+  assert.deepEqual(queryChangelog(entries, { ...empty, by: 'month' }, { now: NOW }), queryChangelog(entries, empty, { now: NOW }), 'the grouping never narrows the view');
 });
 
 test('parseChangelogQuery: defaults, bad input and arrays', () => {
@@ -343,29 +357,29 @@ test('queryChangelog: day buckets are New York days across DST', () => {
   assert.equal(after.groups[0].label, 'Today · Mon, Mar 9');
   assert.equal(after.groups[1].label, 'Yesterday · Sun, Mar 8');
   assert.equal(after.groups[2].label, 'Sat, Mar 7');
-  // a day 25h long still gets exactly one bar in the strip
-  const strip = queryChangelog(e, empty, { now: new Date('2026-11-02T12:00:00Z'), activityDays: 4 });
-  assert.deepEqual(strip.activity.map(d => d.dayKey), ['2026-11-02', '2026-11-01', '2026-10-31', '2026-10-30']);
+  // a day 25h long is still one day of history
+  const strip = queryChangelog(e, empty, { now: new Date('2026-11-02T12:00:00Z') }).activity;
+  assert.deepEqual(strip.days.map(d => d.dayKey), ['2026-11-02', '2026-11-01', '2026-10-31', '2026-03-09', '2026-03-08', '2026-03-07']);
+  assert.equal(strip.days.find(d => d.dayKey === '2026-11-01').count, 2);
   // another time zone moves the buckets
   const utc = queryChangelog(e, empty, { now: new Date('2026-11-02T12:00:00Z'), timeZone: 'UTC' });
   assert.equal(utc.groups.find(g => g.dayKey === '2026-03-08').count, 2);
 });
 
-test('queryChangelog: activity is the last N days, newest first, with their top people', () => {
-  const v = run({}, { activityDays: 5 });
-  assert.deepEqual(v.activity.map(d => d.dayKey), ['2026-12-05', '2026-12-04', '2026-12-03', '2026-12-02', '2026-12-01']);
-  assert.deepEqual(v.activity.map(d => d.count), [2, 2, 1, 0, 0]);
-  assert.equal(v.activity[0].label, 'Today · Sat, Dec 5');
-  assert.deepEqual(v.activity[0].topPeople, [
-    { key: 'ada', name: 'Ada Lovelace', avatarUrl: null, count: 1 },
-    { key: 'grace', name: 'Grace Hopper', avatarUrl: null, count: 1 },
-  ]);
-  assert.equal(v.activity[0].morePeople, 0);
-  assert.equal(run().activity.length, 90);
+test('queryChangelog: activity is the full history: non-empty days newest first, compact people as [key, count]', () => {
+  const a = run().activity;
+  assert.equal(a.from, '2026-11-10');   // the first day of all entries
+  assert.equal(a.to, '2026-12-05');     // today
+  assert.deepEqual(a.days.map(d => d.dayKey), ['2026-12-05', '2026-12-04', '2026-12-03', '2026-11-10']);
+  assert.deepEqual(a.days.map(d => d.count), [2, 2, 1, 1]);
+  assert.deepEqual(a.days[0].people, [['ada', 1], ['grace', 1]]);
+  assert.deepEqual(a.days[0], { dayKey: '2026-12-05', count: 2, people: [['ada', 1], ['grace', 1]] }, 'no names, labels or photos per day');
+  assert.deepEqual(a.days[2].people, [], 'an unattributed change counts but lists no one');
+  assert.deepEqual(queryChangelog([], empty, { now: NOW }).activity, { from: '2026-12-05', to: '2026-12-05', days: [] });
 });
 
-test('queryChangelog: activity topPeople ranks by count, then latest change, then name; caps at 3 with morePeople; null authors are not listed', () => {
-  const p = (key, name) => ({ key, name, avatarUrl: key === 'p1' ? 'https://img.example.com/p1.png' : null });
+test('queryChangelog: activity people rank by count, then latest change; null authors are not listed', () => {
+  const p = (key, name) => ({ key, name, avatarUrl: null });
   const mk = (at, author) => entry(at, { author });
   const day = [
     mk('2026-12-05T13:00:00Z', p('p1', 'Zed One')), mk('2026-12-05T14:00:00Z', p('p1', 'Zed One')),
@@ -375,15 +389,9 @@ test('queryChangelog: activity topPeople ranks by count, then latest change, the
     mk('2026-12-05T17:30:00Z', p('p5', 'Eve Five')),
     mk('2026-12-05T18:00:00Z', null),
   ];
-  const d = queryChangelog(day, empty, { now: NOW, activityDays: 1 }).activity[0];
+  const d = queryChangelog(day, empty, { now: NOW }).activity.days[0];
   assert.equal(d.count, 7);   // the unattributed change still counts
-  assert.deepEqual(d.topPeople.map(x => [x.key, x.count]), [['p1', 2], ['p5', 1], ['p4', 1]]);
-  assert.equal(d.topPeople[0].avatarUrl, 'https://img.example.com/p1.png');
-  assert.equal(d.morePeople, 2);
-  // equal count and time: by name
-  const tie = queryChangelog([mk('2026-12-05T15:00:00Z', p('b', 'Bea')), mk('2026-12-05T15:00:00Z', p('a', 'Ann'))], empty, { now: NOW, activityDays: 1 }).activity[0];
-  assert.deepEqual(tie.topPeople.map(x => x.key), ['a', 'b']);
-  assert.deepEqual(queryChangelog([mk('2026-12-05T15:00:00Z', null)], empty, { now: NOW, activityDays: 1 }).activity[0].topPeople, []);
+  assert.deepEqual(d.people, [['p1', 2], ['p5', 1], ['p4', 1], ['p3', 1], ['p2', 1]]);
   assert.equal(JSON.stringify(d), JSON.stringify(JSON.parse(JSON.stringify(d))));
 });
 
@@ -405,9 +413,133 @@ test('findScrollParent: an overflow ancestor wins; body, html and none mean the 
 });
 
 test('queryChangelog: activity respects every filter except day', () => {
-  const v = run({ types: ['fix'], day: { from: '2026-12-05', to: '2026-12-05' } }, { activityDays: 3 });
-  assert.deepEqual(v.activity.map(d => d.count), [1, 1, 0]);   // the day filter does not thin the strip
+  const v = run({ types: ['fix'], day: { from: '2026-12-05', to: '2026-12-05' } });
+  assert.deepEqual(v.activity.days.map(d => [d.dayKey, d.count]), [['2026-12-05', 1], ['2026-12-04', 1]]);   // the day filter does not thin the chart
   assert.equal(v.matched, 1);
+  assert.equal(v.activity.from, '2026-11-10', 'the history starts at the first entry of ALL entries, filters aside');
+  assert.deepEqual(run({ q: 'export', authors: ['ada'] }).activity.days.map(d => d.dayKey), ['2026-12-05']);
+});
+
+// ---- bucketActivity / niceTicks -------------------------------------------------------------------------------
+const act = (days, from) => ({ from: from ?? days[days.length - 1][0], to: '2026-12-05', days: days.map(([dayKey, count, people = []]) => ({ dayKey, count, people })) });
+
+test('bucketActivity day: every day from the first entry to today, empty ones as 0, newest first', () => {
+  const b = bucketActivity(act([['2026-12-05', 3, [['ada', 2], ['grace', 1]]], ['2026-12-02', 1]]), 'day', '2026-12-05');
+  assert.deepEqual(b.map(x => x.key), ['2026-12-05', '2026-12-04', '2026-12-03', '2026-12-02']);
+  assert.deepEqual(b.map(x => x.count), [3, 0, 0, 1]);
+  assert.equal(b[0].label, 'Today · Sat, Dec 5');
+  assert.equal(b[1].label, 'Yesterday · Fri, Dec 4');
+  assert.equal(b[3].label, 'Wed, Dec 2');
+  assert.deepEqual(b[0].topPeople, [{ key: 'ada', count: 2 }, { key: 'grace', count: 1 }]);
+  assert.deepEqual([b[0].from, b[0].to], ['2026-12-05', '2026-12-05']);
+  assert.equal(b[0].morePeople, 0);
+});
+
+test('bucketActivity day: month abbreviation on the 1st, none elsewhere', () => {
+  const b = bucketActivity(act([['2026-12-05', 1]], '2026-11-29'), 'day', '2026-12-05');
+  assert.deepEqual(b.map(x => x.mark), ['', '', '', '', 'Dec', '', '']);
+  assert.equal(b[4].key, '2026-12-01');
+});
+
+test('bucketActivity week: Sunday starts, the current partial week is the newest bucket', () => {
+  // Sat Dec 5 2026: its week began Sun Nov 29.
+  const b = bucketActivity(act([['2026-12-05', 2, [['ada', 2]]], ['2026-11-29', 1, [['grace', 1]]], ['2026-11-28', 4, [['ada', 4]]]]), 'week', '2026-12-05');
+  assert.deepEqual(b.map(x => x.key), ['2026-11-29', '2026-11-22']);
+  assert.deepEqual(b.map(x => x.count), [3, 4]);
+  assert.deepEqual(b[0].topPeople, [{ key: 'ada', count: 2 }, { key: 'grace', count: 1 }]);
+  assert.equal(b[0].label, 'Week of Nov 29');
+  assert.deepEqual([b[0].from, b[0].to], ['2026-11-29', '2026-12-05'], 'the partial week ends today');
+  // a Sunday is its own week start, a Saturday ends one
+  const edge = bucketActivity(act([['2026-12-06', 1], ['2026-12-05', 1]], '2026-12-05'), 'week', '2026-12-06');
+  assert.deepEqual(edge.map(x => [x.key, x.count]), [['2026-12-06', 1], ['2026-11-29', 1]]);
+  assert.equal(edge[1].to, '2026-12-05');
+  assert.equal(edge[1].label, 'Week of Nov 29');
+});
+
+test('bucketActivity week: marks the first week starting in each month; the oldest week keeps its calendar start but clips the filter range', () => {
+  const b = bucketActivity(act([['2026-12-05', 1]], '2026-10-28'), 'week', '2026-12-05');
+  assert.deepEqual(b.map(x => [x.key, x.mark]), [
+    ['2026-11-29', ''], ['2026-11-22', ''], ['2026-11-15', ''], ['2026-11-08', ''], ['2026-11-01', 'Nov'], ['2026-10-25', ''],
+  ]);
+  const oldest = b[b.length - 1];
+  assert.equal(oldest.label, 'Week of Oct 25');
+  assert.deepEqual([oldest.from, oldest.to], ['2026-10-28', '2026-10-31']);
+});
+
+test('bucketActivity week: the year shows when it is not the current one', () => {
+  const b = bucketActivity(act([['2026-01-03', 1]], '2025-12-28'), 'week', '2026-01-03');
+  assert.deepEqual(b.map(x => x.label), ['Week of Dec 28, 2025']);
+  assert.equal(bucketActivity(act([['2026-01-10', 1]], '2025-12-28'), 'week', '2026-01-10').at(-1).label, 'Week of Dec 28, 2025');
+});
+
+test('bucketActivity month: calendar months, year on January and on the oldest bar, partial current month', () => {
+  const b = bucketActivity(act([['2026-12-05', 5], ['2026-11-30', 2], ['2026-01-02', 1], ['2025-11-15', 7]], '2025-11-15'), 'month', '2026-12-05');
+  assert.equal(b.length, 14);   // Nov 2025 .. Dec 2026
+  assert.deepEqual([b[0].key, b[0].label, b[0].count], ['2026-12-01', 'December 2026', 5]);
+  assert.deepEqual([b[0].from, b[0].to], ['2026-12-01', '2026-12-05'], 'the current month ends today');
+  assert.deepEqual([b[1].key, b[1].count, b[1].to], ['2026-11-01', 2, '2026-11-30']);
+  assert.equal(b[1].mark, 'Nov');
+  const jan = b.find(x => x.key === '2026-01-01');
+  assert.equal(jan.mark, 'Jan 2026');
+  assert.equal(jan.count, 1);
+  assert.equal(b.find(x => x.key === '2026-02-01').count, 0);
+  assert.equal(b.find(x => x.key === '2026-02-01').to, '2026-02-28');
+  const oldest = b[b.length - 1];
+  assert.deepEqual([oldest.key, oldest.mark, oldest.count, oldest.from], ['2025-11-01', 'Nov 2025', 7, '2025-11-15']);
+  assert.equal(bucketActivity(act([['2024-02-10', 1]], '2024-02-10'), 'month', '2024-02-10')[0].to, '2024-02-10');
+  assert.equal(bucketActivity(act([['2024-01-10', 1]], '2024-01-10'), 'month', '2024-03-05')[1].to, '2024-02-29', 'a leap February');
+});
+
+test('bucketActivity: top three people and the rest, with ties going to the most recent day', () => {
+  const people = (...keys) => keys.map(k => [k, 1]);
+  const b = bucketActivity(act([['2026-12-05', 4, people('a', 'b')], ['2026-12-04', 3, [['c', 2], ['d', 1]]], ['2026-12-03', 2, people('e', 'a')]]), 'week', '2026-12-05');
+  assert.deepEqual(b[0].topPeople, [{ key: 'a', count: 2 }, { key: 'c', count: 2 }, { key: 'b', count: 1 }]);
+  assert.equal(b[0].morePeople, 2);
+  assert.equal(b[0].count, 9);
+});
+
+test('bucketActivity: no entries is one empty bucket for today; a future-dated entry is not dropped', () => {
+  const none = bucketActivity({ from: '2026-12-05', to: '2026-12-05', days: [] }, 'day', '2026-12-05');
+  assert.deepEqual(none.map(x => [x.key, x.count]), [['2026-12-05', 0]]);
+  const future = bucketActivity(act([['2026-12-07', 1]], '2026-12-07'), 'day', '2026-12-05');
+  assert.equal(future[0].key, '2026-12-07');
+});
+
+test('bucketActivity: a long history is one bucket per period and every entry is counted once', () => {
+  const days = [];
+  for (let i = 0; i < 800; i++) days.push([new Date(Date.UTC(2026, 11, 5, 12) - i * 86_400_000).toISOString().slice(0, 10), 2, [['ada', 2]]]);
+  const a = act(days);
+  for (const by of ['day', 'week', 'month']) {
+    const b = bucketActivity(a, by, '2026-12-05');
+    assert.equal(b.reduce((n, x) => n + x.count, 0), 1600, by);
+    assert.equal(new Set(b.map(x => x.key)).size, b.length, by);
+  }
+  assert.equal(bucketActivity(a, 'day', '2026-12-05').length, 800);
+});
+
+test('niceTicks: 2 to 4 intervals of 1, 2, 2.5 or 5 x 10^n, the smallest top at or above the max', () => {
+  const t = max => niceTicks(max);
+  assert.deepEqual(t(0), { top: 1, ticks: [0, 1] });
+  assert.deepEqual(t(1), { top: 1, ticks: [0, 1] });
+  assert.deepEqual(t(2), { top: 2, ticks: [0, 1, 2] });
+  assert.deepEqual(t(3), { top: 3, ticks: [0, 1, 2, 3] });
+  assert.deepEqual(t(4), { top: 4, ticks: [0, 2, 4] });
+  assert.deepEqual(t(5), { top: 6, ticks: [0, 2, 4, 6] });
+  assert.deepEqual(t(9), { top: 10, ticks: [0, 5, 10] });
+  assert.deepEqual(t(100), { top: 100, ticks: [0, 50, 100] });
+  assert.deepEqual(t(134), { top: 150, ticks: [0, 50, 100, 150] });
+  assert.deepEqual(t(234), { top: 300, ticks: [0, 100, 200, 300] });
+  assert.deepEqual(t(409), { top: 500, ticks: [0, 250, 500] });
+  assert.deepEqual(t(11990), { top: 15000, ticks: [0, 5000, 10000, 15000] });
+  for (let max = 0; max <= 5000; max++) {
+    const { top, ticks } = t(max);
+    assert.ok(top >= max, `top >= ${max}`);
+    assert.equal(ticks[0], 0);
+    assert.equal(ticks.at(-1), top);
+    assert.ok(ticks.every(Number.isInteger), `whole numbers for ${max}`);
+    const n = ticks.length - 1;
+    assert.ok((n >= 2 && n <= 4) || top === 1, `${n} intervals for ${max}`);
+  }
 });
 
 test('queryChangelog: paging', () => {

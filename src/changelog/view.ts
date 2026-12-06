@@ -1,9 +1,10 @@
 import { CHANGELOG_PAGE_SIZE } from "./query";
 import { compileSearch } from "./search";
-import { dayHeading, dayKeyOf, DEFAULT_TIME_ZONE, shiftDayKey } from "./time";
+import { dayHeading, dayKeyOf, DEFAULT_TIME_ZONE } from "./time";
 import {
   CHANGE_TYPES,
   type ChangeType,
+  type ChangelogActivity,
   type ChangelogActivityDay,
   type ChangelogAgentRow,
   type ChangelogEntry,
@@ -49,11 +50,10 @@ const RECENT_PEOPLE = 6;
 export function queryChangelog(
   entries: readonly ChangelogEntry[],
   query: ChangelogQuery,
-  opts: { now?: Date; timeZone?: string; activityDays?: number } = {},
+  opts: { now?: Date; timeZone?: string } = {},
 ): ChangelogView {
   const now = opts.now ?? new Date();
   const timeZone = opts.timeZone ?? DEFAULT_TIME_ZONE;
-  const activityDays = opts.activityDays ?? 90;
   const todayKey = dayKeyOf(now, timeZone);
 
   // Newest first, explicitly: nothing upstream guarantees order.
@@ -114,33 +114,31 @@ export function queryChangelog(
   const cutoff = now.getTime() - RECENT_DAYS * 86_400_000;
   const recentPeople = people.filter((p) => Date.parse(p.lastAt) >= cutoff).slice(0, RECENT_PEOPLE);
 
-  // Activity: the last N days, today first, every filter except day.
-  const perDay = new Map<string, ChangelogEntry[]>();
-  for (const r of rows) {
+  // Activity: every non-empty day (newest first), every filter except day. Compact on purpose: people are keys and
+  // counts, their names and photos come from `people`; the client buckets by day, week or month.
+  const days: ChangelogActivityDay[] = [];
+  let current: { dayKey: string; count: number; people: Map<string, { count: number; last: number }> } | null = null;
+  const flush = () => {
+    if (!current) return;
+    const ranked = [...current.people].sort((a, b) => b[1].count - a[1].count || b[1].last - a[1].last || (a[0] < b[0] ? -1 : 1));
+    days.push({ dayKey: current.dayKey, count: current.count, people: ranked.map(([key, p]) => [key, p.count]) });
+  };
+  for (const r of rows) {   // newest first, so each day's rows are contiguous
     if (!passes(r, "day")) continue;
-    const list = perDay.get(r.day);
-    if (list) list.push(r.entry);
-    else perDay.set(r.day, [r.entry]);
-  }
-  const activity: ChangelogActivityDay[] = [];
-  for (let i = 0; i < activityDays; i++) {
-    const dayKey = shiftDayKey(todayKey, -i);
-    const list = perDay.get(dayKey) ?? [];
-    const byPerson = new Map<string, { key: string; name: string; avatarUrl: string | null; count: number; last: number }>();
-    for (const e of list) {
-      if (!e.author) continue;
-      const at = Date.parse(e.landedAt);
-      const p = byPerson.get(e.author.key);
-      if (p) {
-        p.count += 1;
-        p.last = Math.max(p.last, at);
-      } else byPerson.set(e.author.key, { key: e.author.key, name: e.author.name, avatarUrl: e.author.avatarUrl, count: 1, last: at });
+    if (!current || current.dayKey !== r.day) {
+      flush();
+      current = { dayKey: r.day, count: 0, people: new Map() };
     }
-    const ranked = [...byPerson.values()].sort((a, b) => b.count - a.count || b.last - a.last || a.name.localeCompare(b.name));
-    const topPeople = ranked.slice(0, 3).map(({ key, name, avatarUrl, count }) => ({ key, name, avatarUrl, count }));
-    const morePeople = Math.max(0, ranked.length - 3);
-    activity.push({ dayKey, label: dayHeading(dayKey, todayKey), count: list.length, topPeople, morePeople });
+    current.count += 1;
+    const a = r.entry.author;
+    if (a) {
+      const p = current.people.get(a.key);
+      if (p) p.count += 1;
+      else current.people.set(a.key, { count: 1, last: r.at });   // the first row seen is the day's latest change
+    }
   }
+  flush();
+  const activity: ChangelogActivity = { from: rows.length ? rows[rows.length - 1].day : todayKey, to: todayKey, days };
 
   const sel = query.selected?.toLowerCase() ?? null;
   const selected =

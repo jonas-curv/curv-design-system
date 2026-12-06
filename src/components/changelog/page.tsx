@@ -6,8 +6,8 @@ import { PageContainer } from "../shell/page-container";
 import { TooltipProvider } from "../tooltip";
 import { changelogHref, CHANGELOG_PAGE_SIZE } from "../../changelog/query";
 import { findScrollParent } from "../../changelog/scroll-parent";
-import type { ChangelogEntry, ChangelogQuery, ChangelogView } from "../../changelog/types";
-import { ActivityStrip } from "./activity";
+import type { ChangelogEntry, ChangelogGrouping, ChangelogQuery, ChangelogView } from "../../changelog/types";
+import { ActivityChart } from "./activity";
 import { ChangelogNow, useChangelog, useChangelogClock } from "./context";
 import { ChangelogDetail } from "./detail";
 import { ChangelogList } from "./list";
@@ -44,7 +44,7 @@ export interface ChangelogPageProps {
   timeZone?: string;
 }
 
-/** The whole page: toolbar, activity strip, list and detail pane. Props are serializable, so a server page passes them straight in. */
+/** The whole page: chart card, list card (toolbar as its header) and detail pane. Props are serializable, so a server page passes them straight in. */
 export function ChangelogPage({ view, query, basePath, lastSeenAt, timeZone }: ChangelogPageProps) {
   const { navigate, replace } = useChangelog();
   const now = useChangelogClock(view.now);
@@ -81,7 +81,16 @@ export function ChangelogPage({ view, query, basePath, lastSeenAt, timeZone }: C
     return () => ro.disconnect();
   }, []);
 
-  const go = (patch: Patch) => navigate(changelogHref(basePath, query, { show: CHANGELOG_PAGE_SIZE, ...patch }));
+  // Day / Week / Month is client state: instant, no server round trip. The URL follows through `replace`, and every
+  // later href carries it. A different `by` arriving from the server (back button) wins.
+  const [by, setBy] = React.useState<ChangelogGrouping>(query.by ?? "day");
+  React.useEffect(() => setBy(query.by ?? "day"), [query.by]);
+
+  const go = (patch: Patch) => navigate(changelogHref(basePath, query, { show: CHANGELOG_PAGE_SIZE, by, ...patch }));
+  const changeBy = (next: ChangelogGrouping) => {
+    setBy(next);
+    replace(changelogHref(basePath, query, { by: next, selected: picked ? picked.slice(0, 7) : query.selected }));
+  };
 
   const selectedHash = picked ?? view.selected?.hash ?? null;
   const entry: ChangelogEntry | null =
@@ -90,34 +99,39 @@ export function ChangelogPage({ view, query, basePath, lastSeenAt, timeZone }: C
   const pick = (e: ChangelogEntry) => {
     setPicked(e.hash);
     if (!wide) setDrawerOpen(true);
-    replace(changelogHref(basePath, query, { selected: e.hash.slice(0, 7) }));
+    replace(changelogHref(basePath, query, { by, selected: e.hash.slice(0, 7) }));
   };
 
   return (
     <ChangelogNow value={now}>
       <TooltipProvider>
         <PageContainer bleed style={{ ["--changelog-toolbar-h" as string]: `${toolbarH}px`, ["--changelog-top-auto" as string]: topAuto }}>
-          <div ref={toolbarRef} className="sticky top-[var(--changelog-top,var(--changelog-top-auto,calc(3.5rem_+_env(safe-area-inset-top))))] z-20 -mx-4 bg-background px-4 pb-3 sm:-mx-6 sm:px-6">
-            <ChangelogToolbar view={view} query={query} go={go} />
-          </div>
-          <div ref={bodyRef} className="@container flex flex-col gap-3.5">
-            <ActivityStrip view={view} query={query} go={go} />
+          <div ref={bodyRef} className="@container flex flex-col gap-4">
+            <ActivityChart view={view} query={query} by={by} onBy={changeBy} go={go} />
             <div className="flex items-start gap-5">
               <div className="min-w-0 flex-1">
                 <ChangelogList
                   view={view}
-                  query={query}
+                  query={{ ...query, by }}
                   basePath={basePath}
                   selectedHash={selectedHash}
                   lastSeenAt={seen.current.at}
                   timeZone={timeZone}
                   onPick={pick}
+                  header={
+                    <div
+                      ref={toolbarRef}
+                      className="sticky top-[var(--changelog-top,var(--changelog-top-auto,calc(3.5rem_+_env(safe-area-inset-top))))] z-20 border-b border-border bg-card px-3 py-2.5"
+                    >
+                      <ChangelogToolbar view={view} query={query} go={go} />
+                    </div>
+                  }
                 />
               </div>
               {entry && (
                 <aside
                   aria-label="Change detail"
-                  className="sticky top-[calc(var(--changelog-top,var(--changelog-top-auto,calc(3.5rem_+_env(safe-area-inset-top))))+var(--changelog-toolbar-h)+16px)] hidden w-[600px] shrink-0 rounded-xl bg-card p-6 shadow-card @min-[1600px]:block"
+                  className="sticky top-[calc(var(--changelog-top,var(--changelog-top-auto,calc(3.5rem_+_env(safe-area-inset-top))))+16px)] hidden w-[600px] shrink-0 rounded-xl bg-card p-6 shadow-card @min-[1600px]:block"
                 >
                   <ChangelogDetail entry={entry} timeZone={timeZone} />
                 </aside>

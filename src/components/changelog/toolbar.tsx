@@ -82,7 +82,7 @@ function TypeFilter({ view, query, go }: { view: ChangelogView; query: Changelog
   const value = query.types.length === 0 ? "all" : query.types.length === 1 ? query.types[0] : "";
   // Seven options: the approved exception to the segmented control's three-option guidance (docs/design-system.md).
   const items = [
-    { value: "all", label: "All" },
+    { value: "all", label: "All", count: view.typeCounts.all },
     ...CHANGE_TYPES.map((t) => ({
       value: t,
       label: (
@@ -283,7 +283,7 @@ function DayFilter({ view, query, go }: { view: ChangelogView; query: ChangelogQ
   );
 }
 
-/** One row at common widths; it wraps to two on a narrow window, and the divider then steps out of sight. */
+/** The list card's header: one row at common widths; it wraps to two on a narrow window, and the divider then steps out of sight. */
 export function ChangelogToolbar({ view, query, go }: { view: ChangelogView; query: ChangelogQuery; go: (patch: Patch) => void }) {
   const rowRef = React.useRef<HTMLDivElement>(null);
   const typeRef = React.useRef<HTMLDivElement>(null);

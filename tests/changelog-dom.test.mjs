@@ -128,7 +128,7 @@ test('cmd-click opens GitHub instead of selecting', async () => {
 test('activity strip: bars are buttons, hover shows the day tooltip with the top people', async () => {
   const c = await mount(page());
   const bars = [...c.querySelectorAll('[aria-label="Changes shipped per day"] button')];
-  assert.equal(bars.length, 90);
+  assert.equal(bars.length, 4, 'every day from the first entry to today');
   assert.equal(c.querySelector('[role="tooltip"]'), null);
   const hover = async i => act(async () => { bars[i].dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); bars[i].dispatchEvent(new FocusEvent('focusin', { bubbles: true })); });
   await hover(1);
@@ -232,7 +232,7 @@ test('date picker: compactLabel never says Custom, and a bare preset hides the r
 });
 
 test('only the contract and the documented extras are public', () => {
-  assert.deepEqual(Object.keys(cl).sort(), ['CHANGELOG_PAGE_SIZE', 'CHANGE_TYPES', 'ChangelogPage', 'ChangelogProvider', 'ChangelogSkeleton', 'changelogHref', 'createAuthorResolver', 'createCommitAttributor', 'detectAgent', 'findScrollParent', 'githubAvatarUrl', 'isAgentIdentity', 'parseChangelogQuery', 'parseCommitMessage', 'queryChangelog']);
+  assert.deepEqual(Object.keys(cl).sort(), ['CHANGELOG_PAGE_SIZE', 'CHANGE_TYPES', 'ChangelogPage', 'ChangelogProvider', 'ChangelogSkeleton', 'bucketActivity', 'changelogHref', 'createAuthorResolver', 'createCommitAttributor', 'detectAgent', 'findScrollParent', 'githubAvatarUrl', 'isAgentIdentity', 'niceTicks', 'parseChangelogQuery', 'parseCommitMessage', 'queryChangelog']);
 });
 
 test('"Last visit": an entry at exactly lastSeenAt is seen; a first render without one never gets a divider; one newer entry sits above it', async () => {
@@ -260,7 +260,7 @@ test('sticky parts sit under the app top bar through --changelog-top, notch inse
   const top = 'var(--changelog-top,var(--changelog-top-auto,calc(3.5rem_+_env(safe-area-inset-top))))';
   assert.ok(html.includes(`sticky top-[${top}]`));
   assert.ok(html.includes(`top-[calc(${top}+var(--changelog-toolbar-h))]`));
-  assert.ok(html.includes(`top-[calc(${top}+var(--changelog-toolbar-h)+16px)]`));
+  assert.ok(html.includes(`top-[calc(${top}+16px)]`), 'the detail pane no longer clears a page-wide toolbar');
 });
 
 test('sticky offset: 0 when the page scrolls inside an element, the top bar default when the window scrolls, an app value wins', async () => {
@@ -318,4 +318,107 @@ test('the detail pane follows the page width: a wide page gets the side pane, a 
   } finally {
     if (original) Object.defineProperty(proto, 'clientWidth', original); else delete proto.clientWidth;
   }
+});
+
+const seenHrefs = () => { const nav = []; const rep = []; return { nav, rep, page: (q = {}) => page(q, {}, h => nav.push(h), h => rep.push(h)) }; };
+
+test('chart card: the total headline, Day / Week / Month, bars from the first entry to today', async () => {
+  const c = await mount(page());
+  const card = c.querySelector('[role="group"][aria-label="Changes shipped per day"]').closest('.shadow-card');
+  assert.ok(card, 'a DS card');
+  assert.ok(card.textContent.includes('4shipped'), 'view.matched with the muted word');
+  assert.ok(card.querySelector('.tabular-nums').textContent === '4');
+  const seg = card.querySelector('[role="radiogroup"][aria-label="Group by"]');
+  assert.deepEqual([...seg.querySelectorAll('[role="radio"]')].map(r => r.textContent), ['Day', 'Week', 'Month']);
+  assert.equal(seg.querySelector('[role="radio"][aria-checked="true"]').textContent, 'Day', 'Day is the default');
+  const filtered = await mount(page({ types: ['fix'] }));
+  assert.ok(filtered.querySelector('.shadow-card').textContent.includes('1shipped'), 'the total follows the filters');
+  assert.ok([...card.querySelectorAll('div[aria-hidden]')].some(d => d.textContent === '012'), 'a y axis with 0 to 2');
+});
+
+test('Day / Week / Month switches in place: no navigation, the URL follows through replace, later links keep it', async () => {
+  const s = seenHrefs();
+  const c = await mount(s.page());
+  const radio = name => [...c.querySelectorAll('[aria-label="Group by"] [role="radio"]')].find(r => r.textContent === name);
+  await click(radio('Week'));
+  assert.deepEqual(s.nav, [], 'no server round trip');
+  assert.equal(s.rep.at(-1), '/changelog?by=week');
+  const weeks = [...c.querySelectorAll('[aria-label="Changes shipped per week"] button')];
+  assert.deepEqual(weeks.map(b => b.getAttribute('aria-label')), ['Week of Nov 29, 4 shipped']);
+  await click(weeks[0]);
+  assert.equal(s.nav.at(-1), '/changelog?day=2026-12-02..2026-12-05&by=week', 'a filter keeps the grouping; the range is clipped to the first entry and today');
+  assert.equal(weeks[0].getAttribute('aria-pressed'), 'false', 'not yet: the server has not re-rendered');
+  await click(radio('Month'));
+  assert.equal(s.rep.at(-1), '/changelog?by=month');
+  const months = [...c.querySelectorAll('[aria-label="Changes shipped per month"] button')];
+  assert.deepEqual(months.map(b => b.getAttribute('aria-label')), ['December 2026, 4 shipped']);
+  await click(radio('Day'));
+  assert.equal(s.rep.at(-1), '/changelog');
+  assert.equal(c.querySelectorAll('[aria-label="Changes shipped per day"] button').length, 4);
+});
+
+test('SSR renders the URL grouping, and the page follows a grouping that arrives from the server', async () => {
+  const c = await mount(page({ by: 'week' }));
+  assert.ok(c.querySelector('[aria-label="Changes shipped per week"]'));
+  assert.equal(c.querySelector('[aria-label="Group by"] [role="radio"][aria-checked="true"]').textContent, 'Week');
+  const html = renderToStaticMarkup(page({ by: 'month' }));
+  assert.match(html, /aria-label="Changes shipped per month"/);
+  // a bar in range is drawn as the current one; others step back
+  const filtered = await mount(page({ day: { from: '2026-12-04', to: '2026-12-04' } }));
+  const bars = [...filtered.querySelectorAll('[aria-label="Changes shipped per day"] button')];
+  const ink = b => b.firstElementChild.className.includes('bg-chart-prev') ? 'prev' : 'chart';
+  assert.deepEqual(bars.map(ink), ['prev', 'chart', 'prev', 'prev']);
+  assert.equal(bars[1].getAttribute('aria-pressed'), 'true');
+  assert.equal(bars[1].tabIndex, 0, 'the selected bar is the tab stop');
+});
+
+test('chart: clicking the bar that equals the filter lifts it; the newest bar is the current one by default', async () => {
+  const s = seenHrefs();
+  const c = await mount(s.page({ day: { from: '2026-12-04', to: '2026-12-04' } }));
+  const bar = c.querySelector('button[aria-label^="Yesterday"]');
+  await click(bar);
+  assert.equal(s.nav.at(-1), '/changelog');
+  const plain = await mount(page());
+  const bars = [...plain.querySelectorAll('[aria-label="Changes shipped per day"] button')];
+  assert.deepEqual(bars.map(b => b.firstElementChild.className.includes('bg-chart-prev')), [false, true, true, true]);
+});
+
+test('chart: the scroller opens at the newest end (flex-row-reverse), scrolls natively, with one tab stop across all bars', async () => {
+  const c = await mount(page({ by: 'week' }));
+  const group = c.querySelector('[aria-label="Changes shipped per week"]');
+  assert.ok(group.className.includes('flex-row-reverse') && group.className.includes('overflow-x-auto'));
+  assert.ok(!group.className.includes('overflow-hidden'));
+  const bars = [...group.querySelectorAll('button')];
+  assert.equal(bars.filter(b => b.tabIndex === 0).length, 1);
+  assert.equal(bars[0].style.width, '36px');
+});
+
+test('the list card holds the toolbar as its sticky header and clips with overflow-clip, never overflow-hidden', async () => {
+  const c = await mount(page());
+  const list = c.querySelector('button[data-hash]').closest('section');
+  const input = c.querySelector('input[type="search"]');
+  assert.ok(list.contains(input), 'search lives inside the list card');
+  assert.ok(list.className.includes('overflow-clip') && !list.className.includes('overflow-hidden'));
+  const header = input.closest('.sticky');
+  assert.ok(list.contains(header) && header.className.includes('bg-card') && header.className.includes('border-b') && header.className.includes('px-3 py-2.5'));
+  assert.ok(!header.className.includes('rounded'), 'the toolbar itself is square');
+  assert.ok(header.nextElementSibling.querySelector('h2') || header.nextElementSibling.tagName, 'day groups follow the toolbar');
+  assert.ok(!c.innerHTML.includes('-mx-4 bg-background px-4 pb-3'), 'the page-level toolbar wrapper is gone');
+  const empty = await mount(page({ q: 'zzz' }));
+  assert.ok(empty.querySelector('input[type="search"]').closest('section').textContent.includes('No changes found'), 'the toolbar stays when nothing matches');
+});
+
+test('the All segment shows its count like the other types', async () => {
+  const c = await mount(page());
+  const seg = c.querySelector('[role="radiogroup"][aria-label="Type"]');
+  const all = [...seg.querySelectorAll('[role="radio"]')].find(r => r.textContent.startsWith('All'));
+  assert.equal(all.textContent, 'All4');
+  const fix = await mount(page({ types: ['fix'] }));
+  assert.equal([...fix.querySelectorAll('[aria-label="Type"] [role="radio"]')].find(r => r.textContent.startsWith('All')).textContent, 'All4', 'All counts every type, whatever type is picked');
+});
+
+test('the skeleton is a chart card over a list card with a header row', () => {
+  const html = renderToStaticMarkup(h(ChangelogSkeleton));
+  assert.equal((html.match(/shadow-card/g) ?? []).length, 2);
+  assert.match(html, /border-b border-border px-3 py-2\.5/);
 });

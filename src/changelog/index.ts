@@ -6,7 +6,11 @@ export type {
   ChangelogQuery,
   ChangelogView,
   ChangelogGroup,
+  ChangelogActivity,
   ChangelogActivityDay,
+  ChangelogBucket,
+  ChangelogBucketPerson,
+  ChangelogGrouping,
   ChangelogPersonRow,
   ChangelogAgentRow,
 } from "./types";
@@ -16,3 +20,4 @@ export { createAuthorResolver, createCommitAttributor, githubAvatarUrl, isAgentI
 export { parseChangelogQuery, changelogHref, CHANGELOG_PAGE_SIZE } from "./query";
 export { queryChangelog } from "./view";
 export { findScrollParent } from "./scroll-parent";
+export { bucketActivity, niceTicks } from "./buckets";
