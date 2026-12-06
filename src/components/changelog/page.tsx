@@ -131,7 +131,7 @@ export function ChangelogPage({ view, query, basePath, lastSeenAt, timeZone }: C
               {entry && (
                 <aside
                   aria-label="Change detail"
-                  className="sticky top-[calc(var(--changelog-top,var(--changelog-top-auto,calc(3.5rem_+_env(safe-area-inset-top))))+16px)] hidden w-[600px] shrink-0 rounded-xl bg-card p-6 shadow-card @min-[1600px]:block"
+                  className="sticky top-[calc(var(--changelog-top,var(--changelog-top-auto,calc(3.5rem_+_env(safe-area-inset-top))))+16px)] hidden max-h-[calc(100dvh_-_var(--changelog-top,var(--changelog-top-auto,calc(3.5rem_+_env(safe-area-inset-top))))_-_32px)] w-[600px] shrink-0 overflow-y-auto overscroll-contain rounded-xl bg-card p-6 shadow-card @min-[1600px]:block"
                 >
                   <ChangelogDetail entry={entry} timeZone={timeZone} />
                 </aside>
@@ -139,7 +139,7 @@ export function ChangelogPage({ view, query, basePath, lastSeenAt, timeZone }: C
             </div>
           </div>
           {entry && !wide && (
-            <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} title={entry.title} className="w-[30rem]">
+            <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} title={<span className="proportional-nums">{entry.title}</span>} className="w-[30rem]">
               <ChangelogDetail entry={entry} timeZone={timeZone} showType hideTitle />
             </Drawer>
           )}

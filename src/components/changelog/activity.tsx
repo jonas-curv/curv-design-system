@@ -5,6 +5,7 @@ import { cn } from "../../lib/cn";
 import { Card } from "../card";
 import { SegmentedControl } from "../segmented-control";
 import { bucketActivity, niceTicks } from "../../changelog/buckets";
+import { CHANGELOG_PAGE_SIZE } from "../../changelog/query";
 import type { ChangelogBucket, ChangelogGrouping, ChangelogPersonRow, ChangelogQuery, ChangelogView } from "../../changelog/types";
 import type { Patch } from "./toolbar";
 import { firstName, PersonMark } from "./marks";
@@ -204,7 +205,7 @@ export function ActivityChart({
                     reveal(e.currentTarget);
                     enter(i);
                   }}
-                  onClick={() => go({ day: exact(b) ? null : { from: b.from, to: b.to }, selected: null, show: 60 })}
+                  onClick={() => go({ day: exact(b) ? null : { from: b.from, to: b.to }, selected: null, show: CHANGELOG_PAGE_SIZE })}
                   className="relative flex flex-none items-end justify-center p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   style={{ width: pitch, height: BAND }}
                 >

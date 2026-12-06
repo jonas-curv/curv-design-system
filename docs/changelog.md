@@ -90,7 +90,8 @@ So a UI merge of an agent's commit gives `null`, never a person called "GitHub".
 `parseCommitMessage` gives `type`, `title`, `summary`, `body`, `agent` and `shipMinutes`:
 
 - `feat`/`fix`/`ui`/`style`/`docs`/`chore` map to their type; `refactor`/`build`/`ci`/`test`/`perf` map to chore. With no prefix, a subject starting with Add, Introduce or New is a feature, anything else a change.
-- The title drops the prefix, scope and trailing `(#123)`. Trailers (`Co-Authored-By`, `Signed-off-by`, `Time spent`, ...) never reach the body.
+- The title drops the prefix, scope and trailing `(#123)`, and a plain lower-case first word gets its capital (`capitalizeTitle`: "redesigned changelog" reads "Redesigned changelog"; identifiers such as `gl_lines`, `lib/x` or `npm` stay as written). Trailers (`Co-Authored-By`, `Signed-off-by`, `Time spent`, ...) never reach the body.
+- The detail pane renders the body through `bodyBlocks`: an editor's hard wraps (a line of 40 characters or more) join into one sentence, shorter lines keep their break, `-`/`*`/`1.` lines become list items, `#` lines headings, and `` `code` `` spans show as code.
 - `shipMinutes` comes only from an explicit footer: `Time spent: ~20m`, `1h`, `1h 15m`.
 - The agent is the first `Co-Authored-By` naming Claude (`claude-opus-5.5`, `claude-sonnet-5.5`, `claude-fable-5.2`, bare `claude`), Codex or Cursor; else the git author when it is one. Codex means a name with the word Codex or an `@openai.com` address, Cursor a name starting with Cursor or `@cursor.com`, OpenCode `@opencode.ai`, Grok `@x.ai` or a name starting with Grok (model "Grok 4.7" when a version is present). Claude means exactly "Claude", "Claude Code", "Claude <Family> [version]", "Claude <version> <Family>", `claude[bot]` or `noreply@anthropic.com`: a person named Claude is not an agent. Human co-authors are ignored.
 - A plain subject keeps its meaning: "Fix login redirect" is a fix, "Docs update" is docs, "Add ..." is a feature.

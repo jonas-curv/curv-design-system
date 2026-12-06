@@ -232,7 +232,7 @@ test('date picker: compactLabel never says Custom, and a bare preset hides the r
 });
 
 test('only the contract and the documented extras are public', () => {
-  assert.deepEqual(Object.keys(cl).sort(), ['CHANGELOG_PAGE_SIZE', 'CHANGE_TYPES', 'ChangelogPage', 'ChangelogProvider', 'ChangelogSkeleton', 'bucketActivity', 'changelogHref', 'createAuthorResolver', 'createCommitAttributor', 'detectAgent', 'findScrollParent', 'githubAvatarUrl', 'isAgentIdentity', 'niceTicks', 'parseChangelogQuery', 'parseCommitMessage', 'queryChangelog']);
+  assert.deepEqual(Object.keys(cl).sort(), ['CHANGELOG_PAGE_SIZE', 'CHANGE_TYPES', 'ChangelogPage', 'ChangelogProvider', 'ChangelogSkeleton', 'bodyBlocks', 'bucketActivity', 'capitalizeTitle', 'changelogHref', 'createAuthorResolver', 'createCommitAttributor', 'detectAgent', 'findScrollParent', 'githubAvatarUrl', 'isAgentIdentity', 'niceTicks', 'parseChangelogQuery', 'parseCommitMessage', 'queryChangelog']);
 });
 
 test('"Last visit": an entry at exactly lastSeenAt is seen; a first render without one never gets a divider; one newer entry sits above it', async () => {
@@ -421,4 +421,18 @@ test('the skeleton is a chart card over a list card with a header row', () => {
   const html = renderToStaticMarkup(h(ChangelogSkeleton));
   assert.equal((html.match(/shadow-card/g) ?? []).length, 2);
   assert.match(html, /border-b border-border px-3 py-2\.5/);
+});
+
+test('detail pane: a wrapped body reads as sentences and a list; prose uses proportional figures', async () => {
+  const body = 'Four causes, fixed together because each one hid behind the previous\nand `assignLanding` dates them.\n\n- Gateway transfer lookup. The transfer filed under a settlement id is\nthe previous payout.\n- Fee map. 34 rules.';
+  const custom = [entry('2026-12-05T19:40:00Z', { type: 'fix', title: 'Unblock settlements on the Finances-API feed', body })];
+  const c = await mount(h(ChangelogProvider, null, h(ChangelogPage, { view: queryChangelog(custom, parseChangelogQuery({}), { now: NOW }), query: parseChangelogQuery({}), basePath: '/changelog' })));
+  const pane = c.querySelector('aside[aria-label="Change detail"]');
+  const items = [...pane.querySelectorAll('ul > li')].map(li => li.textContent);
+  assert.deepEqual(items, ['Gateway transfer lookup. The transfer filed under a settlement id is the previous payout.', 'Fee map. 34 rules.']);
+  const p = pane.querySelector('p');
+  assert.equal(p.textContent, 'Four causes, fixed together because each one hid behind the previous and assignLanding dates them.');
+  assert.equal(p.querySelector('code').textContent, 'assignLanding');
+  assert.match(pane.querySelector('h2').className, /proportional-nums/);
+  assert.match(c.querySelector('button[data-hash] .truncate').className, /proportional-nums/);
 });

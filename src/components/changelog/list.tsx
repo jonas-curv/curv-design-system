@@ -43,20 +43,20 @@ function Row({
         }}
         className={cn(
           "group grid min-h-[50px] w-full items-center gap-4 border-b border-border px-4 py-[5px] text-left outline-none transition-colors",
-          "grid-cols-[72px_minmax(0,1fr)_56px] md:grid-cols-[88px_minmax(0,1fr)_116px_56px] lg:grid-cols-[88px_minmax(0,1fr)_52px_116px_92px_60px_14px]",
+          "grid-cols-[72px_minmax(0,1fr)_56px] md:grid-cols-[88px_minmax(0,1fr)_116px_56px] lg:grid-cols-[88px_minmax(0,1fr)_64px_116px_92px_60px_14px]",
           "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
           selected ? "bg-accent shadow-[inset_2px_0_0_0_var(--foreground)]" : "hover:bg-accent/50",
         )}
       >
         <TypeMark type={entry.type} />
         <span className="min-w-0">
-          <span className={cn("block truncate font-medium", quiet ? "text-muted-foreground" : "text-foreground")}>{entry.title}</span>
-          {entry.summary && <span className="block truncate text-caption text-muted-foreground">{entry.summary}</span>}
+          <span className={cn("block truncate font-medium proportional-nums", quiet ? "text-muted-foreground" : "text-foreground")}>{entry.title}</span>
+          {entry.summary && <span className="block truncate text-caption text-muted-foreground proportional-nums">{entry.summary}</span>}
         </span>
-        <span className="hidden items-center gap-1.5 text-caption tabular-nums text-muted-foreground lg:flex">
+        <span className="hidden items-center gap-1.5 whitespace-nowrap text-caption tabular-nums text-muted-foreground lg:flex">
           {entry.shipMinutes ? (
             <>
-              <TimerIcon />
+              <TimerIcon className="shrink-0" />
               <span>{formatShip(entry.shipMinutes)}</span>
             </>
           ) : null}

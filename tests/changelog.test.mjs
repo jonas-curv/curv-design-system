@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import * as cl from '../dist/changelog.js';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const { bucketActivity, niceTicks, parseCommitMessage, detectAgent, createAuthorResolver, githubAvatarUrl, isAgentIdentity, createCommitAttributor, parseChangelogQuery, changelogHref, queryChangelog, findScrollParent } = cl;
+const { bodyBlocks, capitalizeTitle, bucketActivity, niceTicks, parseCommitMessage, detectAgent, createAuthorResolver, githubAvatarUrl, isAgentIdentity, createCommitAttributor, parseChangelogQuery, changelogHref, queryChangelog, findScrollParent } = cl;
 
 test('entry stands alone: no next/*, the client half is a separate "use client" file', () => {
   assert.doesNotMatch(read('dist/changelog.js') + read('dist/changelog-client.js'), /next\//);
@@ -13,7 +13,7 @@ test('entry stands alone: no next/*, the client half is a separate "use client" 
   assert.doesNotMatch(read('dist/changelog.js'), /^"use client"/);
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.exports['./changelog'].import, './dist/changelog.js');
-  assert.equal(pkg.version, '0.8.0');
+  assert.equal(pkg.version, '0.8.1');
 });
 
 test('parseCommitMessage: prefix mapping', () => {
@@ -38,7 +38,7 @@ test('parseCommitMessage: untyped Add/Introduce/New is a feature, not Address or
 
 test('parseCommitMessage: title cleanup', () => {
   assert.equal(parseCommitMessage('feat(ui): Add chip (#123)').title, 'Add chip');
-  assert.equal(parseCommitMessage('Fix: tidy  (#7)').title, 'tidy');
+  assert.equal(parseCommitMessage('Fix: tidy  (#7)').title, 'Tidy');
   assert.equal(parseCommitMessage('chore: Margin ≈$1,200 saved').title, 'Margin about $1,200 saved');
 });
 
@@ -677,4 +677,45 @@ test('parseChangelogQuery: legacy one-sided date links', () => {
   assert.equal(parseChangelogQuery({ from: '2026-12-01' }, { now: new Date('2026-12-06T02:00:00Z') }).day.to, '2026-12-05');
   assert.equal(parseChangelogQuery({ from: '2026-12-01' }, { now: new Date('2026-12-06T02:00:00Z'), timeZone: 'UTC' }).day.to, '2026-12-06');
   assert.equal(parseChangelogQuery({ day: '2026-12-02', from: '2026-01-01' }, { now }).day.from, '2026-12-02', 'day wins over legacy params');
+});
+
+test('capitalizeTitle: a plain lower-case first word gets its capital, identifiers stay as written', () => {
+  assert.equal(parseCommitMessage('feat(changelog): redesigned changelog with photos').title, 'Redesigned changelog with photos');
+  assert.equal(parseCommitMessage('chore: vendor 0.7.1 (sticky toolbar fix)').title, 'Vendor 0.7.1 (sticky toolbar fix)');
+  assert.equal(parseCommitMessage("fix: unblock settlements on Fulfil's Finances-API feed").title, "Unblock settlements on Fulfil's Finances-API feed");
+  assert.equal(capitalizeTitle('re-run checks'), 'Re-run checks');
+  for (const kept of ['gl_lines mirror once backfilled', 'useState in the drawer', 'lib/changelog: tidy', 'e2e tests', 'npm audit fix', 'iOS sheet', 'Already capital', '', '"quoted" start']) {
+    assert.equal(capitalizeTitle(kept), kept, kept);
+  }
+});
+
+test('bodyBlocks: hard wraps undone, short lines kept, lists as items, headings', () => {
+  const wrapped = [
+    'Every Amazon settlement since Fulfil moved its connector to the Finances',
+    'API refused somewhere in the engine. Four causes, fixed together:',
+    '',
+    '- Gateway transfer lookup. The transfer filed under a settlement id is',
+    '  the PREVIOUS settlement payout.',
+    '- Fee map. 34 rules.',
+    '',
+    '1. First',
+    '2) Second',
+    '',
+    '## Validation',
+    'Before: 12',
+    'After: 0',
+  ].join('\n');
+  assert.deepEqual(bodyBlocks(wrapped), [
+    { kind: 'text', text: 'Every Amazon settlement since Fulfil moved its connector to the Finances API refused somewhere in the engine. Four causes, fixed together:' },
+    { kind: 'list', ordered: false, items: ['Gateway transfer lookup. The transfer filed under a settlement id is the PREVIOUS settlement payout.', 'Fee map. 34 rules.'] },
+    { kind: 'list', ordered: true, items: ['First', 'Second'] },
+    { kind: 'heading', text: 'Validation' },
+    { kind: 'text', text: 'Before: 12\nAfter: 0' },
+  ]);
+  assert.deepEqual(bodyBlocks('Intro line:\n- a\n- b'), [
+    { kind: 'text', text: 'Intro line:' },
+    { kind: 'list', ordered: false, items: ['a', 'b'] },
+  ]);
+  assert.deepEqual(bodyBlocks(null), []);
+  assert.deepEqual(bodyBlocks('\r\n\r\n'), []);
 });
