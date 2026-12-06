@@ -58,7 +58,7 @@ export function SearchBox({ q, go }: { q: string; go: (patch: Patch) => void }) 
   });
 
   return (
-    <div className="relative min-w-0 flex-1 @5xl/list:w-60 @5xl/list:flex-none">
+    <div className="relative min-w-0 flex-1 @7xl/list:w-60 @7xl/list:flex-none">
       <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
       <Input
         ref={ref}
@@ -184,7 +184,7 @@ function MoreMenu({
         </Button>
       }
     >
-      <div className="flex max-h-[min(480px,var(--available-height))] flex-col overflow-y-auto">
+      <div className="flex max-h-[min(480px,var(--available-height))] flex-col overflow-y-auto [&>*]:shrink-0">
         <label className="mb-1 flex h-8 items-center gap-2 border-b border-border px-2">
           <SearchIcon className="text-muted-foreground" />
           <input
@@ -201,10 +201,11 @@ function MoreMenu({
               <Checkbox id={`${id}-all`} checked={all} onCheckedChange={() => !all && go(ALL_PEOPLE)} aria-label="All" />
               <span className="min-w-0 flex-1 truncate text-body">All</span>
             </label>
-            <div className="mx-1 my-1 h-px bg-border" />
           </>
         )}
-        {people.length > 0 && <div className="px-2 py-1 text-micro text-muted-foreground">People</div>}
+        {people.length > 0 && (
+          <div className={cn("px-2 py-1 text-micro text-muted-foreground", !needle && "mt-1 border-t border-border pt-2")}>People</div>
+        )}
         {people.map((p) =>
           row(p.key, p.name, p.lastAt, query.authors.includes(p.key), () => go({ authors: toggle(query.authors, p.key), selected: null, show: CHANGELOG_PAGE_SIZE }), <PersonMark person={p} />, "p"),
         )}
@@ -340,11 +341,11 @@ export function ChangelogToolbar({
 }) {
   const filtered = isFiltered(query);
   return (
-    <div className="flex min-h-8 flex-col gap-2 @5xl/list:flex-row @5xl/list:items-center">
+    <div className="flex min-h-8 flex-col gap-2 @7xl/list:flex-row @7xl/list:items-center">
       <h1 className="sr-only">Changelog</h1>
-      <div className="flex items-center gap-2 @5xl/list:contents">
+      <div className="flex items-center gap-2 @7xl/list:contents">
         <SearchBox q={query.q} go={go} />
-        <div className="flex shrink-0 items-center gap-2 @5xl/list:order-last">
+        <div className="flex shrink-0 items-center gap-2 @7xl/list:order-last">
           {filtered && (
             <Button variant="ghost" size="sm" onClick={() => go({ types: [], authors: [], agents: [], day: null, q: "", selected: null, show: CHANGELOG_PAGE_SIZE })}>
               Clear
@@ -360,12 +361,12 @@ export function ChangelogToolbar({
           )}
         </div>
       </div>
-      <div className="flex min-w-0 flex-wrap items-center gap-2 @5xl/list:contents">
-        <div className="min-w-0 max-w-full overflow-x-auto [scrollbar-width:none] @5xl/list:shrink-0">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 @7xl/list:contents">
+        <div className="min-w-0 max-w-full overflow-x-auto [scrollbar-width:none] @7xl/list:shrink-0">
           <TypeFilter view={view} query={query} go={go} />
         </div>
         <div className="flex min-w-[10rem] flex-1 items-center gap-2">
-          <span aria-hidden className="mx-1 hidden h-5 w-px shrink-0 bg-border @5xl/list:block" />
+          <span aria-hidden className="mx-1 hidden h-5 w-px shrink-0 bg-border @7xl/list:block" />
           <People view={view} query={query} go={go} />
         </div>
       </div>
