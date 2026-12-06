@@ -22,3 +22,4 @@ export { parseChangelogQuery, changelogHref, CHANGELOG_PAGE_SIZE } from "./query
 export { queryChangelog } from "./view";
 export { findScrollParent } from "./scroll-parent";
 export { bucketActivity, niceTicks } from "./buckets";
+export { CHANGELOG_PANE_COOKIE, parseChangelogPane, type ChangelogPane } from "./pane";
