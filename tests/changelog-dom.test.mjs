@@ -390,7 +390,8 @@ test('chart: the scroller opens at the newest end (flex-row-reverse), scrolls na
   assert.ok(!group.className.includes('overflow-hidden'));
   const bars = [...group.querySelectorAll('button')];
   assert.equal(bars.filter(b => b.tabIndex === 0).length, 1);
-  assert.equal(bars[0].style.width, '36px');
+  assert.equal(bars[0].firstElementChild.style.width, '72.222%');
+  assert.equal(bars[0].firstElementChild.style.maxWidth, '40px');
 });
 
 test('the list card holds the toolbar as its sticky header and clips with overflow-clip, never overflow-hidden', async () => {
@@ -435,4 +436,46 @@ test('detail pane: a wrapped body reads as sentences and a list; prose uses prop
   assert.equal(p.querySelector('code').textContent, 'assignLanding');
   assert.match(pane.querySelector('h2').className, /proportional-nums/);
   assert.match(c.querySelector('button[data-hash] .truncate').className, /proportional-nums/);
+});
+
+test('chart: a history shorter than the card stretches its slots to fill it; bars grow with them up to a cap', async () => {
+  for (const [by, pitch, pct, max] of [['day', 18, '77.778', 24], ['week', 36, '72.222', 40], ['month', 72, '72.222', 64]]) {
+    const c = await mount(page({ by }));
+    const group = c.querySelector(`[aria-label="Changes shipped per ${by}"]`);
+    const plot = group.firstElementChild;
+    const slots = [...plot.querySelectorAll(':scope > button')];
+    assert.match(plot.style.minWidth, new RegExp(`^max\\(100%, ${slots.length * pitch + 8}px\\)$`), `${by}: the plot is at least the card wide`);
+    for (const b of slots) {
+      assert.equal(b.style.flexBasis, `${pitch}px`, `${by}: the least slot width`);
+      assert.match(b.className, /\bgrow\b/, `${by}: a slot grows into spare room`);
+      assert.match(b.className, /\bshrink-0\b/, `${by}: and never shrinks; a long history scrolls`);
+      assert.equal(b.firstElementChild.style.width, `${pct}%`, `${by}: the bar keeps its share of the slot`);
+      assert.equal(b.firstElementChild.style.maxWidth, `${max}px`, `${by}: up to a cap`);
+    }
+  }
+  const month = await mount(page({ by: 'month' }));
+  const label = month.querySelector('[aria-label="Changes shipped per month"] button span[aria-hidden]');
+  assert.equal(label.style.left, '50%', 'a month label sits under the middle of its bar');
+  assert.match(label.className, /-translate-x-1\/2/);
+  const scroller = month.querySelector('[aria-label="Changes shipped per month"]');
+  assert.match(scroller.className, /\[scrollbar-color:var\(--border\)_transparent\]/, 'a thin thumb on no track');
+});
+
+test('list and toolbar follow the list card\'s own width, not the window\'s', async () => {
+  const c = await mount(page());
+  const list = c.querySelector('button[data-hash]').closest('.\\@container\\/list');
+  assert.ok(list, 'the list column is a named container');
+  const row = c.querySelector('button[data-hash]');
+  assert.match(row.className, /@lg\/list:grid-cols-\[88px_minmax\(0,1fr\)_116px_56px\]/);
+  assert.match(row.className, /@4xl\/list:grid-cols-\[88px_minmax\(0,1fr\)_64px_116px_92px_60px_14px\]/);
+  assert.doesNotMatch(row.outerHTML, /\b(md|lg):(grid-cols|flex|block)/, 'no window breakpoints left in a row');
+  const toolbar = c.querySelector('[aria-label="Type"]').closest('.flex-col');
+  assert.match(toolbar.className, /@5xl\/list:flex-row/, 'one row only when the list is wide');
+  const divider = toolbar.querySelector('span.w-px');
+  assert.match(divider.className, /\bhidden\b/, 'the divider takes no room when the rows stack, so every row starts at one edge');
+  assert.match(divider.className, /@5xl\/list:block/);
+  assert.doesNotMatch(toolbar.outerHTML, /\binvisible\b/);
+  const typeWrap = c.querySelector('[aria-label="Type"]').parentElement;
+  assert.match(typeWrap.className, /overflow-x-auto/, 'the type filter scrolls when it is wider than the card, never clips');
+  assert.match(typeWrap.className, /\bmax-w-full\b/);
 });
