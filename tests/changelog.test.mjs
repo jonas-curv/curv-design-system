@@ -13,7 +13,7 @@ test('entry stands alone: no next/*, the client half is a separate "use client" 
   assert.doesNotMatch(read('dist/changelog.js'), /^"use client"/);
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.exports['./changelog'].import, './dist/changelog.js');
-  assert.equal(pkg.version, '0.8.3');
+  assert.equal(pkg.version, '0.8.4');
 });
 
 test('parseCommitMessage: prefix mapping', () => {

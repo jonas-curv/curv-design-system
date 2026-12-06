@@ -470,10 +470,10 @@ test('list and toolbar follow the list card\'s own width, not the window\'s', as
   assert.match(row.className, /@4xl\/list:grid-cols-\[88px_minmax\(0,1fr\)_64px_116px_92px_60px_14px\]/);
   assert.doesNotMatch(row.outerHTML, /\b(md|lg):(grid-cols|flex|block)/, 'no window breakpoints left in a row');
   const toolbar = c.querySelector('[aria-label="Type"]').closest('.flex-col');
-  assert.match(toolbar.className, /@5xl\/list:flex-row/, 'one row only when the list is wide');
+  assert.match(toolbar.className, /@7xl\/list:flex-row/, 'one row only when the list is wide');
   const divider = toolbar.querySelector('span.w-px');
   assert.match(divider.className, /\bhidden\b/, 'the divider takes no room when the rows stack, so every row starts at one edge');
-  assert.match(divider.className, /@5xl\/list:block/);
+  assert.match(divider.className, /@7xl\/list:block/);
   assert.doesNotMatch(toolbar.outerHTML, /\binvisible\b/);
   const typeWrap = c.querySelector('[aria-label="Type"]').parentElement;
   assert.match(typeWrap.className, /overflow-x-auto/, 'the type filter scrolls when it is wider than the card, never clips');
@@ -515,6 +515,17 @@ test('people menu: All is checked while nobody is picked, and picking it lifts e
   const before = s.nav.length;
   await click(boxes.at(-1));
   assert.equal(s.nav.length, before, 'All cannot be unchecked into nothing');
+});
+
+test('people menu: rows keep their height in a short scroll box, and one line parts All from the people', async () => {
+  const c = await mount(page());
+  await click(c.querySelector('button[aria-label="More authors and agents"]'));
+  const box = [...document.querySelectorAll('[role="checkbox"][aria-label="All"]')].at(-1);
+  const scroll = box.closest('.overflow-y-auto');
+  assert.match(scroll.className, /\[&>\*\]:shrink-0/, 'no row shrinks when the menu is shorter than its list');
+  const heading = [...scroll.children].find((e) => e.textContent === 'People');
+  assert.match(heading.className, /\bborder-t\b/, 'the People heading draws the line under All');
+  assert.equal(scroll.querySelector('.h-px'), null, 'no zero-height divider');
 });
 
 test('detail pane: Hide details gives the list the page and is remembered; Show details brings the pane back', async () => {
