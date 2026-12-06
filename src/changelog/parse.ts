@@ -229,6 +229,19 @@ function plainSubjectType(subject: string): ChangeType {
   return /^(add|adds|introduce|introduces|new)\b/i.test(subject) ? "feature" : "change";
 }
 
+// Command and tool names written in lower case on purpose: a title that opens with one keeps it.
+const LOWERCASE_WORDS = new Set(["npm", "npx", "pnpm", "yarn", "git", "gh", "jq", "tsc", "tsx", "vitest", "eslint", "curl"]);
+
+/**
+ * "redesigned changelog" -> "Redesigned changelog": a conventional subject is lower case after its prefix. Only a
+ * plain lower-case first word changes; an identifier (gl_lines, useState, lib/changelog, e2e) stays as written.
+ */
+export function capitalizeTitle(title: string): string {
+  const word = title.match(/^([a-z][a-z'\u2019-]*)(?=$|[\s,.:;!?)])/);
+  if (!word || LOWERCASE_WORDS.has(word[1])) return title;
+  return title.charAt(0).toUpperCase() + title.slice(1);
+}
+
 /** Everything the commit message says: type, clean title, summary, body, agent and tracked time. */
 export function parseCommitMessage(
   message: string,
@@ -258,7 +271,7 @@ export function parseCommitMessage(
 
   return {
     type,
-    title: rest,
+    title: capitalizeTitle(rest),
     summary: summarise(body, rest),
     body,
     agent: detectAgent(message, opts.authorEmail, opts.authorName),

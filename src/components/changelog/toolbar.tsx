@@ -11,7 +11,7 @@ import { Kbd } from "../kbd";
 import { Popover } from "../popover";
 import { SegmentedControl } from "../segmented-control";
 import { Tooltip } from "../tooltip";
-import { isFiltered } from "../../changelog/query";
+import { CHANGELOG_PAGE_SIZE, isFiltered } from "../../changelog/query";
 import { agoLabel } from "../../changelog/time";
 import { CHANGE_TYPES, type ChangeType, type ChangelogPersonRow, type ChangelogQuery, type ChangelogView } from "../../changelog/types";
 import { useNow } from "./context";
@@ -51,7 +51,7 @@ export function SearchBox({ q, go }: { q: string; go: (patch: Patch) => void }) 
     const el = ref.current;
     if (!el) return;
     const onSearch = () => {
-      if (q && el.value.trim() === "") go({ q: "", selected: null, show: 60 });
+      if (q && el.value.trim() === "") go({ q: "", selected: null, show: CHANGELOG_PAGE_SIZE });
     };
     el.addEventListener("search", onSearch);
     return () => el.removeEventListener("search", onSearch);
@@ -66,7 +66,7 @@ export function SearchBox({ q, go }: { q: string; go: (patch: Patch) => void }) 
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter") go({ q: value.trim(), selected: null, show: 60 });
+          if (e.key === "Enter") go({ q: value.trim(), selected: null, show: CHANGELOG_PAGE_SIZE });
           if (e.key === "Escape") e.currentTarget.blur();
         }}
         placeholder="Search changes"
@@ -82,7 +82,7 @@ function TypeFilter({ view, query, go }: { view: ChangelogView; query: Changelog
   const value = query.types.length === 0 ? "all" : query.types.length === 1 ? query.types[0] : "";
   // Seven options: the approved exception to the segmented control's three-option guidance (docs/design-system.md).
   const items = [
-    { value: "all", label: "All" },
+    { value: "all", label: "All", count: view.typeCounts.all },
     ...CHANGE_TYPES.map((t) => ({
       value: t,
       label: (
@@ -100,7 +100,7 @@ function TypeFilter({ view, query, go }: { view: ChangelogView; query: Changelog
       size="sm"
       items={items}
       value={value}
-      onValueChange={(v) => go({ types: v === "all" ? [] : [v as ChangeType], selected: null, show: 60 })}
+      onValueChange={(v) => go({ types: v === "all" ? [] : [v as ChangeType], selected: null, show: CHANGELOG_PAGE_SIZE })}
     />
   );
 }
@@ -192,11 +192,11 @@ function MoreMenu({
         </label>
         {people.length > 0 && <div className="px-2 py-1 text-micro text-muted-foreground">People</div>}
         {people.map((p) =>
-          row(p.key, p.name, p.lastAt, query.authors.includes(p.key), () => go({ authors: toggle(query.authors, p.key), selected: null, show: 60 }), <PersonMark person={p} />, "p"),
+          row(p.key, p.name, p.lastAt, query.authors.includes(p.key), () => go({ authors: toggle(query.authors, p.key), selected: null, show: CHANGELOG_PAGE_SIZE }), <PersonMark person={p} />, "p"),
         )}
         {agents.length > 0 && <div className="mt-1 border-t border-border px-2 pb-1 pt-2 text-micro text-muted-foreground">Agents</div>}
         {agents.map((a) =>
-          row(a.key, a.name, a.lastAt, query.agents.includes(a.key), () => go({ agents: toggle(query.agents, a.key), selected: null, show: 60 }), <AgentMark size="md" />, "a"),
+          row(a.key, a.name, a.lastAt, query.agents.includes(a.key), () => go({ agents: toggle(query.agents, a.key), selected: null, show: CHANGELOG_PAGE_SIZE }), <AgentMark size="md" />, "a"),
         )}
       </div>
     </Popover>
@@ -247,7 +247,7 @@ function People({ view, query, go }: { view: ChangelogView; query: ChangelogQuer
               person={p}
               on={query.authors.includes(p.key)}
               now={now}
-              onToggle={() => go({ authors: toggle(query.authors, p.key), selected: null, show: 60 })}
+              onToggle={() => go({ authors: toggle(query.authors, p.key), selected: null, show: CHANGELOG_PAGE_SIZE })}
             />
           </span>
         ))}
@@ -276,14 +276,14 @@ function DayFilter({ view, query, go }: { view: ChangelogView; query: ChangelogQ
         go({
           day: v.presetKey === "all" ? null : { from: keyFromDate(v.range.from), to: keyFromDate(v.range.to) },
           selected: null,
-          show: 60,
+          show: CHANGELOG_PAGE_SIZE,
         })
       }
     />
   );
 }
 
-/** One row at common widths; it wraps to two on a narrow window, and the divider then steps out of sight. */
+/** The list card's header: one row at common widths; it wraps to two on a narrow window, and the divider then steps out of sight. */
 export function ChangelogToolbar({ view, query, go }: { view: ChangelogView; query: ChangelogQuery; go: (patch: Patch) => void }) {
   const rowRef = React.useRef<HTMLDivElement>(null);
   const typeRef = React.useRef<HTMLDivElement>(null);
@@ -317,7 +317,7 @@ export function ChangelogToolbar({ view, query, go }: { view: ChangelogView; que
         <People view={view} query={query} go={go} />
       </div>
       {filtered && (
-        <Button variant="ghost" size="sm" onClick={() => go({ types: [], authors: [], agents: [], day: null, q: "", selected: null, show: 60 })}>
+        <Button variant="ghost" size="sm" onClick={() => go({ types: [], authors: [], agents: [], day: null, q: "", selected: null, show: CHANGELOG_PAGE_SIZE })}>
           Clear
         </Button>
       )}

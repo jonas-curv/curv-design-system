@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 import { buttonClasses } from "../button";
 import { CopyButton } from "../copy-button";
+import { bodyBlocks } from "../../changelog/body";
 import { agoLabel, formatShip, longStamp } from "../../changelog/time";
 import type { ChangelogEntry } from "../../changelog/types";
 import { useNow } from "./context";
@@ -15,6 +16,19 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
       <span className="w-[104px] shrink-0 text-muted-foreground">{label}</span>
       <span className="flex min-w-0 items-center gap-2">{children}</span>
     </div>
+  );
+}
+
+/** `code` spans as code, `**bold**` markers dropped. */
+function inline(text: string): React.ReactNode[] {
+  return text.split(/(`[^`\n]+`)/).map((part, i) =>
+    part.length > 2 && part.startsWith("`") && part.endsWith("`") ? (
+      <code key={i} className="rounded bg-muted px-1 py-px font-mono text-[0.92em]">
+        {part.slice(1, -1)}
+      </code>
+    ) : (
+      part.replace(/\*\*([^*]+)\*\*/g, "$1")
+    ),
   );
 }
 
@@ -34,11 +48,11 @@ export function ChangelogDetail({
   className?: string;
 }) {
   const now = useNow();
-  const paragraphs = entry.body ? entry.body.split(/\n{2,}/) : [];
+  const blocks = bodyBlocks(entry.body);
   return (
     <div className={cn("flex flex-col gap-4", className)}>
       {showType && <TypeMark type={entry.type} />}
-      {!hideTitle && <h2 className="text-section font-semibold text-foreground">{entry.title}</h2>}
+      {!hideTitle && <h2 className="text-section font-semibold text-foreground proportional-nums">{entry.title}</h2>}
       <div className="flex flex-col gap-2.5 text-body">
         <DetailRow label="Author">
           {entry.author ? (
@@ -77,15 +91,27 @@ export function ChangelogDetail({
           </span>
         </DetailRow>
       </div>
-      {paragraphs.length > 0 && (
+      {blocks.length > 0 && (
         <>
           <div className="h-px bg-border" />
-          <div className="flex flex-col gap-3 text-body">
-            {paragraphs.map((p, i) => (
-              <p key={i} className="whitespace-pre-line leading-[21px]">
-                {p}
-              </p>
-            ))}
+          <div className="flex flex-col gap-3 text-body leading-[21px] proportional-nums">
+            {blocks.map((b, i) =>
+              b.kind === "list" ? (
+                React.createElement(
+                  b.ordered ? "ol" : "ul",
+                  { key: i, className: cn("flex flex-col gap-1.5 pl-[18px] marker:text-muted-foreground", b.ordered ? "list-decimal" : "list-disc") },
+                  b.items.map((item, j) => (
+                    <li key={j} className="whitespace-pre-line pl-0.5">
+                      {inline(item)}
+                    </li>
+                  )),
+                )
+              ) : (
+                <p key={i} className={cn("whitespace-pre-line", b.kind === "heading" && "font-medium text-foreground")}>
+                  {inline(b.text)}
+                </p>
+              ),
+            )}
           </div>
         </>
       )}

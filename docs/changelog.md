@@ -1,6 +1,6 @@
 # Changelog kit
 
-One Changelog page for every Curv OS: the same commit parsing, filters, activity strip, list and detail pane, so the apps stop carrying hand copies. Ported from the Sales OS changelog.
+One Changelog page for every Curv OS: the same commit parsing, filters, activity chart, list and detail pane, so the apps stop carrying hand copies. Ported from the Sales OS changelog.
 
 ```tsx
 import {
@@ -90,7 +90,8 @@ So a UI merge of an agent's commit gives `null`, never a person called "GitHub".
 `parseCommitMessage` gives `type`, `title`, `summary`, `body`, `agent` and `shipMinutes`:
 
 - `feat`/`fix`/`ui`/`style`/`docs`/`chore` map to their type; `refactor`/`build`/`ci`/`test`/`perf` map to chore. With no prefix, a subject starting with Add, Introduce or New is a feature, anything else a change.
-- The title drops the prefix, scope and trailing `(#123)`. Trailers (`Co-Authored-By`, `Signed-off-by`, `Time spent`, ...) never reach the body.
+- The title drops the prefix, scope and trailing `(#123)`, and a plain lower-case first word gets its capital (`capitalizeTitle`: "redesigned changelog" reads "Redesigned changelog"; identifiers such as `gl_lines`, `lib/x` or `npm` stay as written). Trailers (`Co-Authored-By`, `Signed-off-by`, `Time spent`, ...) never reach the body.
+- The detail pane renders the body through `bodyBlocks`: an editor's hard wraps (a line of 40 characters or more) join into one sentence, shorter lines keep their break, `-`/`*`/`1.` lines become list items, `#` lines headings, and `` `code` `` spans show as code.
 - `shipMinutes` comes only from an explicit footer: `Time spent: ~20m`, `1h`, `1h 15m`.
 - The agent is the first `Co-Authored-By` naming Claude (`claude-opus-5.5`, `claude-sonnet-5.5`, `claude-fable-5.2`, bare `claude`), Codex or Cursor; else the git author when it is one. Codex means a name with the word Codex or an `@openai.com` address, Cursor a name starting with Cursor or `@cursor.com`, OpenCode `@opencode.ai`, Grok `@x.ai` or a name starting with Grok (model "Grok 4.7" when a version is present). Claude means exactly "Claude", "Claude Code", "Claude <Family> [version]", "Claude <version> <Family>", `claude[bot]` or `noreply@anthropic.com`: a person named Claude is not an agent. Human co-authors are ignored.
 - A plain subject keeps its meaning: "Fix login redirect" is a fix, "Docs update" is docs, "Add ..." is a feature.
@@ -153,22 +154,41 @@ export { ChangelogSkeleton as default } from "@curvgroup/design-system/changelog
 
 ## Public API
 
-Types: `CommitIdentities`, `ChangeType`, `ChangelogEntry`, `ChangelogPerson`, `ChangelogAgent`, `ChangelogQuery`, `ChangelogView` (and its parts), `ChangelogIdentity`. Helpers: `parseCommitMessage`, `detectAgent`, `createCommitAttributor`, `createAuthorResolver`, `githubAvatarUrl`, `isAgentIdentity`, `parseChangelogQuery`, `changelogHref`, `queryChangelog`, plus `CHANGE_TYPES` and `CHANGELOG_PAGE_SIZE` (60). Components: `ChangelogPage`, `ChangelogProvider`, `ChangelogSkeleton`. Nothing else is public.
+Types: `CommitIdentities`, `ChangeType`, `ChangelogEntry`, `ChangelogPerson`, `ChangelogAgent`, `ChangelogQuery`, `ChangelogView` (and its parts), `ChangelogGrouping`, `ChangelogActivity`, `ChangelogBucket`, `ChangelogIdentity`. Helpers: `parseCommitMessage`, `detectAgent`, `createCommitAttributor`, `createAuthorResolver`, `githubAvatarUrl`, `isAgentIdentity`, `parseChangelogQuery`, `changelogHref`, `queryChangelog`, `bucketActivity`, `niceTicks`, plus `CHANGE_TYPES` and `CHANGELOG_PAGE_SIZE` (60). Components: `ChangelogPage`, `ChangelogProvider`, `ChangelogSkeleton`. Nothing else is public.
 
 `queryChangelog` caches the sorted, day-bucketed rows per entries array and time zone, so hand it the same array on every request (a module-level memo of the adapter output) and only the first query pays for ~20k entries. Build a new array when the entries change.
 
 `--changelog-top` (default `calc(3.5rem + env(safe-area-inset-top))`, the app top bar's height plus the notch inset) is where the sticky toolbar, day headers and detail column stop under the top bar; set it on a page or ancestor when your top bar differs. When the page scrolls inside an element (not the window) the kit uses `0px` on its own, since that element already starts under the top bar; your `--changelog-top` still wins.
 
+## Chart data
+
+`ChangelogQuery.by` is `"day" | "week" | "month"` (`ChangelogGrouping`), default `"day"`. It is not a filter: it never narrows the list, and `isFiltered` ignores it.
+
+`view.activity` is the chart's whole history, honoring every filter except day, and compact (some repos have 15k+ commits over a year, so the page ships only the non-empty days and no names):
+
+```ts
+activity: {
+  from: string;   // the first day of ALL entries (today when there are none)
+  to: string;     // today
+  days: Array<{ dayKey: string; count: number; people: Array<[key: string, count: number]> }>;   // non-empty days, newest first
+}
+```
+
+`people` holds the day's authors, most changes first, ties by latest change; names and photos come from `view.people`. A change with no author counts but lists no one. There is no `activityDays` option any more.
+
+`bucketActivity(view.activity, by, view.todayKey)` turns that into the chart's bars, NEWEST FIRST: `{ key, from, to, label, mark, count, topPeople: {key, count}[], morePeople }`. Every bucket from the first entry to today is there, empty ones with `count: 0`. Weeks run Sunday to Saturday, months are calendar months, and the current partial week or month is the newest bucket. `key` is the bucket's first calendar day; `from` and `to` are the day range a click filters to (clipped to the first entry and today). `label` is the tooltip heading (`Today · Sat, Dec 5`, `Week of Nov 29` with the year when it is not the current one, `November 2026`) and `mark` the axis label (month abbreviation on the 1st, on the first week starting in a month, on every month; the year on January and on the oldest month, e.g. `Jan 2026`). `niceTicks(max)` returns `{ top, ticks }`: whole-number steps of 1, 2, 2.5 or 5 times 10^n giving 2 to 4 intervals, the smallest `top` at or above `max`.
+
 ## URL
 
-`type`, `author`, `agent` (comma lists), `day` (`YYYY-MM-DD` or `a..b`), `q`, `c` (short hash of the selected change), `show`. `changelogHref(basePath, query, patch)` builds them, omitting defaults. `parseChangelogQuery` also reads the old links: `filter=<type>`, `from=&to=`, and `author=<display name>` through `legacyAuthorNameToKey`. `from` alone runs through today (in `timeZone`, default America/New_York; pass `now` to pin it), `to` alone from 1970-01-01.
+`type`, `author`, `agent` (comma lists), `day` (`YYYY-MM-DD` or `a..b`), `q`, `by` (`week` or `month`; day is the default and is omitted), `c` (short hash of the selected change), `show`. `changelogHref(basePath, query, patch)` builds them, omitting defaults. `parseChangelogQuery` also reads the old links: `filter=<type>`, `from=&to=`, and `author=<display name>` through `legacyAuthorNameToKey`. `from` alone runs through today (in `timeZone`, default America/New_York; pass `now` to pin it), `to` alone from 1970-01-01.
 
 ## What the page does
 
-- **Toolbar**: search (`/` focuses it; boolean: `"phrase"`, `a OR b`, `-x`, parentheses), Type control with counts that respect the other filters, the six most recent people as photo chips, a "+N" menu with every person and agent, a date range with "All time", and Clear when filtered.
-- **Activity strip**: 90 days, newest right, hover or focus for the day's top three people (photo, first name, count) and "+N more", click to filter to that day.
-- **List**: sticky day headers, New York day buckets (DST-safe), today as "18m ago" and older days as a clock time, a "Last visit" divider when `lastSeenAt` is given and something newer sits above it (an entry landed at exactly `lastSeenAt` counts as seen; the page keeps whatever `lastSeenAt` its first render received, none included, while mounted, so marking the changelog seen right after you read it does not make the divider vanish on the first filter click; a different `basePath` starts over), Show more.
-- **Detail**: a sticky 600px column once the page itself is 1600px wide or more (a 1920px window with the standard sidebar; a docked panel or a wider sidebar tips it into the Drawer), the Drawer below. The layout is a container query on the page body and a `ResizeObserver` decides Drawer or pane, so both follow the page, not the window. Cmd or ctrl click on a row opens GitHub.
+- **Chart card**: a DS card at the top. The headline is the total shipped (`view.matched`, so it follows every filter, the search and the day range) with a Day / Week / Month segmented control on the right. Under it a column chart of the full history, bars up to 140px, faint gridlines with whole-number y labels in a fixed column, newest at the right. Pitch and width: day 18/14px, week 36/26px, month 72/52px. It scrolls sideways natively (a `flex-row-reverse` scroller, so it opens at the newest end; thin scrollbar; vertical wheel is left alone), with a soft fade on the left while older bars are hidden and on the right once scrolled away from the newest. Changing the grouping returns to the newest end; a day filter in the URL scrolls its bar into view on load. Hover or focus shows the bucket's tooltip (label, `N shipped`, top three people with photo, first name and count, `+N more`), placed from the bar's own rectangle, flipping near the edges and hidden while scrolling. A click filters the list to the bucket's days, a second click on the bar equal to the filter lifts it; bars inside the filter are drawn current, the others step back (with no filter the newest bar is current). One tab stop, arrows, Home and End move across every bar and scroll the focused one into view.
+- **Day / Week / Month is instant**: the page keeps `by` in client state (initialized from `query.by`, so a reload renders the URL's grouping with no flash), buckets the compact daily data on the client, and calls your provider's `replace` to keep `?by=` in step. Every later filter link carries the current grouping.
+- **Toolbar**: the header of the list card (like a data table), square, `bg-card`, with a bottom border; search (`/` focuses it; boolean: `"phrase"`, `a OR b`, `-x`, parentheses), Type control with counts that respect the other filters (All included), the six most recent people as photo chips, a "+N" menu with every person and agent, a date range with "All time", and Clear when filtered.
+- **List card**: the toolbar sticks at `--changelog-top` and docks flush under the app top bar; the card clips its rounded corners with `overflow-clip` (never `overflow-hidden`, which would break the sticky toolbar); sticky day headers sit right under the toolbar, New York day buckets (DST-safe), today as "18m ago" and older days as a clock time, a "Last visit" divider when `lastSeenAt` is given and something newer sits above it (an entry landed at exactly `lastSeenAt` counts as seen; the page keeps whatever `lastSeenAt` its first render received, none included, while mounted, so marking the changelog seen right after you read it does not make the divider vanish on the first filter click; a different `basePath` starts over), Show more.
+- **Detail**: a sticky 600px column (its top is `--changelog-top` plus 16px) once the page itself is 1600px wide or more (a 1920px window with the standard sidebar; a docked panel or a wider sidebar tips it into the Drawer), the Drawer below. The layout is a container query on the page body and a `ResizeObserver` decides Drawer or pane, so both follow the page, not the window. Cmd or ctrl click on a row opens GitHub.
 - People are round avatars (photo or initials); agents are a square muted tile with a sparkle.
 
 ## Vendoring
