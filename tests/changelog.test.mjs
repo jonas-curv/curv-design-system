@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import * as cl from '../dist/changelog.js';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const { parseCommitMessage, detectAgent, createAuthorResolver, githubAvatarUrl, isAgentIdentity, createCommitAttributor, parseChangelogQuery, changelogHref, queryChangelog } = cl;
+const { parseCommitMessage, detectAgent, createAuthorResolver, githubAvatarUrl, isAgentIdentity, createCommitAttributor, parseChangelogQuery, changelogHref, queryChangelog, findScrollParent } = cl;
 
 test('entry stands alone: no next/*, the client half is a separate "use client" file', () => {
   assert.doesNotMatch(read('dist/changelog.js') + read('dist/changelog-client.js'), /next\//);
@@ -13,7 +13,7 @@ test('entry stands alone: no next/*, the client half is a separate "use client" 
   assert.doesNotMatch(read('dist/changelog.js'), /^"use client"/);
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.exports['./changelog'].import, './dist/changelog.js');
-  assert.equal(pkg.version, '0.7.0');
+  assert.equal(pkg.version, '0.7.1');
 });
 
 test('parseCommitMessage: prefix mapping', () => {
@@ -351,16 +351,57 @@ test('queryChangelog: day buckets are New York days across DST', () => {
   assert.equal(utc.groups.find(g => g.dayKey === '2026-03-08').count, 2);
 });
 
-test('queryChangelog: activity is the last N days, newest first, with top agents and "No agent"', () => {
+test('queryChangelog: activity is the last N days, newest first, with their top people', () => {
   const v = run({}, { activityDays: 5 });
   assert.deepEqual(v.activity.map(d => d.dayKey), ['2026-12-05', '2026-12-04', '2026-12-03', '2026-12-02', '2026-12-01']);
   assert.deepEqual(v.activity.map(d => d.count), [2, 2, 1, 0, 0]);
   assert.equal(v.activity[0].label, 'Today · Sat, Dec 5');
-  assert.deepEqual(v.activity[0].topAgents, [{ name: 'Claude Opus 5.5', count: 2 }]);
-  assert.deepEqual(v.activity[1].topAgents, [{ name: 'Codex', count: 1 }, { name: 'No agent', count: 1 }]);
+  assert.deepEqual(v.activity[0].topPeople, [
+    { key: 'ada', name: 'Ada Lovelace', avatarUrl: null, count: 1 },
+    { key: 'grace', name: 'Grace Hopper', avatarUrl: null, count: 1 },
+  ]);
+  assert.equal(v.activity[0].morePeople, 0);
   assert.equal(run().activity.length, 90);
-  const many = Array.from({ length: 6 }, (_, i) => entry('2026-12-05T15:00:00Z', { agent: { key: `a${i}`, name: `Agent ${i}`, model: null } }));
-  assert.equal(queryChangelog(many, empty, { now: NOW }).activity[0].topAgents.length, 3);
+});
+
+test('queryChangelog: activity topPeople ranks by count, then latest change, then name; caps at 3 with morePeople; null authors are not listed', () => {
+  const p = (key, name) => ({ key, name, avatarUrl: key === 'p1' ? 'https://img.example.com/p1.png' : null });
+  const mk = (at, author) => entry(at, { author });
+  const day = [
+    mk('2026-12-05T13:00:00Z', p('p1', 'Zed One')), mk('2026-12-05T14:00:00Z', p('p1', 'Zed One')),
+    mk('2026-12-05T15:00:00Z', p('p2', 'Bea Two')),
+    mk('2026-12-05T16:00:00Z', p('p3', 'Cy Three')),
+    mk('2026-12-05T17:00:00Z', p('p4', 'Di Four')),
+    mk('2026-12-05T17:30:00Z', p('p5', 'Eve Five')),
+    mk('2026-12-05T18:00:00Z', null),
+  ];
+  const d = queryChangelog(day, empty, { now: NOW, activityDays: 1 }).activity[0];
+  assert.equal(d.count, 7);   // the unattributed change still counts
+  assert.deepEqual(d.topPeople.map(x => [x.key, x.count]), [['p1', 2], ['p5', 1], ['p4', 1]]);
+  assert.equal(d.topPeople[0].avatarUrl, 'https://img.example.com/p1.png');
+  assert.equal(d.morePeople, 2);
+  // equal count and time: by name
+  const tie = queryChangelog([mk('2026-12-05T15:00:00Z', p('b', 'Bea')), mk('2026-12-05T15:00:00Z', p('a', 'Ann'))], empty, { now: NOW, activityDays: 1 }).activity[0];
+  assert.deepEqual(tie.topPeople.map(x => x.key), ['a', 'b']);
+  assert.deepEqual(queryChangelog([mk('2026-12-05T15:00:00Z', null)], empty, { now: NOW, activityDays: 1 }).activity[0].topPeople, []);
+  assert.equal(JSON.stringify(d), JSON.stringify(JSON.parse(JSON.stringify(d))));
+});
+
+test('findScrollParent: an overflow ancestor wins; body, html and none mean the window scrolls', () => {
+  const el = (tagName, overflowY, parentElement = null) => ({ tagName, overflowY, parentElement });
+  const style = e => ({ overflowY: e.overflowY });
+  const html = el('HTML', 'auto');
+  const body = el('BODY', 'auto', html);
+  const wrap = el('DIV', 'visible', body);
+  const main = el('MAIN', 'auto', wrap);
+  const root = el('DIV', 'visible', main);
+  const page = el('DIV', 'visible', root);
+  assert.equal(findScrollParent(page, style), main);
+  for (const v of ['scroll', 'overlay']) { main.overflowY = v; assert.equal(findScrollParent(page, style), main, v); }
+  for (const v of ['visible', 'hidden', 'clip']) { main.overflowY = v; assert.equal(findScrollParent(page, style), null, v); }
+  main.overflowY = 'auto';
+  assert.equal(findScrollParent(el('DIV', 'visible', body), style), null);
+  assert.equal(findScrollParent(null, style), null);
 });
 
 test('queryChangelog: activity respects every filter except day', () => {

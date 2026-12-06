@@ -157,7 +157,7 @@ Types: `CommitIdentities`, `ChangeType`, `ChangelogEntry`, `ChangelogPerson`, `C
 
 `queryChangelog` caches the sorted, day-bucketed rows per entries array and time zone, so hand it the same array on every request (a module-level memo of the adapter output) and only the first query pays for ~20k entries. Build a new array when the entries change.
 
-`--changelog-top` (default `calc(3.5rem + env(safe-area-inset-top))`, the app top bar's height plus the notch inset) is where the sticky toolbar, day headers and detail column stop under the top bar; set it on a page or ancestor when your top bar differs.
+`--changelog-top` (default `calc(3.5rem + env(safe-area-inset-top))`, the app top bar's height plus the notch inset) is where the sticky toolbar, day headers and detail column stop under the top bar; set it on a page or ancestor when your top bar differs. When the page scrolls inside an element (not the window) the kit uses `0px` on its own, since that element already starts under the top bar; your `--changelog-top` still wins.
 
 ## URL
 
@@ -166,7 +166,7 @@ Types: `CommitIdentities`, `ChangeType`, `ChangelogEntry`, `ChangelogPerson`, `C
 ## What the page does
 
 - **Toolbar**: search (`/` focuses it; boolean: `"phrase"`, `a OR b`, `-x`, parentheses), Type control with counts that respect the other filters, the six most recent people as photo chips, a "+N" menu with every person and agent, a date range with "All time", and Clear when filtered.
-- **Activity strip**: 90 days, newest right, hover or focus for the day's top agents, click to filter to that day.
+- **Activity strip**: 90 days, newest right, hover or focus for the day's top three people (photo, first name, count) and "+N more", click to filter to that day.
 - **List**: sticky day headers, New York day buckets (DST-safe), today as "18m ago" and older days as a clock time, a "Last visit" divider when `lastSeenAt` is given and something newer sits above it (an entry landed at exactly `lastSeenAt` counts as seen; the page keeps whatever `lastSeenAt` its first render received, none included, while mounted, so marking the changelog seen right after you read it does not make the divider vanish on the first filter click; a different `basePath` starts over), Show more.
 - **Detail**: a sticky 600px column once the page itself is 1600px wide or more (a 1920px window with the standard sidebar; a docked panel or a wider sidebar tips it into the Drawer), the Drawer below. The layout is a container query on the page body and a `ResizeObserver` decides Drawer or pane, so both follow the page, not the window. Cmd or ctrl click on a row opens GitHub.
 - People are round avatars (photo or initials); agents are a square muted tile with a sparkle.

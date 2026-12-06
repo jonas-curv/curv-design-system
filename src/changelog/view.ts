@@ -126,16 +126,20 @@ export function queryChangelog(
   for (let i = 0; i < activityDays; i++) {
     const dayKey = shiftDayKey(todayKey, -i);
     const list = perDay.get(dayKey) ?? [];
-    const byAgent = new Map<string, number>();
+    const byPerson = new Map<string, { key: string; name: string; avatarUrl: string | null; count: number; last: number }>();
     for (const e of list) {
-      const name = e.agent?.name ?? "No agent";
-      byAgent.set(name, (byAgent.get(name) ?? 0) + 1);
+      if (!e.author) continue;
+      const at = Date.parse(e.landedAt);
+      const p = byPerson.get(e.author.key);
+      if (p) {
+        p.count += 1;
+        p.last = Math.max(p.last, at);
+      } else byPerson.set(e.author.key, { key: e.author.key, name: e.author.name, avatarUrl: e.author.avatarUrl, count: 1, last: at });
     }
-    const topAgents = [...byAgent.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .slice(0, 3)
-      .map(([name, count]) => ({ name, count }));
-    activity.push({ dayKey, label: dayHeading(dayKey, todayKey), count: list.length, topAgents });
+    const ranked = [...byPerson.values()].sort((a, b) => b.count - a.count || b.last - a.last || a.name.localeCompare(b.name));
+    const topPeople = ranked.slice(0, 3).map(({ key, name, avatarUrl, count }) => ({ key, name, avatarUrl, count }));
+    const morePeople = Math.max(0, ranked.length - 3);
+    activity.push({ dayKey, label: dayHeading(dayKey, todayKey), count: list.length, topPeople, morePeople });
   }
 
   const sel = query.selected?.toLowerCase() ?? null;

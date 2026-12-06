@@ -15,3 +15,4 @@ export { parseCommitMessage, detectAgent } from "./parse";
 export { createAuthorResolver, createCommitAttributor, githubAvatarUrl, isAgentIdentity, type ChangelogIdentity, type CommitIdentities } from "./identity";
 export { parseChangelogQuery, changelogHref, CHANGELOG_PAGE_SIZE } from "./query";
 export { queryChangelog } from "./view";
+export { findScrollParent } from "./scroll-parent";

@@ -5,6 +5,7 @@ import { Drawer } from "../drawer";
 import { PageContainer } from "../shell/page-container";
 import { TooltipProvider } from "../tooltip";
 import { changelogHref, CHANGELOG_PAGE_SIZE } from "../../changelog/query";
+import { findScrollParent } from "../../changelog/scroll-parent";
 import type { ChangelogEntry, ChangelogQuery, ChangelogView } from "../../changelog/types";
 import { ActivityStrip } from "./activity";
 import { ChangelogNow, useChangelog, useChangelogClock } from "./context";
@@ -59,6 +60,15 @@ export function ChangelogPage({ view, query, basePath, lastSeenAt, timeZone }: C
   const seen = React.useRef<{ basePath: string; at: string | undefined }>({ basePath, at: lastSeenAt });
   if (seen.current.basePath !== basePath) seen.current = { basePath, at: lastSeenAt };
   const [toolbarH, setToolbarH] = React.useState(52);
+  // Sticky `top` is relative to the scroll container. When the page scrolls inside an element that already starts
+  // below the app top bar, the offset is 0; when the window scrolls, the top bar's height applies.
+  const [topAuto, setTopAuto] = React.useState<string | undefined>(undefined);
+  React.useLayoutEffect(() => {
+    const check = () => setTopAuto(findScrollParent(toolbarRef.current, (e) => getComputedStyle(e)) ? "0px" : undefined);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
 
   // A new view (a filter, a page) starts from its own selection; picking a row alone does not make one.
   React.useEffect(() => setPicked(null), [view]);
@@ -86,8 +96,8 @@ export function ChangelogPage({ view, query, basePath, lastSeenAt, timeZone }: C
   return (
     <ChangelogNow value={now}>
       <TooltipProvider>
-        <PageContainer bleed style={{ ["--changelog-toolbar-h" as string]: `${toolbarH}px` }}>
-          <div ref={toolbarRef} className="sticky top-[var(--changelog-top,calc(3.5rem_+_env(safe-area-inset-top)))] z-20 -mx-4 bg-background px-4 pb-3 sm:-mx-6 sm:px-6">
+        <PageContainer bleed style={{ ["--changelog-toolbar-h" as string]: `${toolbarH}px`, ["--changelog-top-auto" as string]: topAuto }}>
+          <div ref={toolbarRef} className="sticky top-[var(--changelog-top,var(--changelog-top-auto,calc(3.5rem_+_env(safe-area-inset-top))))] z-20 -mx-4 bg-background px-4 pb-3 sm:-mx-6 sm:px-6">
             <ChangelogToolbar view={view} query={query} go={go} />
           </div>
           <div ref={bodyRef} className="@container flex flex-col gap-3.5">
@@ -107,7 +117,7 @@ export function ChangelogPage({ view, query, basePath, lastSeenAt, timeZone }: C
               {entry && (
                 <aside
                   aria-label="Change detail"
-                  className="sticky top-[calc(var(--changelog-top,calc(3.5rem_+_env(safe-area-inset-top)))+var(--changelog-toolbar-h)+16px)] hidden w-[600px] shrink-0 rounded-xl bg-card p-6 shadow-card @min-[1600px]:block"
+                  className="sticky top-[calc(var(--changelog-top,var(--changelog-top-auto,calc(3.5rem_+_env(safe-area-inset-top))))+var(--changelog-toolbar-h)+16px)] hidden w-[600px] shrink-0 rounded-xl bg-card p-6 shadow-card @min-[1600px]:block"
                 >
                   <ChangelogDetail entry={entry} timeZone={timeZone} />
                 </aside>

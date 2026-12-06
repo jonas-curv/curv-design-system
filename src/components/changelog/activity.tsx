@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 import type { ChangelogQuery, ChangelogView } from "../../changelog/types";
 import type { Patch } from "./toolbar";
+import { firstName, PersonMark } from "./marks";
 
 const PITCH = 18;
 const MAX_BAR = 72;
@@ -110,12 +111,14 @@ export function ActivityStrip({ view, query, go }: { view: ChangelogView; query:
         >
           <div className="text-caption text-muted-foreground">{tip.label}</div>
           <div className="mb-1 text-body font-semibold tabular-nums">{tip.count.toLocaleString("en-US")} shipped</div>
-          {tip.topAgents.map((a) => (
-            <div key={a.name} className="flex justify-between text-caption text-muted-foreground">
-              <span className="truncate">{a.name}</span>
-              <span className="tabular-nums">{a.count.toLocaleString("en-US")}</span>
+          {tip.topPeople.map((p) => (
+            <div key={p.key} className="flex items-center gap-1.5 py-0.5 text-caption text-muted-foreground">
+              <PersonMark person={p} />
+              <span className="min-w-0 flex-1 truncate">{firstName(p.name)}</span>
+              <span className="tabular-nums">{p.count.toLocaleString("en-US")}</span>
             </div>
           ))}
+          {tip.morePeople > 0 && <div className="pt-0.5 text-caption text-muted-foreground">+{tip.morePeople.toLocaleString("en-US")} more</div>}
         </div>
       )}
     </div>

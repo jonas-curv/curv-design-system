@@ -66,7 +66,8 @@ test('renders day groups, rows, types, people and agents distinctly', async () =
   assert.ok(!first.querySelector('[data-agent-mark]').className.includes('rounded-full'));
   assert.ok(rows(c)[2].textContent.includes('—'), 'a null author is a muted dash');
   assert.equal(rows(c)[0].getAttribute('aria-pressed'), 'true', 'the newest change is selected by default');
-  assert.match(first.textContent, /20m ago|ago/);
+  // The when cell reads the real clock: "20m ago" on the fixtures' day, a clock time on any later day.
+  assert.match(first.textContent, /ago|\d{1,2}:\d{2}\s?[AP]M/);
   assert.ok(rows(c)[2].textContent.match(/\d:\d\d [AP]M/), 'older days show a clock time');
 });
 
@@ -124,17 +125,26 @@ test('cmd-click opens GitHub instead of selecting', async () => {
   } finally { window.open = real; }
 });
 
-test('activity strip: bars are buttons, hover shows the day tooltip with top agents', async () => {
+test('activity strip: bars are buttons, hover shows the day tooltip with the top people', async () => {
   const c = await mount(page());
   const bars = [...c.querySelectorAll('[aria-label="Changes shipped per day"] button')];
   assert.equal(bars.length, 90);
   assert.equal(c.querySelector('[role="tooltip"]'), null);
-  await act(async () => { bars[1].dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); bars[1].dispatchEvent(new FocusEvent('focusin', { bubbles: true })); });
-  const tip = c.querySelector('[role="tooltip"]');
+  const hover = async i => act(async () => { bars[i].dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); bars[i].dispatchEvent(new FocusEvent('focusin', { bubbles: true })); });
+  await hover(1);
+  let tip = c.querySelector('[role="tooltip"]');
   assert.ok(tip, 'focus shows the tooltip');
   assert.ok(tip.textContent.includes('Yesterday · Fri, Dec 4'));
   assert.ok(tip.textContent.includes('1 shipped'));
-  assert.ok(tip.textContent.includes('Claude Opus 5.5'));
+  assert.ok(!tip.textContent.includes('Claude'), 'agents are not listed');
+  assert.equal(tip.querySelectorAll('.tabular-nums').length, 1, 'an unattributed change is counted, not listed');
+  await hover(0);
+  tip = c.querySelector('[role="tooltip"]');
+  assert.ok(tip.textContent.includes('2 shipped'));
+  assert.ok(tip.textContent.includes('Ada') && !tip.textContent.includes('Lovelace'), 'first names');
+  assert.ok(tip.textContent.includes('Grace') && !tip.textContent.includes('Hopper'));
+  assert.ok(tip.querySelector('img[src="https://img.example.com/ada.png"]'), 'a photo when there is one');
+  assert.ok(!tip.textContent.includes('more'));
 });
 
 test('detail pane: label rows, copy button, GitHub button, body', async () => {
@@ -222,7 +232,7 @@ test('date picker: compactLabel never says Custom, and a bare preset hides the r
 });
 
 test('only the contract and the documented extras are public', () => {
-  assert.deepEqual(Object.keys(cl).sort(), ['CHANGELOG_PAGE_SIZE', 'CHANGE_TYPES', 'ChangelogPage', 'ChangelogProvider', 'ChangelogSkeleton', 'changelogHref', 'createAuthorResolver', 'createCommitAttributor', 'detectAgent', 'githubAvatarUrl', 'isAgentIdentity', 'parseChangelogQuery', 'parseCommitMessage', 'queryChangelog']);
+  assert.deepEqual(Object.keys(cl).sort(), ['CHANGELOG_PAGE_SIZE', 'CHANGE_TYPES', 'ChangelogPage', 'ChangelogProvider', 'ChangelogSkeleton', 'changelogHref', 'createAuthorResolver', 'createCommitAttributor', 'detectAgent', 'findScrollParent', 'githubAvatarUrl', 'isAgentIdentity', 'parseChangelogQuery', 'parseCommitMessage', 'queryChangelog']);
 });
 
 test('"Last visit": an entry at exactly lastSeenAt is seen; a first render without one never gets a divider; one newer entry sits above it', async () => {
@@ -247,10 +257,26 @@ test('"Last visit": an entry at exactly lastSeenAt is seen; a first render witho
 test('sticky parts sit under the app top bar through --changelog-top, notch inset included', async () => {
   const c = await mount(page());
   const html = c.innerHTML;
-  const top = 'var(--changelog-top,calc(3.5rem_+_env(safe-area-inset-top)))';
+  const top = 'var(--changelog-top,var(--changelog-top-auto,calc(3.5rem_+_env(safe-area-inset-top))))';
   assert.ok(html.includes(`sticky top-[${top}]`));
   assert.ok(html.includes(`top-[calc(${top}+var(--changelog-toolbar-h))]`));
   assert.ok(html.includes(`top-[calc(${top}+var(--changelog-toolbar-h)+16px)]`));
+});
+
+test('sticky offset: 0 when the page scrolls inside an element, the top bar default when the window scrolls, an app value wins', async () => {
+  const scroller = document.createElement('main');
+  scroller.style.overflowY = 'auto';
+  document.body.append(scroller);
+  const container = document.createElement('div');
+  scroller.append(container);
+  const root = createRoot(container);
+  mounted.push({ container: scroller, root });
+  await act(async () => { root.render(page()); });
+  const pc = () => container.querySelector('[style*="--changelog-toolbar-h"]');
+  assert.equal(pc().style.getPropertyValue('--changelog-top-auto'), '0px');
+  const win = await mount(page());
+  assert.equal(win.querySelector('[style*="--changelog-toolbar-h"]').style.getPropertyValue('--changelog-top-auto'), '');
+  assert.ok(win.innerHTML.includes('var(--changelog-top,var(--changelog-top-auto,'), 'an app --changelog-top is read first');
 });
 
 test('Avatar falls back to initials when the photo fails, and tries again for a new src', async () => {
