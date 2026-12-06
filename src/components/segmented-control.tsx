@@ -81,7 +81,7 @@ export function SegmentedControl({
           {it.label}
           {it.count != null && (
             <span className="text-caption tabular-nums text-muted-foreground/60 group-data-[checked]:text-muted-foreground">
-              {it.count}
+              {it.count.toLocaleString("en-US")}
             </span>
           )}
         </Radio.Root>
