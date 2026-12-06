@@ -2,7 +2,7 @@
 // Add every shared component here as it's built (see README → Adding a component).
 export { cn, curvTailwindMergeConfig } from "./lib/cn";
 export { Card, type CardProps } from "./components/card";
-export { Button, type ButtonProps } from "./components/button";
+export { Button, buttonClasses, type ButtonProps } from "./components/button";
 export { Avatar, AvatarGroup, type AvatarProps, type AvatarGroupProps } from "./components/avatar";
 export { Badge, type BadgeProps } from "./components/badge";
 export { MultiSelect, type MultiSelectProps, type MultiSelectOption } from "./components/multi-select";

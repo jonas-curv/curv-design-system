@@ -39,6 +39,9 @@ export interface AvatarProps {
 }
 
 export function Avatar({ name, src, size = "md", className }: AvatarProps) {
+  // A broken or expired photo URL falls back to initials; a new src gets a fresh try.
+  const [failed, setFailed] = React.useState<string | null>(null);
+  const showImage = Boolean(src) && failed !== src;
   return (
     <span
       title={name}
@@ -47,10 +50,16 @@ export function Avatar({ name, src, size = "md", className }: AvatarProps) {
         SIZES[size],
         className,
       )}
-      style={src ? undefined : { backgroundColor: `hsl(${hueFor(name)} 42% 46%)` }}
+      style={showImage ? undefined : { backgroundColor: `hsl(${hueFor(name)} 42% 46%)` }}
     >
-      {src ? (
-        <img src={src} alt={name} className="size-full object-cover" />
+      {showImage ? (
+        <img
+          src={src}
+          alt={name}
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(src ?? null)}
+          className="size-full object-cover"
+        />
       ) : (
         initials(name)
       )}

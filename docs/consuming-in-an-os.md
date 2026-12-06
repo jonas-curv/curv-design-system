@@ -30,7 +30,7 @@ git commit -m "chore: vendor design system vX.Y.Z"
 
 The script builds, then makes `<app>/vendor/curv-design-system/` exactly this
 release: everything `package.json` `files` lists (`dist` with every entry —
-desktop, mobile, home, morph — and their declaration chunks, `theme.css`,
+desktop, mobile, home, morph, changelog — and their declaration chunks, `theme.css`,
 `mobile.css`, `home.css`, `morph.css`, `eslint`, `skills`, `agents`, `docs`), a
 `package.json` without scripts or devDependencies, and `source.json` (version,
 the commit it was built from, sha256 of every vendored file). Whatever else was
@@ -238,6 +238,12 @@ and then go. Every 0.5 prop still works; nothing an app passes changes meaning.
   that matched `text-[13px]` in a selector inside a design-system component
   should match `text-body`.
 - **Which table:** `docs/design-system.md` → Tables.
+
+## Upgrading to 0.7.0
+
+Additive: the new `@curvgroup/design-system/changelog` entry (`docs/changelog.md`) and
+an optional `bare` flag on a `DateRangePicker` custom preset (the trigger shows only
+its label). Nothing else changes; vendoring ships the entry with the rest.
 
 ## Upgrading to 0.6.1
 

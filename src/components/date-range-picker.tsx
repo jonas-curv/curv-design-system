@@ -37,6 +37,8 @@ export interface DateRangePreset {
   value?: string;
   from: Date;
   to: Date;
+  /** The trigger shows only the label, not the resolved range ("All time"). */
+  bare?: boolean;
 }
 
 export interface DateRangePickerProps {
@@ -50,6 +52,11 @@ export interface DateRangePickerProps {
   align?: "start" | "end";
   /** Custom presets shown as a first section above the built-in "Today". */
   presets?: DateRangePreset[];
+  /**
+   * One label, never "Custom": the preset's name when the range matches one ("Today", "Last month"), else just
+   * the range ("Dec 4", "Dec 1 – 5"), and no second range text beside it. A `bare` preset still shows only its name.
+   */
+  compactLabel?: boolean;
   className?: string;
 }
 
@@ -77,6 +84,15 @@ function buildPresets(now: Date, weekStartsOn: 0 | 1) {
     return { key: `q${q}`, label: `Q${q}`, from: startOfQuarter(d), to: endOfQuarter(d) };
   });
   return { toDate, relative, quarters };
+}
+
+/** "Dec 4" / "Dec 1 – 5" / "Nov 28 – Dec 3"; the year only when it is not this year's. */
+function formatShortRange(from: Date, to: Date, now: Date): string {
+  const y = (d: Date) => (d.getFullYear() === now.getFullYear() ? "" : `, ${d.getFullYear()}`);
+  if (isSameDay(from, to)) return `${format(from, "MMM d")}${y(from)}`;
+  if (from.getFullYear() === to.getFullYear() && from.getMonth() === to.getMonth()) return `${format(from, "MMM d")} – ${format(to, "d")}${y(to)}`;
+  if (from.getFullYear() === to.getFullYear()) return `${format(from, "MMM d")} – ${format(to, "MMM d")}${y(to)}`;
+  return `${format(from, "MMM d, yyyy")} – ${format(to, "MMM d, yyyy")}`;
 }
 
 function formatRange(from: Date, to: Date): string {
@@ -150,6 +166,7 @@ export function DateRangePicker({
   weekStartsOn = 1,
   align = "end",
   presets: customPresets,
+  compactLabel = false,
   className,
 }: DateRangePickerProps) {
   const now = React.useMemo(() => today ?? new Date(), [today]);
@@ -209,9 +226,16 @@ export function DateRangePicker({
     setOpen(false);
   };
 
-  const label = current.presetKey
-    ? [...(customPresets ?? []), ...presets.toDate, ...presets.relative, ...presets.quarters].find((p) => p.key === current.presetKey)?.label ?? "Custom"
-    : "Custom";
+  const allPresets = [...(customPresets ?? []), ...presets.toDate, ...presets.relative, ...presets.quarters];
+  // With compactLabel a range that equals a preset is named by it even when the caller did not pass the key.
+  const presetKey =
+    current.presetKey ??
+    (compactLabel
+      ? allPresets.find((p) => isSameDay(p.from, current.range.from) && isSameDay(p.to, current.range.to))?.key
+      : undefined);
+  const matched = presetKey ? allPresets.find((p) => p.key === presetKey) : undefined;
+  const label = matched ? matched.label : compactLabel ? formatShortRange(current.range.from, current.range.to, now) : "Custom";
+  const bare = compactLabel || matched?.bare === true;
 
   const trigger = (
     <button
@@ -225,7 +249,7 @@ export function DateRangePicker({
         <rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" />
       </svg>
       <span className="font-medium text-foreground">{label}</span>
-      <span className="tabular-nums text-muted-foreground">{formatRange(current.range.from, current.range.to)}</span>
+      {bare ? null : <span className="tabular-nums text-muted-foreground">{formatRange(current.range.from, current.range.to)}</span>}
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="text-muted-foreground">
         <path d="m6 9 6 6 6-6" />
       </svg>

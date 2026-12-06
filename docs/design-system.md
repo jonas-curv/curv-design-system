@@ -1036,7 +1036,10 @@ alternatives) at a glance is worth the space.** Three species:
   it shows the options you're *not* on, so there's no click to see what else
   exists. Caveat: the real cutoff is **label width, not just count** — 3 short
   labels fit; 3 long ones (or 2 in a cramped toolbar) overflow, and then it's a
-  dropdown. Reach for `components/ui/segmented-control.tsx`.
+  dropdown. Reach for `components/ui/segmented-control.tsx`. One approved
+  exception: the Changelog's Type control has seven short options (All plus six
+  types, each a dot, a word and a count) because switching type is its main
+  gesture and the counts are the point.
 - **Dropdown / select** — **≥4 options, OR set-and-forget** regardless of
   count. It trades glanceability for space and scales to long lists; use it
   when the choice is made rarely or the options don't fit as segments.
@@ -1237,7 +1240,8 @@ system and add it below — the second copy is the signal to extract, never to f
   "Sam and 4 others are waiting" summary that opens in place into its rows with
   inline actions (approvals waiting on you, a burst of same-type notifications,
   access requests). Use it instead of a count that sends people to another
-  page (docs/morph.md).
+  page (docs/morph.md); `@curvgroup/design-system/changelog` — the shared
+  Changelog page and its pure helpers (docs/changelog.md).
 
 **Already extracted (use the package — don't fork the old app-local copies):**
 The pieces this section used to list now ship in the package — `date-range-picker`

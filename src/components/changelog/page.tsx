@@ -1,0 +1,126 @@
+"use client";
+
+import * as React from "react";
+import { Drawer } from "../drawer";
+import { PageContainer } from "../shell/page-container";
+import { TooltipProvider } from "../tooltip";
+import { changelogHref, CHANGELOG_PAGE_SIZE } from "../../changelog/query";
+import type { ChangelogEntry, ChangelogQuery, ChangelogView } from "../../changelog/types";
+import { ActivityStrip } from "./activity";
+import { ChangelogNow, useChangelog, useChangelogClock } from "./context";
+import { ChangelogDetail } from "./detail";
+import { ChangelogList } from "./list";
+import { ChangelogToolbar, type Patch } from "./toolbar";
+
+// The detail pane sits beside the list once the PAGE (not the window) is this wide: the content width at a
+// 1920px window with the standard 240px sidebar is about 1617px, so a docked panel or a wider sidebar tips the
+// page into the Drawer. Keep in step with the `@min-[1600px]` class below.
+const PANE_MIN_WIDTH = 1600;
+
+function useWide(ref: React.RefObject<HTMLElement | null>): boolean {
+  const [wide, setWide] = React.useState(false);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setWide(el.clientWidth >= PANE_MIN_WIDTH);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return wide;
+}
+
+export interface ChangelogPageProps {
+  view: ChangelogView;
+  query: ChangelogQuery;
+  /** The route, e.g. "/changelog". Every filter link is built from it. */
+  basePath: string;
+  /** ISO time of the reader's previous visit: draws the "Last visit" divider. */
+  lastSeenAt?: string;
+  /** Business time zone for clock times. Default America/New_York. */
+  timeZone?: string;
+}
+
+/** The whole page: toolbar, activity strip, list and detail pane. Props are serializable, so a server page passes them straight in. */
+export function ChangelogPage({ view, query, basePath, lastSeenAt, timeZone }: ChangelogPageProps) {
+  const { navigate, replace } = useChangelog();
+  const now = useChangelogClock(view.now);
+  const bodyRef = React.useRef<HTMLDivElement>(null);
+  const wide = useWide(bodyRef);
+  const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const [picked, setPicked] = React.useState<string | null>(null);
+  const toolbarRef = React.useRef<HTMLDivElement>(null);
+  // The divider marks where the reader left off when they ARRIVED. The app marks the page seen right after it
+  // reads lastSeenAt, so every later server render (a filter click) carries the new time: keep whatever the first render
+  // received (none included: a first-time visitor has no divider) for the life of the mounted page. A different
+  // basePath starts over.
+  const seen = React.useRef<{ basePath: string; at: string | undefined }>({ basePath, at: lastSeenAt });
+  if (seen.current.basePath !== basePath) seen.current = { basePath, at: lastSeenAt };
+  const [toolbarH, setToolbarH] = React.useState(52);
+
+  // A new view (a filter, a page) starts from its own selection; picking a row alone does not make one.
+  React.useEffect(() => setPicked(null), [view]);
+  React.useEffect(() => {
+    const el = toolbarRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setToolbarH(el.offsetHeight));
+    ro.observe(el);
+    setToolbarH(el.offsetHeight);
+    return () => ro.disconnect();
+  }, []);
+
+  const go = (patch: Patch) => navigate(changelogHref(basePath, query, { show: CHANGELOG_PAGE_SIZE, ...patch }));
+
+  const selectedHash = picked ?? view.selected?.hash ?? null;
+  const entry: ChangelogEntry | null =
+    view.groups.flatMap((g) => g.entries).find((e) => e.hash === selectedHash) ?? view.selected;
+
+  const pick = (e: ChangelogEntry) => {
+    setPicked(e.hash);
+    if (!wide) setDrawerOpen(true);
+    replace(changelogHref(basePath, query, { selected: e.hash.slice(0, 7) }));
+  };
+
+  return (
+    <ChangelogNow value={now}>
+      <TooltipProvider>
+        <PageContainer bleed style={{ ["--changelog-toolbar-h" as string]: `${toolbarH}px` }}>
+          <div ref={toolbarRef} className="sticky top-[var(--changelog-top,calc(3.5rem_+_env(safe-area-inset-top)))] z-20 -mx-4 bg-background px-4 pb-3 sm:-mx-6 sm:px-6">
+            <ChangelogToolbar view={view} query={query} go={go} />
+          </div>
+          <div ref={bodyRef} className="@container flex flex-col gap-3.5">
+            <ActivityStrip view={view} query={query} go={go} />
+            <div className="flex items-start gap-5">
+              <div className="min-w-0 flex-1">
+                <ChangelogList
+                  view={view}
+                  query={query}
+                  basePath={basePath}
+                  selectedHash={selectedHash}
+                  lastSeenAt={seen.current.at}
+                  timeZone={timeZone}
+                  onPick={pick}
+                />
+              </div>
+              {entry && (
+                <aside
+                  aria-label="Change detail"
+                  className="sticky top-[calc(var(--changelog-top,calc(3.5rem_+_env(safe-area-inset-top)))+var(--changelog-toolbar-h)+16px)] hidden w-[600px] shrink-0 rounded-xl bg-card p-6 shadow-card @min-[1600px]:block"
+                >
+                  <ChangelogDetail entry={entry} timeZone={timeZone} />
+                </aside>
+              )}
+            </div>
+          </div>
+          {entry && !wide && (
+            <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} title={entry.title} className="w-[30rem]">
+              <ChangelogDetail entry={entry} timeZone={timeZone} showType hideTitle />
+            </Drawer>
+          )}
+        </PageContainer>
+      </TooltipProvider>
+    </ChangelogNow>
+  );
+}

@@ -72,7 +72,7 @@ FILES=()
 while IFS= read -r f; do FILES+=("$f"); done < <(node -p "require('./package.json').files.join('\n')")
 
 # Everything the payload is built or copied from must be HEAD's. dist/ is built, not tracked: its sources are.
-TRACKED=(package.json package-lock.json src tsconfig.json tsup.config.ts tsup.mobile.config.ts tsup.home.config.ts tsup.morph.config.ts)
+TRACKED=(package.json package-lock.json src tsconfig.json tsup.config.ts tsup.mobile.config.ts tsup.home.config.ts tsup.morph.config.ts tsup.changelog.config.ts)
 for f in "${FILES[@]}"; do [ "$f" = "dist" ] || TRACKED+=("$f"); done
 if ! git diff --quiet HEAD -- "${TRACKED[@]}" || [ -n "$(git ls-files --others --exclude-standard -- "${TRACKED[@]}")" ]; then
   echo "uncommitted changes in ${TRACKED[*]}: commit first, source.json names HEAD" >&2
@@ -108,7 +108,7 @@ const manifest = {
   name: pkg.name,
   version: pkg.version,
   sourceCommit: commit,
-  sourceStatus: "The whole package (desktop, mobile, home and morph entries, theme, lint, skills, docs), built from this commit of jonas-curv/curv-design-system by scripts/vendor.sh. Do not edit: re-vendor instead.",
+  sourceStatus: "The whole package (desktop, mobile, home, morph and changelog entries, theme, lint, skills, docs), built from this commit of jonas-curv/curv-design-system by scripts/vendor.sh. Do not edit: re-vendor instead.",
   entrypoints: Object.keys(pkg.exports),
   sha256,
 };
