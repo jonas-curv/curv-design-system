@@ -15,7 +15,7 @@ import { CHANGELOG_PAGE_SIZE, isFiltered } from "../../changelog/query";
 import { agoLabel } from "../../changelog/time";
 import { CHANGE_TYPES, type ChangeType, type ChangelogPersonRow, type ChangelogQuery, type ChangelogView } from "../../changelog/types";
 import { useNow } from "./context";
-import { AgentMark, ChevronDownIcon, firstName, PersonMark, SearchIcon, TYPE_LABEL, TypeDot } from "./marks";
+import { AgentMark, ChevronDownIcon, firstName, PanelRightOpenIcon, PersonMark, SearchIcon, TYPE_LABEL, TypeDot } from "./marks";
 
 export type Patch = Partial<ChangelogQuery>;
 
@@ -122,6 +122,10 @@ function PersonChip({ person, on, now, onToggle }: { person: ChangelogPersonRow;
   );
 }
 
+/** "All" leads the people: on while no person or agent is picked, and a click lifts every pick. */
+const ALL_PEOPLE: Patch = { authors: [], agents: [], selected: null, show: CHANGELOG_PAGE_SIZE };
+const allPeople = (query: ChangelogQuery) => query.authors.length === 0 && query.agents.length === 0;
+
 function MoreMenu({
   view,
   query,
@@ -146,6 +150,7 @@ function MoreMenu({
   const people = view.people.filter((p) => match(p.name));
   const agents = view.agents.filter((a) => match(a.name));
   const hiddenSelected = query.authors.some((k) => !chipKeys.has(k)) || query.agents.length > 0;
+  const all = allPeople(query);
 
   const row = (key: string, name: string, lastAt: string, on: boolean, onToggle: () => void, mark: React.ReactNode, kind: string) => (
     <label
@@ -190,6 +195,15 @@ function MoreMenu({
             className="flex-1 bg-transparent text-body outline-none placeholder:text-muted-foreground/70"
           />
         </label>
+        {!needle && (
+          <>
+            <label htmlFor={`${id}-all`} className="flex h-8 cursor-pointer items-center gap-2.5 rounded-md px-2 hover:bg-accent/50">
+              <Checkbox id={`${id}-all`} checked={all} onCheckedChange={() => !all && go(ALL_PEOPLE)} aria-label="All" />
+              <span className="min-w-0 flex-1 truncate text-body">All</span>
+            </label>
+            <div className="mx-1 my-1 h-px bg-border" />
+          </>
+        )}
         {people.length > 0 && <div className="px-2 py-1 text-micro text-muted-foreground">People</div>}
         {people.map((p) =>
           row(p.key, p.name, p.lastAt, query.authors.includes(p.key), () => go({ authors: toggle(query.authors, p.key), selected: null, show: CHANGELOG_PAGE_SIZE }), <PersonMark person={p} />, "p"),
@@ -212,22 +226,31 @@ function People({ view, query, go }: { view: ChangelogView; query: ChangelogQuer
   const wrapRef = React.useRef<HTMLDivElement>(null);
   const chipsRef = React.useRef<HTMLDivElement>(null);
   const moreRef = React.useRef<HTMLButtonElement>(null);
+  const allRef = React.useRef<HTMLButtonElement>(null);
   const recent = view.recentPeople;
   const [fit, setFit] = React.useState(recent.length);
+  // The chips' own width once fitted, so "+N" sits right after the last chip that fits instead of past a gap.
+  const [fitWidth, setFitWidth] = React.useState<number | undefined>(undefined);
 
   React.useLayoutEffect(() => {
     const wrap = wrapRef.current;
     const chips = chipsRef.current;
     if (!wrap || !chips) return;
     const measure = () => {
-      if (wrap.clientWidth === 0) return setFit(recent.length);   // not laid out (server, tests)
-      const avail = wrap.clientWidth - (moreRef.current?.offsetWidth ?? 0) - 8;
+      if (wrap.clientWidth === 0) {
+        setFitWidth(undefined);
+        return setFit(recent.length);   // not laid out (server, tests)
+      }
+      const avail = wrap.clientWidth - (allRef.current?.offsetWidth ?? 0) - 4 - (moreRef.current?.offsetWidth ?? 0) - 8;
       let n = 0;
+      let right = 0;
       for (const chip of Array.from(chips.children) as HTMLElement[]) {
-        if (chip.offsetLeft + chip.offsetWidth <= avail) n += 1;
-        else break;
+        if (chip.offsetLeft + chip.offsetWidth > avail) break;
+        n += 1;
+        right = chip.offsetLeft + chip.offsetWidth;
       }
       setFit(n);
+      setFitWidth(right);
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
@@ -240,7 +263,22 @@ function People({ view, query, go }: { view: ChangelogView; query: ChangelogQuer
   const chipKeys = new Set(shown.map((p) => p.key));
   return (
     <div ref={wrapRef} role="group" aria-label="Author" className="flex min-w-0 flex-1 items-center gap-1">
-      <div ref={chipsRef} className="relative flex min-w-0 gap-1 overflow-hidden py-0.5">
+      <Button
+        ref={allRef}
+        variant="outline"
+        size="sm"
+        aria-pressed={allPeople(query)}
+        aria-label="All authors and agents"
+        onClick={() => go(ALL_PEOPLE)}
+        className={cn("shrink-0", allPeople(query) ? "border-foreground/30 bg-accent" : "text-muted-foreground")}
+      >
+        All
+      </Button>
+      <div
+        ref={chipsRef}
+        className={cn("relative flex min-w-0 gap-1 overflow-hidden py-0.5", fitWidth !== undefined && "flex-none", fitWidth === 0 && "-ml-1")}
+        style={fitWidth === undefined ? undefined : { width: fitWidth }}
+      >
         {recent.map((p, i) => (
           <span key={p.key} className={cn("flex", i >= fit && "pointer-events-none invisible")} aria-hidden={i >= fit || undefined}>
             <PersonChip
@@ -288,7 +326,18 @@ function DayFilter({ view, query, go }: { view: ChangelogView; query: ChangelogQ
  * search and date on the first row, type and people on the second, every row starting at the same edge. The type filter
  * scrolls sideways when it is wider than the card; people that do not fit fold into "+N".
  */
-export function ChangelogToolbar({ view, query, go }: { view: ChangelogView; query: ChangelogQuery; go: (patch: Patch) => void }) {
+export function ChangelogToolbar({
+  view,
+  query,
+  go,
+  onShowPane,
+}: {
+  view: ChangelogView;
+  query: ChangelogQuery;
+  go: (patch: Patch) => void;
+  /** Set while the reader has hidden the detail pane; the button shows only where the pane fits. */
+  onShowPane?: () => void;
+}) {
   const filtered = isFiltered(query);
   return (
     <div className="flex min-h-8 flex-col gap-2 @5xl/list:flex-row @5xl/list:items-center">
@@ -302,6 +351,13 @@ export function ChangelogToolbar({ view, query, go }: { view: ChangelogView; que
             </Button>
           )}
           <DayFilter view={view} query={query} go={go} />
+          {onShowPane && (
+            <Tooltip content="Show details">
+              <Button variant="ghost" size="icon" aria-label="Show details" onClick={onShowPane} className="hidden text-muted-foreground sm:size-8 @min-[1600px]/page:inline-flex">
+                <PanelRightOpenIcon />
+              </Button>
+            </Tooltip>
+          )}
         </div>
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-2 @5xl/list:contents">

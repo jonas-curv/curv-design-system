@@ -232,7 +232,7 @@ test('date picker: compactLabel never says Custom, and a bare preset hides the r
 });
 
 test('only the contract and the documented extras are public', () => {
-  assert.deepEqual(Object.keys(cl).sort(), ['CHANGELOG_PAGE_SIZE', 'CHANGE_TYPES', 'ChangelogPage', 'ChangelogProvider', 'ChangelogSkeleton', 'bodyBlocks', 'bucketActivity', 'capitalizeTitle', 'changelogHref', 'createAuthorResolver', 'createCommitAttributor', 'detectAgent', 'findScrollParent', 'githubAvatarUrl', 'isAgentIdentity', 'niceTicks', 'parseChangelogQuery', 'parseCommitMessage', 'queryChangelog']);
+  assert.deepEqual(Object.keys(cl).sort(), ['CHANGELOG_PAGE_SIZE', 'CHANGELOG_PANE_COOKIE', 'CHANGE_TYPES', 'ChangelogPage', 'ChangelogProvider', 'ChangelogSkeleton', 'bodyBlocks', 'bucketActivity', 'capitalizeTitle', 'changelogHref', 'createAuthorResolver', 'createCommitAttributor', 'detectAgent', 'findScrollParent', 'githubAvatarUrl', 'isAgentIdentity', 'niceTicks', 'parseChangelogPane', 'parseChangelogQuery', 'parseCommitMessage', 'queryChangelog']);
 });
 
 test('"Last visit": an entry at exactly lastSeenAt is seen; a first render without one never gets a divider; one newer entry sits above it', async () => {
@@ -305,8 +305,8 @@ test('the detail pane follows the page width: a wide page gets the side pane, a 
   Object.defineProperty(proto, 'clientWidth', { configurable: true, get() { return String(this.className).includes('@container') ? width : 0; } });
   try {
     const narrowHtml = await mount(page());
-    assert.match(narrowHtml.innerHTML, /@min-\[1600px\]:block/, 'the pane is shown by a container query');
-    assert.ok(narrowHtml.querySelector('.\\@container'), 'on the page body');
+    assert.match(narrowHtml.innerHTML, /@min-\[1600px\]\/page:block/, 'the pane is shown by a container query');
+    assert.ok(narrowHtml.querySelector('.\\@container\\/page'), 'on the page body');
     await click(rows(narrowHtml)[1]);
     assert.ok(document.querySelector('[role="dialog"]'), 'narrow: row click opens the Drawer');
     const first = mounted.pop();
@@ -478,4 +478,78 @@ test('list and toolbar follow the list card\'s own width, not the window\'s', as
   const typeWrap = c.querySelector('[aria-label="Type"]').parentElement;
   assert.match(typeWrap.className, /overflow-x-auto/, 'the type filter scrolls when it is wider than the card, never clips');
   assert.match(typeWrap.className, /\bmax-w-full\b/);
+});
+
+const allChip = c => c.querySelector('[aria-label="Author"] button[aria-label="All authors and agents"]');
+
+test('people: All leads the chips and is on by default; a pick turns it off; All lifts every pick', async () => {
+  const s = seenHrefs();
+  const c = await mount(s.page());
+  const all = allChip(c);
+  assert.ok(all, 'All comes first in the people group');
+  assert.equal(all.textContent, 'All');
+  assert.equal(c.querySelector('[aria-label="Author"]').firstElementChild, all);
+  assert.equal(all.getAttribute('aria-pressed'), 'true', 'nobody picked reads as All');
+  const picked = await mount(s.page({ authors: ['grace'], agents: ['claude-opus-5.5'] }));
+  assert.equal(allChip(picked).getAttribute('aria-pressed'), 'false');
+  await click(allChip(picked));
+  assert.equal(s.nav.at(-1), '/changelog', 'All lifts people and agents, and keeps everything else');
+  const typed = await mount(s.page({ types: ['fix'], authors: ['grace'] }));
+  await click(allChip(typed));
+  assert.equal(s.nav.at(-1), '/changelog?type=fix');
+});
+
+test('people menu: All is checked while nobody is picked, and picking it lifts every person and agent', async () => {
+  const s = seenHrefs();
+  const c = await mount(s.page({ agents: ['claude-opus-5.5'] }));
+  await click(c.querySelector('button[aria-label="More authors and agents"]'));
+  const box = document.querySelector('[role="checkbox"][aria-label="All"]');
+  assert.ok(box, 'an All row heads the menu');
+  assert.equal(box.getAttribute('aria-checked'), 'false', 'an agent is picked');
+  await click(box);
+  assert.equal(s.nav.at(-1), '/changelog');
+  const fresh = await mount(s.page());
+  await click(fresh.querySelectorAll('button[aria-label="More authors and agents"]')[0]);
+  const boxes = [...document.querySelectorAll('[role="checkbox"][aria-label="All"]')];
+  assert.equal(boxes.at(-1).getAttribute('aria-checked'), 'true', 'nobody picked: All is checked');
+  const before = s.nav.length;
+  await click(boxes.at(-1));
+  assert.equal(s.nav.length, before, 'All cannot be unchecked into nothing');
+});
+
+test('detail pane: Hide details gives the list the page and is remembered; Show details brings the pane back', async () => {
+  document.cookie = 'changelog_pane=; Path=/; Max-Age=0';
+  const c = await mount(page());
+  const hide = c.querySelector('aside[aria-label="Change detail"] button[aria-label="Hide details"]');
+  assert.ok(hide, 'the pane carries its own hide control');
+  assert.equal(c.querySelector('button[aria-label="Show details"]'), null, 'nothing to show while the pane is out');
+  await click(hide);
+  assert.equal(c.querySelector('aside[aria-label="Change detail"]'), null);
+  assert.match(document.cookie, /changelog_pane=hidden/);
+  const show = c.querySelector('button[aria-label="Show details"]');
+  assert.ok(show, 'the toolbar offers it back');
+  assert.match(show.className, /\bhidden\b/);
+  assert.match(show.className, /@min-\[1600px\]\/page:inline-flex/, 'only where the pane fits');
+  const again = await mount(page());
+  assert.equal(again.querySelector('aside[aria-label="Change detail"]'), null, 'a later visit reads the cookie');
+  await click(show);
+  assert.ok(c.querySelector('aside[aria-label="Change detail"]'));
+  assert.doesNotMatch(document.cookie, /changelog_pane=hidden/);
+});
+
+test('detail pane: a server render with pane="hidden" draws no pane; a hidden pane sends a row to the Drawer on a wide page', async () => {
+  const html = renderToStaticMarkup(page({}, { pane: 'hidden' }));
+  assert.doesNotMatch(html, /aria-label="Change detail"/);
+  assert.match(html, /aria-label="Show details"/);
+  assert.match(renderToStaticMarkup(page({}, { pane: 'shown' })), /aria-label="Change detail"/);
+  const proto = HTMLElement.prototype;
+  const original = Object.getOwnPropertyDescriptor(proto, 'clientWidth');
+  Object.defineProperty(proto, 'clientWidth', { configurable: true, get() { return String(this.className).includes('@container/page') ? 1700 : 0; } });
+  try {
+    const c = await mount(page({}, { pane: 'hidden' }));
+    await click(rows(c)[1]);
+    assert.ok(document.querySelector('[role="dialog"]'), 'with the pane hidden, a row opens the Drawer');
+  } finally {
+    if (original) Object.defineProperty(proto, 'clientWidth', original); else delete proto.clientWidth;
+  }
 });

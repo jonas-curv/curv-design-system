@@ -13,7 +13,7 @@ test('entry stands alone: no next/*, the client half is a separate "use client" 
   assert.doesNotMatch(read('dist/changelog.js'), /^"use client"/);
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.exports['./changelog'].import, './dist/changelog.js');
-  assert.equal(pkg.version, '0.8.2');
+  assert.equal(pkg.version, '0.8.3');
 });
 
 test('parseCommitMessage: prefix mapping', () => {
@@ -718,4 +718,10 @@ test('bodyBlocks: hard wraps undone, short lines kept, lists as items, headings'
   ]);
   assert.deepEqual(bodyBlocks(null), []);
   assert.deepEqual(bodyBlocks('\r\n\r\n'), []);
+});
+
+test('pane cookie: only "hidden" hides; anything else, or nothing, shows the pane', () => {
+  assert.equal(cl.CHANGELOG_PANE_COOKIE, 'changelog_pane');
+  assert.equal(cl.parseChangelogPane('hidden'), 'hidden');
+  for (const v of [undefined, null, '', 'shown', 'HIDDEN', 'x']) assert.equal(cl.parseChangelogPane(v), 'shown', String(v));
 });
