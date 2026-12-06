@@ -81,8 +81,10 @@ export interface ChangelogActivityDay {
   dayKey: string;
   label: string;
   count: number;
-  /** Top 3 agents of the day; "No agent" is a bucket. */
-  topAgents: Array<{ name: string; count: number }>;
+  /** Top 3 people of the day (most changes, ties by latest change, then name). Changes with no author are not listed. */
+  topPeople: Array<{ key: string; name: string; avatarUrl: string | null; count: number }>;
+  /** People beyond the top 3 who shipped that day. */
+  morePeople: number;
 }
 
 /** Serializable: safe to pass from a server page to ChangelogPage. */

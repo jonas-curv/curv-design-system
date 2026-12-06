@@ -140,7 +140,7 @@ export function ChangelogList({
       <section className="overflow-clip rounded-xl bg-card shadow-card">
         {view.groups.map((g) => (
           <div key={g.dayKey}>
-            <div className="sticky top-[calc(var(--changelog-top,calc(3.5rem_+_env(safe-area-inset-top)))+var(--changelog-toolbar-h))] z-10 flex h-9 items-center justify-between border-b border-border bg-muted px-4">
+            <div className="sticky top-[calc(var(--changelog-top,var(--changelog-top-auto,calc(3.5rem_+_env(safe-area-inset-top))))+var(--changelog-toolbar-h))] z-10 flex h-9 items-center justify-between border-b border-border bg-muted px-4">
               <h2 className="text-body">
                 {g.label.includes(" · ") ? (
                   <>
