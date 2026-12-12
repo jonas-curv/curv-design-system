@@ -13,7 +13,7 @@ test('entry stands alone: no next/*, the client half is a separate "use client" 
   assert.doesNotMatch(read('dist/changelog.js'), /^"use client"/);
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.exports['./changelog'].import, './dist/changelog.js');
-  assert.equal(pkg.version, '0.8.5');
+  assert.equal(pkg.version, '0.8.6');
 });
 
 test('parseCommitMessage: prefix mapping', () => {
@@ -490,12 +490,12 @@ test('bucketActivity month: calendar months, year on January and on the oldest b
   assert.equal(bucketActivity(act([['2024-01-10', 1]], '2024-01-10'), 'month', '2024-03-05')[1].to, '2024-02-29', 'a leap February');
 });
 
-test('bucketActivity: top three people and the rest, with ties going to the most recent day', () => {
+test('bucketActivity: top five people and the rest, with ties going to the most recent day', () => {
   const people = (...keys) => keys.map(k => [k, 1]);
-  const b = bucketActivity(act([['2026-12-05', 4, people('a', 'b')], ['2026-12-04', 3, [['c', 2], ['d', 1]]], ['2026-12-03', 2, people('e', 'a')]]), 'week', '2026-12-05');
-  assert.deepEqual(b[0].topPeople, [{ key: 'a', count: 2 }, { key: 'c', count: 2 }, { key: 'b', count: 1 }]);
+  const b = bucketActivity(act([['2026-12-05', 4, people('a', 'b')], ['2026-12-04', 3, [['c', 2], ['d', 1]]], ['2026-12-03', 4, people('e', 'a', 'f', 'g')]]), 'week', '2026-12-05');
+  assert.deepEqual(b[0].topPeople, [{ key: 'a', count: 2 }, { key: 'c', count: 2 }, { key: 'b', count: 1 }, { key: 'd', count: 1 }, { key: 'e', count: 1 }]);
   assert.equal(b[0].morePeople, 2);
-  assert.equal(b[0].count, 9);
+  assert.equal(b[0].count, 11);
 });
 
 test('bucketActivity: no entries is one empty bucket for today; a future-dated entry is not dropped', () => {
