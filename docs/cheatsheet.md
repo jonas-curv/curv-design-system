@@ -62,6 +62,7 @@ component's TSDoc for the full surface. **Style through tokens, never raw hex.**
 | The header and cell classes for a cell the parts can't draw | `tableHeaderRow`, `tableCellPadding` | class strings for the `<tr>` in `<thead>` and each cell |
 | A P&L / period matrix with drill-down (same header, rows 36) | `ReportTable` | `sections`, `periods`, `summaryColumns`, `view`, `formatValue` |
 | A single KPI (label + value + delta + sparkline) | `StatCard` (+ `StatGroup`, `BreakdownRow`) | `label`, `value`, `delta`, `sparkline`, `href`, `breakdown` |
+| KPI tiles that switch series on and off in a chart | `StatCard` in a `StatGroup` + `ChartCard` + `LineChart` | `selected`, `onSelectedChange` (makes the tile an `aria-pressed` button), `color` (series colour, e.g. `var(--chart-2)`; give the `LineChart` series the matching `text-chart-2` `className`) |
 | A headline total broken into shares with a bar | `SummaryStrip` | `label`, `total`, `caption`, `items`, `hideBar` |
 | A ranked list of values as horizontal bars | `BarBreakdown` | `items`, `formatValue`, `showPercent`, `max` |
 | A trend line (comparison / projected / gaps) | `LineChart` | `series`, `xLabels`, `area`, `yBaseline`, `tooltipTitle`, `formatY` |
