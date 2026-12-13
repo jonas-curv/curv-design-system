@@ -4,7 +4,7 @@ import type { ChangelogActivity, ChangelogBucket, ChangelogGrouping } from "./ty
 /** Pure bucketing for the activity chart. Server-safe. Day keys are business-zone dates; the math is on UTC noon. */
 
 const NOON = "T12:00:00Z";
-const TOP_PEOPLE = 3;
+const TOP_PEOPLE = 5;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 

@@ -117,9 +117,9 @@ export interface ChangelogBucket {
   /** The axis label under the bar, or "". */
   mark: string;
   count: number;
-  /** Top 3 people (most changes, ties by latest change). */
+  /** Top 5 people (most changes, ties by latest change). */
   topPeople: ChangelogBucketPerson[];
-  /** People beyond the top 3. */
+  /** People beyond the top 5. */
   morePeople: number;
 }
 
