@@ -315,6 +315,44 @@ after a short rest or at once on keyboard focus (Escape closes it), and never on
 click. A stat that links to its report takes `href` (whole card is a real
 anchor, ↗ affordance on hover). Progressive disclosure, not denser cards.
 
+**A StatCard can drive a chart (the toggle tile).** Give it `onSelectedChange`
+and the whole tile becomes one `aria-pressed` button: a small checkbox swatch
+in the series `color` before the label (filled on, outlined off), a soft
+`bg-muted` surface when selected and a 2px series bar along its bottom edge.
+Without `onSelectedChange` nothing changes. Put the tiles in a `StatGroup`
+above a `ChartCard` and give each `LineChart` series the matching colour (the
+tile takes a CSS colour or token var, the chart a `text-*` class):
+
+```tsx
+const [on, setOn] = useState(["revenue"]);
+const kpis = [
+  { key: "revenue", label: "Revenue", value: "$2.4M", color: "var(--chart-1)", text: "text-chart-1", data: revenue },
+  { key: "orders", label: "Orders", value: "1,204", color: "var(--chart-2)", text: "text-chart-2", data: orders },
+];
+
+<StatGroup>
+  {kpis.map((k) => (
+    <StatCard
+      key={k.key}
+      label={k.label}
+      value={k.value}
+      color={k.color}
+      selected={on.includes(k.key)}
+      onSelectedChange={(next) => setOn((cur) => (next ? [...cur, k.key] : cur.filter((x) => x !== k.key)))}
+    />
+  ))}
+</StatGroup>
+<ChartCard title="Trend">
+  <LineChart
+    xLabels={days}
+    series={kpis.filter((k) => on.includes(k.key)).map((k) => ({ label: k.label, data: k.data, className: k.text }))}
+  />
+</ChartCard>
+```
+
+The hint button and `breakdown` stay usable on a toggle tile; a toggle wins
+over `href`. Keeping at least one series on is the page's call, not the tile's.
+
 **Table headers never wrap or truncate.** A header is the key to its whole
 column, so it must stay fully readable — `whitespace-nowrap`, and if a label is
 too long, shorten the word (never "…" + tooltip; truncation is for cell values,

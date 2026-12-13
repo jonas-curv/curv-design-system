@@ -55,6 +55,19 @@ export interface StatCardProps {
    * Keep it to rows of label + tabular value — it's a glance, not a page.
    */
   breakdown?: React.ReactNode;
+  /**
+   * Chart toggle. Whether this stat's series is drawn in the chart it sits
+   * above. Only read when `onSelectedChange` is given.
+   */
+  selected?: boolean;
+  /**
+   * Makes the whole tile a toggle button (`aria-pressed`) that switches its
+   * series on or off, with a checkbox-style swatch before the label. Without
+   * it the tile renders exactly as before. Takes precedence over `href`.
+   */
+  onSelectedChange?: (selected: boolean) => void;
+  /** The series colour for the swatch and the selected bar: a design-token var only, e.g. `var(--chart-2)`. Defaults to `var(--chart)`. */
+  color?: `var(--${string})`;
   className?: string;
 }
 
@@ -129,12 +142,16 @@ export function StatCard({
   loading,
   href,
   breakdown,
+  selected = false,
+  onSelectedChange,
+  color,
   className,
 }: StatCardProps) {
   // The breakdown card is open while the stat is hovered or holds keyboard
   // focus. Hover opens after a short rest and closes with a small grace so the
   // cursor can travel without flicker; focus opens and closes at once.
   const rootRef = React.useRef<HTMLDivElement>(null);
+  const labelId = React.useId();
   const [open, setOpen] = React.useState(false);
   const hovered = React.useRef(false);
   const focused = React.useRef(false);
@@ -168,7 +185,10 @@ export function StatCard({
   }
 
   // Without a link the stat itself takes focus, so the breakdown is reachable.
-  const focusable = !!breakdown && !href;
+  const toggle = onSelectedChange != null;
+  const series = color ?? "var(--chart)";
+  const link = href && !toggle ? href : undefined;
+  const focusable = !!breakdown && !link && !toggle;
 
   return (
     <div
@@ -197,18 +217,41 @@ export function StatCard({
       className={cn(
         "group/stat relative flex min-w-0 flex-1 flex-col px-5 py-4",
         focusable && "rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+        // A switcher: the selected tile rests on a soft surface, an unselected one answers the pointer.
+        toggle && "rounded-lg transition-colors",
+        toggle && (selected ? "bg-muted/60" : "hover:bg-muted/40"),
         className,
       )}
     >
       {/* Stretched link (sibling of content, never nested interactives). */}
-      {href && (
+      {toggle && (
+        <button
+          type="button"
+          aria-pressed={selected}
+          aria-labelledby={labelId}
+          onClick={() => onSelectedChange(!selected)}
+          className="absolute inset-0 z-[1] cursor-pointer rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        />
+      )}
+      {toggle && (
+        <span
+          aria-hidden
+          data-stat-bar={selected ? "on" : "hover"}
+          className={cn(
+            "pointer-events-none absolute inset-x-0 bottom-0 h-0.5 rounded-full transition-opacity",
+            selected ? "opacity-100" : "bg-border opacity-0 group-hover/stat:opacity-100",
+          )}
+          style={selected ? { backgroundColor: series } : undefined}
+        />
+      )}
+      {link && (
         <a
-          href={href}
+          href={link}
           aria-label={typeof label === "string" ? `Open ${label}` : "Open report"}
           className="absolute inset-0 z-[1] rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         />
       )}
-      {href && (
+      {link && (
         <span
           aria-hidden
           className="pointer-events-none absolute right-3 top-3 text-muted-foreground/70 opacity-0 transition-opacity duration-150 group-hover/stat:opacity-100"
@@ -220,7 +263,15 @@ export function StatCard({
       )}
 
       <div className="flex items-center gap-1.5">
-        <span className="truncate text-caption font-medium text-muted-foreground">{label}</span>
+        {toggle && (
+          <span
+            aria-hidden
+            data-stat-swatch={selected ? "filled" : "hollow"}
+            className="inline-block size-2 shrink-0 rounded-[2px] border"
+            style={{ borderColor: series, backgroundColor: selected ? series : "transparent" }}
+          />
+        )}
+        <span id={toggle ? labelId : undefined} className="truncate text-caption font-medium text-muted-foreground">{label}</span>
         {hint ? (
           <Tooltip content={hint}>
             <button type="button" aria-label={typeof label === "string" ? `About ${label}` : "More info"} className="relative z-[2] text-muted-foreground/60 transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:text-muted-foreground">
