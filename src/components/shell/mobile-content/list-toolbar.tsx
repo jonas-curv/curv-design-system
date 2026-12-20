@@ -1,5 +1,6 @@
 "use client";
 
+import { SEARCH_PLACEHOLDER } from "../../../lib/search";
 import * as React from "react";
 import { cn } from "../../../lib/cn";
 import { ContentLink, FilterIcon, SearchIcon, SortIcon, formatCountValue, hasCount, hasNode, prefersReducedMotion, useIsomorphicLayoutEffect, type MobileContentRenderLink } from "./shared";
@@ -60,7 +61,7 @@ export function MobileListToolbar({ search, action, onSort, sortLabel = "Sort", 
           <input
             type="search"
             aria-label={search.label}
-            placeholder={search.placeholder}
+            placeholder={search.placeholder ?? SEARCH_PLACEHOLDER}
             value={search.value}
             onChange={event => search.onChange(event.target.value)}
             autoComplete="off"

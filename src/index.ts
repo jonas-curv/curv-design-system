@@ -40,6 +40,7 @@ export { EmptyState, type EmptyStateProps } from "./components/empty-state";
 export { Popover, PopoverClose, type PopoverProps } from "./components/popover";
 export { Drawer, DrawerClose, type DrawerProps } from "./components/drawer";
 export { CommandPalette, type CommandPaletteProps, type CommandItem } from "./components/command-palette";
+export { SearchInput, type SearchInputProps } from "./components/search-input";
 export { Input, Textarea, type InputProps, type TextareaProps } from "./components/input";
 export { Select, type SelectProps, type SelectOption } from "./components/select";
 export { Checkbox, type CheckboxProps } from "./components/checkbox";

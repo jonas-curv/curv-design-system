@@ -1,4 +1,5 @@
 "use client";
+import { SEARCH_PLACEHOLDER } from "../../../lib/search";
 import * as React from "react";
 import { cn } from "../../../lib/cn";
 import { MobileConnectionNotice, useConnectionStatus, useKeyboardInset, useScrollCollapse, useSoftwareKeyboard } from "./bar-state";
@@ -201,7 +202,7 @@ export function MobileTabBar({ items = [], renderLink, onSearch, searchLabel = "
             ref={field}
             type="search"
             aria-label={search.label}
-            placeholder={search.placeholder}
+            placeholder={search.placeholder ?? SEARCH_PLACEHOLDER}
             value={search.value}
             onChange={event => search.onChange(event.target.value)}
             onKeyDown={event => { if (event.key === "Escape") search.onClose(); }}
