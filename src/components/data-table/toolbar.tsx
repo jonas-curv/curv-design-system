@@ -9,7 +9,8 @@ import * as React from "react";
 import { cn } from "../../lib/cn";
 import { Button, type ButtonProps } from "../button";
 import { Checkbox } from "../checkbox";
-import { Input } from "../input";
+import { SEARCH_PLACEHOLDER } from "../../lib/search";
+import { SearchInput } from "../search-input";
 import { Menu, MenuItem } from "../menu";
 import { Popover } from "../popover";
 import { SegmentedControl } from "../segmented-control";
@@ -19,14 +20,6 @@ import { useDataTableModelContext } from "./model";
 
 /* ---------- icons ---------- */
 
-function IconSearch({ className }: { className?: string }) {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={cn("shrink-0", className)} aria-hidden>
-      <circle cx="11" cy="11" r="7" />
-      <path d="m21 21-4.3-4.3" />
-    </svg>
-  );
-}
 export function IconChevronDown({ className, size = 12 }: { className?: string; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={cn("shrink-0", className)} aria-hidden>
@@ -69,12 +62,14 @@ export function DataTableViews({ className }: { className?: string }) {
 /** The search box (240 wide, full width on phones). */
 export function DataTableSearch({ className }: { className?: string }) {
   const m = useDataTableModelContext("DataTableSearch");
-  const placeholder = m.props.searchPlaceholder ?? "Search…";
   return (
-    <div className={cn("relative w-full sm:w-60", className)}>
-      <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-      <Input value={m.query} onChange={(e) => m.setQuery(e.target.value)} placeholder={placeholder} aria-label={m.props.searchLabel ?? placeholder} className="pl-8" />
-    </div>
+    <SearchInput
+      className={className}
+      value={m.query}
+      onChange={(e) => m.setQuery(e.target.value)}
+      placeholder={m.props.searchPlaceholder}
+      aria-label={m.props.searchLabel ?? m.props.searchPlaceholder ?? SEARCH_PLACEHOLDER}
+    />
   );
 }
 

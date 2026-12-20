@@ -1,5 +1,6 @@
 "use client";
 
+import { SEARCH_PLACEHOLDER } from "../lib/search";
 import * as React from "react";
 import { Combobox as C } from "@base-ui/react/combobox";
 import { cn } from "../lib/cn";
@@ -36,7 +37,7 @@ export function MultiSelect({
   defaultValue,
   onValueChange,
   placeholder = "Select…",
-  searchPlaceholder = "Search…",
+  searchPlaceholder = SEARCH_PLACEHOLDER,
   id,
   disabled,
   className,

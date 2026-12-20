@@ -942,7 +942,13 @@ table kits' adapters (each prop maps to a kit's own, see `TABLE-KITS.md`):
   row from a chevron in its first cell (`aria-expanded`, `aria-controls`); the
   panel spans the visible width and sizes to its content; `canExpand`,
   `expanded` / `defaultExpanded` / `onExpandedChange`.
-- **Search.** `searchLabel` names the search box; `matchSearch` replaces the
+- **Search.** Use `DataTableSearch` for tables or `<SearchInput aria-label="Search products" />`
+  for standalone toolbars. The visible placeholder is **Search** without punctuation.
+  Keep context in the accessible name. Use a parent with `flex items-center gap-2`
+  (8px between controls). The field is 32px high from the small breakpoint,
+  44px on phones, with a 16px icon inset 10px and text starting at 32px.
+  Use the shared input border, radius, focus ring and colors. Adjust width on the wrapper.
+  `searchLabel` names the table search box; `matchSearch` replaces the
   built-in match (the query as one piece of text) with your own, such as every
   word in any order.
 
