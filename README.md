@@ -14,10 +14,10 @@ It ships three things together:
 
 ## Consuming it in an OS app
 
-**1. Install** (resolves from GitHub Packages — see `.npmrc`):
+**1. Vendor the package** from a clean `main` of this repo ([full steps](docs/consuming-in-an-os.md)):
 
 ```bash
-npm install @curvgroup/design-system
+npm run vendor -- /path/to/app
 ```
 
 **2. Import the theme** in your app's global stylesheet, *after* Tailwind, and tell Tailwind v4 to scan the package for classes:
@@ -104,14 +104,9 @@ bash scripts/vendor.sh --check /path/to/app   # exits 1 if the app's copy drifte
 
 Full steps: [`docs/consuming-in-an-os.md`](docs/consuming-in-an-os.md).
 
-## Staying up to date (how changes propagate)
+## Staying up to date
 
-The package is **versioned**. When a component or token changes here and a new version is published, **Renovate** (configured in each OS repo) automatically opens a "bump `@curvgroup/design-system`" PR in every app. CI runs; you merge.
-
-- **Non-breaking** changes (restyles, tweaks) → safe to **auto-merge**. Effectively automatic.
-- **Breaking** changes → a **major** version bump; the PR waits for a human so one change can't silently break every app at once.
-
-You never hand-copy anything between repos. Change it once here, and it flows out.
+Merge here, bump the version, then vendor the release into each app from `main` (above). Nothing updates on its own.
 
 ---
 
@@ -121,7 +116,7 @@ You never hand-copy anything between repos. Change it once here, and it flows ou
 2. Export it from `src/index.ts`.
 3. Add it to the **enforcement registry** so `eslint-config-curv` starts flagging hand-rolled copies of it in the apps (the rule only fires for components that exist here — see the design-review setup).
 4. Document it (Storybook + a line in `docs/design-system.md`).
-5. Publish a new version → the apps get their update PRs.
+5. Bump the version, merge, and vendor the release into each app.
 
 The rule of thumb: if you need a variant a shared component doesn't support, **improve the shared component** — don't fork it in an app.
 
