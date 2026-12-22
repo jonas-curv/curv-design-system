@@ -9,7 +9,7 @@ The shared look for every Curv OS app: components, theme tokens, lint rules and 
 - **Show UI work.** Whole screens, before and after, side by side, on a design canvas if your tool has one. Minimal explainer text, in the interface and around it.
 - **Keep it small.** Change what was asked, and reuse the component or query that already owns the job. Second copies are how two pages end up showing different numbers.
 - **Share the repo.** Others work here in parallel. Check open PRs and `main` for the same work, use your own worktree from `origin/main`, and leave their edits alone.
-- **Newest word wins.** The person's request, then this file. Old plans, specs and memories are history.
+- **Newest word wins.** The person's request beats old plans, specs and memories. If it conflicts with "What must stay true", say so and ask before acting.
 
 ## What must stay true
 
@@ -22,6 +22,6 @@ The shared look for every Curv OS app: components, theme tokens, lint rules and 
 
 - Showcase: `npm run dev`, then http://localhost:6006.
 - Check: `npm run typecheck`, `npm run lint:changed`, `npm test`. GitHub runs these and the showcase build on every PR.
-- Release: bump `version` in `package.json`, merge on green with `gh pr merge <N> --merge`, then `npm run vendor -- /path/to/app` from a clean `main` for each app. `bash scripts/vendor.sh --check /path/to/app` shows whether an app's copy was edited. Steps: [consuming in an OS](docs/consuming-in-an-os.md).
+- Release: bump `version` in `package.json`, merge on green with `gh pr merge <N> --merge`, then `npm run vendor -- /path/to/app` from a clean `main` for each app the request names. First check that the `sourceCommit` in the app's `vendor/curv-design-system/source.json` is on `main`; if it isn't, merge that work first or you will undo it. `bash scripts/vendor.sh --check /path/to/app` shows whether an app's copy was edited. Steps: [consuming in an OS](docs/consuming-in-an-os.md).
 
 Commit as the person directing the session, with your co-author line. Never force-push or rewrite `main`.
