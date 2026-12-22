@@ -29,7 +29,7 @@ updates on its own: an app keeps its copy until someone vendors the new one.
 > The nuance: semver is about the **API**, not the look. A pure restyle is
 > "non-breaking", but it changes the look of every app that takes the release.
 > That's the point — but it means restyle discipline matters (verify in-browser,
-> review before publishing).
+> review before releasing).
 
 ### 2. "Does *new* work actually build on the system?" → Enforced, not automatic.
 
@@ -58,7 +58,7 @@ the parts that *aren't* a shared component yet.
 ## Why "keep running an agent" is the wrong mental model
 
 The design system **ships its own skills and docs** (`skills/`, `docs/`, `agents/`
-are in the published package). So "reference this system" isn't a person nagging
+are in the vendored package). So "reference this system" isn't a person nagging
 an agent — it's a skill that **loads by default** the moment Claude Code touches
 UI in an OS repo. Jonas's "just keep running an agent saying reference this
 system" collapses into **"the skill is installed, so it always does."**
