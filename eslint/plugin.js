@@ -8,9 +8,10 @@
  * (including inside `cn(...)`, arrays and template literals), so deviations fail
  * CI instead of reaching a review.
  *
- * Radius is deliberately NOT linted: it's a concentric (relational) rule now
- * (outer = inner + padding), which a linter can't compute — curv-ui and the
- * design-review agent own it.
+ * Radius, spacing and card edges are linted only where the answer does not
+ * depend on context: a corner or a gap that is not one of the steps at all.
+ * Which step is right (outer = inner + padding) is still curv-ui's and the
+ * design-review agent's call.
  *
  * They are deliberately narrow and deterministic. Taste-level judgment (clutter,
  * hierarchy, "does this need to exist") is the design-review agent's job, not
@@ -165,6 +166,67 @@ function foldToScale(px) {
 // type (`tracking-tight`, `tracking-[-0.02em]`) stays legal.
 const WIDE_TRACKING_ARBITRARY = /^!?tracking-\[\+?(\d*\.?\d+)(em|rem|px)\]!?$/;
 
+/** Like makeClassRule, but `test` sees all the tokens of one class string at once. */
+function makeStringRule({ description, messageId, message, test }) {
+  return {
+    meta: {
+      type: "problem",
+      docs: { description },
+      schema: [],
+      messages: { [messageId]: message },
+    },
+    create(context) {
+      return {
+        JSXAttribute(attr) {
+          const name = attr.name && attr.name.name;
+          if (name !== "className" && name !== "class") return;
+          for (const { text, node } of classNameStrings(attr)) {
+            const hit = test(tokensOf(text).map((raw) => ({ raw, base: baseUtility(raw).replace(/^!|!$/g, "") })));
+            if (hit) context.report({ node, messageId, data: hit });
+          }
+        },
+      };
+    },
+  };
+}
+
+// Corners: 8 (rounded-sm), 10 (rounded-md), 12 (rounded-lg) and rounded-full.
+// `rounded-none`, `rounded-xs`, `rounded-[inherit]` and percentages pass.
+const RADIUS_UTILITY = /^rounded(?:-(?:t|r|b|l|s|e|tl|tr|bl|br|ss|se|es|ee))?(?:-(xl|2xl|3xl|4xl|\[[^\]]+\]))?$/;
+const LENGTH = /^\[(\d*\.?\d+)(px|rem|em)\]$/;
+const toPx = (match) => (match[2] === "px" ? Number(match[1]) : Number(match[1]) * 16);
+
+function radiusSuggestion(base) {
+  const m = base.match(RADIUS_UTILITY);
+  if (!m) return null;
+  const size = m[1];
+  if (size === undefined) return "rounded-sm (8), rounded-md (10) or rounded-lg (12)";
+  if (!size.startsWith("[")) return "rounded-lg (12)";
+  const length = size.match(LENGTH);
+  if (!length) return null;
+  const px = toPx(length);
+  return px <= 8 ? "rounded-sm (8)" : px <= 10 ? "rounded-md (10)" : "rounded-lg (12)";
+}
+
+// Space: 4, 8, 12, 16, 24. The small optical values and anything 32 or more pass.
+const SPACE_UTILITY = /^(p|px|py|pt|pr|pb|pl|ps|pe|m|mx|my|mt|mr|mb|ml|ms|me|gap|gap-x|gap-y|space-x|space-y)-(\d*\.?\d+|\[[^\]]+\])$/;
+const SPACE_ALLOWED = new Set([0, 0.5, 1, 1.5, 2, 3, 4, 6]);
+const SPACE_STEPS = [1, 2, 3, 4, 6];
+
+/** The nearest step or steps (a tie names both), as `<property>-<step>`. */
+function spaceSuggestion(property, units) {
+  if (units >= 8) return `${property}-${Math.round(units)}`;
+  const best = Math.min(...SPACE_STEPS.map((step) => Math.abs(step - units)));
+  return SPACE_STEPS.filter((step) => Math.abs(step - units) === best)
+    .map((step) => `${property}-${step}`)
+    .join(" or ");
+}
+
+// A full border (not one side, not a colour) and the raised-card shadows.
+const FULL_BORDER = /^border(?:-(?:[1-9]\d*|\[\d*\.?\d+(?:px|rem)\]))?$/;
+const CARD_SHADOW = /^shadow-(?:card|card-hover|sm|xs|md)$/;
+const SOFT_FILL = new RegExp(`^bg-(?:[a-z0-9-]+-soft(?:\\/\\d{1,3})?|(?:${PALETTE_SCALE})-500\\/\\d{1,3})$`);
+
 const rules = {
   "no-arbitrary-text-size": makeClassRule({
     description:
@@ -219,6 +281,58 @@ const rules = {
     message:
       'Raw palette utility "{{token}}" — use a semantic token (bg-background, bg-card, bg-muted, text-foreground, text-muted-foreground, border-border, or the verdict-*/chart-* families) instead of a Tailwind default colour scale.',
     test: (base) => (PALETTE_UTILITY.test(base) ? {} : null),
+  }),
+  "no-odd-radius": makeClassRule({
+    description: "Disallow corners off the 8, 10, 12 and full set.",
+    messageId: "noOddRadius",
+    message:
+      '"{{token}}" is not a corner we use: {{suggestion}}. Cards and floating surfaces are rounded-lg, buttons and fields rounded-md, rows and segments rounded-sm, pills rounded-full.',
+    test: (base) => {
+      const suggestion = radiusSuggestion(base.replace(/^!|!$/g, ""));
+      return suggestion ? { suggestion } : null;
+    },
+  }),
+  "no-odd-spacing": makeClassRule({
+    description: "Disallow padding, margin and gap off the 4, 8, 12, 16, 24 steps.",
+    messageId: "noOddSpacing",
+    message: '"{{token}}" is off the spacing steps (4, 8, 12, 16, 24): use {{suggestion}}.',
+    test: (base) => {
+      // A negative margin starts with "-", so it never matches.
+      const m = base.replace(/^!|!$/g, "").match(SPACE_UTILITY);
+      if (!m) return null;
+      const [, property, value] = m;
+      if (!value.startsWith("[")) {
+        const units = Number(value);
+        return units >= 8 || SPACE_ALLOWED.has(units) ? null : { suggestion: spaceSuggestion(property, units) };
+      }
+      // Only a plain length; calc(), var(), env() and percentages pass.
+      const length = value.match(LENGTH);
+      if (!length || length[2] === "em") return null;
+      const px = toPx(length);
+      return { suggestion: px <= 1 ? `${property}-px` : spaceSuggestion(property, px / 4) };
+    },
+  }),
+  "no-border-and-shadow": makeStringRule({
+    description: "Disallow a full border and a card shadow on the same element.",
+    messageId: "noBorderAndShadow",
+    message:
+      '"{{border}}" with "{{shadow}}": never a border and a shadow on the same card. A card is shadow-card with no border; a field is border-input with no shadow.',
+    test: (tokens) => {
+      const border = tokens.find((t) => FULL_BORDER.test(t.base));
+      const shadow = tokens.find((t) => CARD_SHADOW.test(t.base));
+      if (!border || !shadow || tokens.some((t) => t.base === "border-transparent")) return null;
+      return { border: border.raw, shadow: shadow.raw };
+    },
+  }),
+  "no-hand-tinted-pill": makeStringRule({
+    description: "Disallow hand-built tinted pills; use StatusPill.",
+    messageId: "noHandTintedPill",
+    message: 'A hand-tinted pill ("rounded-full" with "{{fill}}"): use <StatusPill tone="..."> (or <Badge> for a label).',
+    test: (tokens) => {
+      const fill = tokens.find((t) => SOFT_FILL.test(t.base));
+      if (!fill || !tokens.some((t) => t.base === "rounded-full")) return null;
+      return { fill: fill.raw };
+    },
   }),
 };
 
