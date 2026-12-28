@@ -5,7 +5,8 @@
 // entry holds only what needs no hooks and no context: the Table parts, the
 // table class tokens and the number formats. Client code may import the same
 // names from the package root; `useTableSort` lives there, and so does the
-// TableHead with `description` (its tooltip is a client component).
+// TableHead with `description` (its tooltip is a client component). StatusPill
+// is here too: a server-rendered table cell often holds one.
 export {
   Table,
   TableHeader,
@@ -37,4 +38,5 @@ export {
   type FormatPercentOptions,
   type FormatDateOptions,
 } from "./components/data-table/format";
+export { StatusPill, type StatusPillProps, type StatusPillTone } from "./components/status-pill";
 export { cn } from "./lib/cn";
