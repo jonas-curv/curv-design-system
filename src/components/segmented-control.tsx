@@ -14,7 +14,7 @@ import { cn } from "../lib/cn";
  *
  * Built on a radio group (exactly-one-of-N semantics, arrow-key selection).
  * Recipe is fixed by the doc: bg-muted track, raised bg-card active pill,
- * concentric 8px/6px radii. Deliberately not animated — a control switched
+ * concentric 10px/8px radii. Deliberately not animated — a control switched
  * dozens of times a day should feel instant, not slide (motion-system).
  */
 export interface SegmentedItem {
@@ -59,7 +59,7 @@ export function SegmentedControl({
         // the toolbar band; `items-stretch` makes each segment fill it. The doc
         // names segmented toggles as h-9 controls (design-system.md → Control
         // height), so a default SegmentedControl aligns with Select/Button.
-        "inline-flex items-stretch gap-0.5 rounded-[8px] border border-border bg-muted p-0.5",
+        "inline-flex items-stretch gap-0.5 rounded-md border border-input bg-muted p-0.5",
         size === "sm" ? "h-11 sm:h-8" : "h-11 sm:h-9",
         disabled && "opacity-50",
         className,
@@ -70,7 +70,7 @@ export function SegmentedControl({
           key={it.value}
           value={it.value}
           className={cn(
-            "group inline-flex select-none items-center justify-center gap-1.5 rounded-[6px] px-3 font-medium outline-none transition-colors",
+            "group inline-flex select-none items-center justify-center gap-1.5 rounded-sm px-3 font-medium outline-none transition-colors",
             "text-muted-foreground hover:text-foreground",
             "data-[checked]:bg-card data-[checked]:text-foreground data-[checked]:shadow-sm",
             "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0",

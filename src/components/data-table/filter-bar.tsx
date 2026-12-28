@@ -21,28 +21,28 @@ function IconCheck({ className }: { className?: string }) {
 }
 function IconCaret({ className }: { className?: string }) {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.14" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
       <path d="m9 18 6-6-6-6" />
     </svg>
   );
 }
 function IconFunnel({ className }: { className?: string }) {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.14" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
       <path d="M3 4h18l-7 8v6l-4 2v-8z" />
     </svg>
   );
 }
 function IconPlus({ className }: { className?: string }) {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.14" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
       <path d="M12 5v14M5 12h14" />
     </svg>
   );
 }
 function IconX({ className }: { className?: string }) {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.31" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
       <path d="M18 6 6 18M6 6l12 12" />
     </svg>
   );
@@ -53,7 +53,7 @@ function IconX({ className }: { className?: string }) {
 const MENU_POPUP =
   "z-50 min-w-[190px] rounded-lg border border-border bg-popover p-1 text-body text-foreground shadow-lg outline-none";
 const MENU_ROW =
-  "flex cursor-default select-none items-center gap-2 rounded px-2 py-1.5 outline-none transition-colors data-[highlighted]:bg-accent data-[popup-open]:bg-accent";
+  "flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 outline-none transition-colors data-[highlighted]:bg-accent data-[popup-open]:bg-accent";
 
 export type FilterOption = { value: string; label: string };
 export type RangeValue = { min: number | null; max: number | null };
@@ -140,7 +140,7 @@ function ValueList<Row>({
   onToggle: (value: string) => void;
 }) {
   if (def.options.length === 0) {
-    return <div className="px-2.5 py-2 text-body text-muted-foreground">No options</div>;
+    return <div className="px-2 py-2 text-body text-muted-foreground">No options</div>;
   }
   return (
     <div className="max-h-72 overflow-y-auto p-1">
@@ -151,12 +151,13 @@ function ValueList<Row>({
             key={opt.value}
             type="button"
             onClick={() => onToggle(opt.value)}
-            className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-body text-foreground transition hover:bg-accent"
+            className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-body text-foreground transition hover:bg-accent"
           >
             <span
               className={cn(
+                // eslint-disable-next-line curv/no-odd-radius -- the 16px checkbox keeps its 4px corner
                 "flex size-4 shrink-0 items-center justify-center rounded border",
-                checked ? "border-primary bg-primary text-primary-foreground" : "border-border",
+                checked ? "border-primary bg-primary text-primary-foreground" : "border-input",
               )}
             >
               {checked && <IconCheck className="size-3" />}
@@ -196,7 +197,7 @@ function NumInput({
       onKeyDown={(e) => {
         if (e.key === "Enter") commit();
       }}
-      className="w-full flex-1 rounded-md border border-border bg-card px-2 py-1.5 text-body text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-foreground/20"
+      className="w-full flex-1 rounded-md border border-input bg-card px-2 py-1.5 text-body text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-foreground/20"
     />
   );
 }
@@ -212,7 +213,7 @@ function RangeEditor<Row>({
 }) {
   const presetActive = (p: RangePreset) => value.min === p.min && value.max === p.max;
   return (
-    <div className="flex w-64 flex-col gap-2 p-2.5">
+    <div className="flex w-64 flex-col gap-2 p-2">
       <div className="flex items-center gap-1.5">
         <NumInput value={value.min} placeholder="Min" format={def.format} onCommit={(n) => onChange({ ...value, min: n })} />
         <span className="text-muted-foreground">–</span>
@@ -275,7 +276,7 @@ function FilterChip<Row>({
   }
 
   return (
-    <div className="inline-flex h-7 items-center rounded-md border border-border bg-card text-body">
+    <div className="inline-flex h-7 items-center rounded-md border border-input bg-card text-body">
       <Popover
         open={open}
         onOpenChange={setOpen}
@@ -336,7 +337,7 @@ function AddFilterMenu<Row>({
           // The toolbar's Filter is a 36px icon button, like Columns; the "+"
           // in the active-filter band is a 28px in-table control.
           mode === "filter"
-            ? "size-11 border-border bg-card sm:size-9"
+            ? "size-11 border-input bg-card sm:size-9"
             : "h-7 border-transparent px-1.5 hover:border-border",
         )}
       >
@@ -370,7 +371,8 @@ function AddFilterMenu<Row>({
                               closeOnClick={false}
                               className={cn(MENU_ROW, "group")}
                             >
-                              <span className="flex size-4 shrink-0 items-center justify-center rounded border border-border text-transparent group-data-[checked]:border-primary group-data-[checked]:bg-primary group-data-[checked]:text-primary-foreground">
+                              {/* eslint-disable-next-line curv/no-odd-radius -- the 16px checkbox keeps its 4px corner */}
+                              <span className="flex size-4 shrink-0 items-center justify-center rounded border border-input text-transparent group-data-[checked]:border-primary group-data-[checked]:bg-primary group-data-[checked]:text-primary-foreground">
                                 <IconCheck className="size-3" />
                               </span>
                               <span className="flex-1 truncate">{opt.label}</span>

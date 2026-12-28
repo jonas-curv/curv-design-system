@@ -160,7 +160,7 @@ function TooltipDelta({ cur, base, tone }: { cur: number; base: number; tone: No
   const positive = dir === "flat" ? null : tone === "down-positive" ? dir === "down" : dir === "up";
   const color = positive == null ? "text-muted-foreground" : positive ? "text-verdict-green" : "text-verdict-red";
   return (
-    <div className="flex items-center gap-1 pl-3.5 text-micro">
+    <div className="flex items-center gap-1 pl-3 text-micro">
       <span className={cn("inline-flex items-center gap-0.5 font-medium tabular-nums", color)}>
         {dir === "flat" ? (
           <svg width="8" height="8" viewBox="0 0 12 12" fill="currentColor" aria-hidden><rect x="1.5" y="5.25" width="9" height="1.5" rx="0.75" /></svg>
@@ -383,7 +383,7 @@ export function LineChart({
       {/* shared tooltip: x-label + each series value */}
       {active != null && tipRows.length > 0 && (
         <div
-          className="pointer-events-none absolute top-1 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg border border-border bg-popover px-2.5 py-2 text-caption text-popover-foreground shadow-lg"
+          className="pointer-events-none absolute top-1 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg border border-border bg-popover px-3 py-2 text-caption text-popover-foreground shadow-lg"
           style={{ left: Math.max(70, Math.min(width - 70, tipX)) }}
         >
           {tooltipTitle != null ? (
@@ -590,7 +590,7 @@ export function BarChart({
 
       {active != null && (
         <div
-          className="pointer-events-none absolute top-1 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg border border-border bg-popover px-2.5 py-2 text-caption text-popover-foreground shadow-lg"
+          className="pointer-events-none absolute top-1 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg border border-border bg-popover px-3 py-2 text-caption text-popover-foreground shadow-lg"
           style={{ left: Math.max(70, Math.min(width - 70, cx(active))) }}
         >
           <div className="mb-1 font-medium text-foreground">{xLabels[active]}</div>
@@ -598,7 +598,7 @@ export function BarChart({
             {series.map((s, si) => (
               <div key={si} className="flex items-center justify-between gap-4">
                 <span className="flex items-center gap-1.5 text-muted-foreground">
-                  <span className={cn("size-2 shrink-0 rounded-[3px] bg-current", catColor(s, si))} />
+                  <span className={cn("size-2 shrink-0 rounded-xs bg-current", catColor(s, si))} />
                   {s.label ?? "Value"}
                 </span>
                 <span className="font-medium tabular-nums text-foreground">{fmtTip(s.data[active] ?? 0)}</span>

@@ -12,6 +12,7 @@ export function Kbd({ className, children, ...props }: KbdProps) {
   return (
     <kbd
       className={cn(
+        // eslint-disable-next-line curv/no-odd-radius -- a 20px key cap: 8 would read as a pill
         "inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded border border-border bg-muted px-1 font-sans text-micro font-medium text-muted-foreground",
         className,
       )}

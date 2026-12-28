@@ -35,7 +35,7 @@ function stickySide(sticky: Sticky | undefined): "left" | "right" | null {
 /** The 12px sort arrow (the same one DataTable draws). */
 export function SortArrow({ dir, className }: { dir: TableSortOrder; className?: string }) {
   return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={cn("shrink-0", className)} aria-hidden>
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={cn("shrink-0", className)} aria-hidden>
       <path d={dir === "asc" ? "M12 19V5M5 12l7-7 7 7" : "M12 5v14M19 12l-7 7-7-7"} />
     </svg>
   );
@@ -269,7 +269,7 @@ export const TableHeadBase = React.forwardRef<HTMLTableCellElement, TableHeadPro
             right && !hasSuffix && "justify-end",
           )}
         >
-          <span className="-mx-1 inline-flex h-6 items-center gap-1 rounded-[4px] px-1 group-focus-visible/sort:ring-2 group-focus-visible/sort:ring-ring">
+          <span className="-mx-1 inline-flex h-6 items-center gap-1 rounded-sm px-1 group-focus-visible/sort:ring-2 group-focus-visible/sort:ring-ring">
             {right && <HeadArrow dir={dir} active={active} />}
             {label}
             {!right && <HeadArrow dir={dir} active={active} />}
@@ -279,7 +279,7 @@ export const TableHeadBase = React.forwardRef<HTMLTableCellElement, TableHeadPro
       body = definition ? definition.wrap(button) : button;
     } else if (definition) {
       body = definition.wrap(
-        <span tabIndex={0} aria-describedby={definition.id} className="rounded-[4px] outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <span tabIndex={0} aria-describedby={definition.id} className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
           {label}
         </span>,
       );

@@ -133,7 +133,7 @@ const dayCalendarClassNames = {
 
 function Chevron({ orientation }: { orientation?: "left" | "right" | "up" | "down" }) {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={cn(orientation === "left" && "rotate-180")}>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.14" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={cn(orientation === "left" && "rotate-180")}>
       <path d="m9 18 6-6-6-6" />
     </svg>
   );
@@ -146,7 +146,7 @@ function PresetRow({ preset, active, onClick }: { preset: Preset; active: boolea
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "flex w-full items-center justify-between gap-6 rounded-md px-2.5 py-1.5 text-left text-body transition-colors",
+        "flex w-full items-center justify-between gap-6 rounded-md px-2 py-1.5 text-left text-body transition-colors",
         active ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-accent",
       )}
     >
@@ -241,7 +241,7 @@ export function DateRangePicker({
     <button
       type="button"
       className={cn(
-        "inline-flex h-9 items-center gap-2 rounded-md border border-border bg-card px-3 text-body transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/20 data-[popup-open]:ring-1 data-[popup-open]:ring-foreground/20",
+        "inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-body transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/20 data-[popup-open]:ring-1 data-[popup-open]:ring-foreground/20",
         className,
       )}
     >

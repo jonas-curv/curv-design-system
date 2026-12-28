@@ -29,8 +29,9 @@ export function Checkbox({ checked = false, indeterminate = false, onCheckedChan
       disabled={disabled}
       onClick={() => onCheckedChange?.(indeterminate ? true : !checked)}
       className={cn(
+        // eslint-disable-next-line curv/no-odd-radius -- a 16px box: 8 would make it read as a radio
         "grid size-4 shrink-0 place-items-center rounded border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50",
-        filled ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card",
+        filled ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card",
         className,
       )}
       {...aria}

@@ -38,7 +38,7 @@ export type { DataTableGroup } from "./grouping";
 // One toolbar-button treatment for links and controls that sit beside a
 // table's toolbar, at the canonical control height (h-9 / 36px).
 export const dataTableToolbarButton =
-  "inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-body font-medium text-foreground transition-[transform,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-foreground/20 active:scale-[0.97]";
+  "inline-flex h-9 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-body font-medium text-foreground transition-[transform,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-foreground/20 active:scale-[0.97]";
 
 /** An empty cell's dash. */
 const DASH = <span className="text-muted-foreground/60">{EMPTY}</span>;
@@ -292,7 +292,7 @@ function DataTableCard<Row>({
             active && "text-foreground",
           )}
         >
-          <span className="-mx-1 inline-flex h-6 items-center gap-1 rounded-[4px] px-1 group-focus-visible/sort:ring-2 group-focus-visible/sort:ring-ring">
+          <span className="-mx-1 inline-flex h-6 items-center gap-1 rounded-sm px-1 group-focus-visible/sort:ring-2 group-focus-visible/sort:ring-ring">
             {right && arrow}
             {label}
             {!right && arrow}
@@ -304,7 +304,7 @@ function DataTableCard<Row>({
       const text =
         c.description != null ? (
           <Tooltip content={c.description}>
-            <span tabIndex={0} className="rounded-[4px] outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <span tabIndex={0} className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
               {label}
             </span>
           </Tooltip>

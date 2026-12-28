@@ -44,7 +44,7 @@ export function Radio({ value, disabled, id, children }: RadioProps) {
         onClick={() => ctx.onChange?.(value)}
         className={cn(
           "grid size-4 shrink-0 place-items-center rounded-full border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
-          checked ? "border-primary" : "border-border bg-card",
+          checked ? "border-primary" : "border-input bg-card",
         )}
       >
         {checked && <span className="size-2 rounded-full bg-primary" />}

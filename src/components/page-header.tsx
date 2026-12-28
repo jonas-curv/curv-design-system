@@ -31,7 +31,7 @@ export function PageHeader({ title, eyebrow, count, badge, description, actions,
     <div className={cn("flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between", className)}>
       <div className="min-w-0">
         {eyebrow && <div className="mb-1 text-caption font-medium text-muted-foreground">{eyebrow}</div>}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <h1 className="truncate text-xl font-semibold tracking-tight text-foreground text-balance">{title}</h1>
           {count != null && <span className="shrink-0 text-body tabular-nums text-muted-foreground">{count}</span>}
           {badge}

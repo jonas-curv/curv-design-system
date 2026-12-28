@@ -17,6 +17,7 @@ export function Skeleton({ width, height, circle, className, style, ...props }: 
   return (
     <div
       aria-hidden
+      // eslint-disable-next-line curv/no-odd-radius -- a placeholder for a line of text, 4px like the text it stands in for
       className={cn("animate-pulse bg-muted", circle ? "rounded-full" : "rounded", className)}
       style={{ width, height, ...style }}
       {...props}

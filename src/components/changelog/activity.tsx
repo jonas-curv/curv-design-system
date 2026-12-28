@@ -150,7 +150,7 @@ export function ActivityChart({
   const y = (v: number) => BAND - (top > 0 ? (v / top) * MAX_BAR : 0);
 
   return (
-    <Card className="rounded-xl px-5 pb-2.5 pt-3.5">
+    <Card className="p-4">
       <div className="flex h-8 items-center justify-between gap-3">
         <div className="flex items-baseline gap-1.5">
           <span className="text-figure font-semibold tracking-tight tabular-nums text-foreground">{view.matched.toLocaleString("en-US")}</span>
@@ -158,7 +158,7 @@ export function ActivityChart({
         </div>
         <SegmentedControl aria-label="Group by" size="sm" items={BY_ITEMS} value={by} onValueChange={(v) => onBy(v as ChangelogGrouping)} />
       </div>
-      <div className="mt-2.5 flex gap-2">
+      <div className="mt-2 flex gap-2">
         <div aria-hidden className="relative w-[34px] flex-none" style={{ height: PLOT_HEIGHT }}>
           {ticks.map((v) => (
             <span
@@ -219,6 +219,7 @@ export function ActivityChart({
                   style={{ flexBasis: pitch, height: BAND }}
                 >
                   <span
+                    // eslint-disable-next-line curv/no-odd-radius -- chart bars, not surfaces
                     className={cn("block rounded-b-[1px] rounded-t-[2px]", marked(i) ? "bg-chart" : "bg-chart-prev")}
                     style={{ width: barShare, maxWidth: max, height: Math.max(2, Math.round((b.count / top) * MAX_BAR)) }}
                   />
@@ -259,7 +260,7 @@ export function ActivityChart({
             <div
               role="tooltip"
               style={{ left: hot.left, width: TIP_WIDTH }}
-              className="pointer-events-none absolute top-0 z-30 rounded-lg bg-popover px-2.5 py-2 text-popover-foreground shadow-lg ring-1 ring-border"
+              className="pointer-events-none absolute top-0 z-30 rounded-lg bg-popover px-3 py-2 text-popover-foreground shadow-lg ring-1 ring-border"
             >
               <div className="text-caption text-muted-foreground">{tip.label}</div>
               <div className="mb-1 text-body font-semibold tabular-nums">{tip.count.toLocaleString("en-US")} shipped</div>

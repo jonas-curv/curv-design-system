@@ -401,7 +401,7 @@ test('the list card holds the toolbar as its sticky header and clips with overfl
   assert.ok(list.contains(input), 'search lives inside the list card');
   assert.ok(list.className.includes('overflow-clip') && !list.className.includes('overflow-hidden'));
   const header = input.closest('.sticky');
-  assert.ok(list.contains(header) && header.className.includes('bg-card') && header.className.includes('border-b') && header.className.includes('px-3 py-2.5'));
+  assert.ok(list.contains(header) && header.className.includes('bg-card') && header.className.includes('border-b') && header.className.includes('px-3 py-2'));
   assert.ok(!header.className.includes('rounded'), 'the toolbar itself is square');
   assert.ok(header.nextElementSibling.querySelector('h2') || header.nextElementSibling.tagName, 'day groups follow the toolbar');
   assert.ok(!c.innerHTML.includes('-mx-4 bg-background px-4 pb-3'), 'the page-level toolbar wrapper is gone');
@@ -421,7 +421,7 @@ test('the All segment shows its count like the other types', async () => {
 test('the skeleton is a chart card over a list card with a header row', () => {
   const html = renderToStaticMarkup(h(ChangelogSkeleton));
   assert.equal((html.match(/shadow-card/g) ?? []).length, 2);
-  assert.match(html, /border-b border-border px-3 py-2\.5/);
+  assert.match(html, /border-b border-border px-3 py-2\b/);
 });
 
 test('detail pane: a wrapped body reads as sentences and a list; prose uses proportional figures', async () => {

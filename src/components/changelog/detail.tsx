@@ -23,7 +23,7 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
 function inline(text: string): React.ReactNode[] {
   return text.split(/(`[^`\n]+`)/).map((part, i) =>
     part.length > 2 && part.startsWith("`") && part.endsWith("`") ? (
-      <code key={i} className="rounded bg-muted px-1 py-px font-mono text-[0.92em]">
+      <code key={i} className="rounded-sm bg-muted px-1 py-px font-mono text-[0.92em]">
         {part.slice(1, -1)}
       </code>
     ) : (
@@ -53,7 +53,7 @@ export function ChangelogDetail({
     <div className={cn("flex flex-col gap-4", className)}>
       {showType && <TypeMark type={entry.type} />}
       {!hideTitle && <h2 className="text-section font-semibold text-foreground proportional-nums">{entry.title}</h2>}
-      <div className="flex flex-col gap-2.5 text-body">
+      <div className="flex flex-col gap-2 text-body">
         <DetailRow label="Author">
           {entry.author ? (
             <>

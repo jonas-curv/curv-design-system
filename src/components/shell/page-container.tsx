@@ -29,6 +29,7 @@ export function PageContainer({
   return (
     <div
       className={cn(
+        // eslint-disable-next-line curv/no-odd-spacing -- this is the documented page gutter (20 on phones, 28 from sm)
         "px-4 py-5 sm:px-6 sm:py-7",
         bleed ? "w-full" : cn("mx-auto w-full", MAX_WIDTH[size]),
         className,

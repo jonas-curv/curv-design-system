@@ -28,7 +28,7 @@ function Row({
   return (
     <li>
       {divider && (
-        <div className="flex h-[22px] items-center gap-2.5 px-4 text-micro font-medium text-chart">
+        <div className="flex h-[22px] items-center gap-2 px-4 text-micro font-medium text-chart">
           <span aria-hidden className="h-px flex-1 bg-chart/35" />
           Last visit
         </div>
@@ -42,7 +42,7 @@ function Row({
           else onPick(entry);
         }}
         className={cn(
-          "group grid min-h-[50px] w-full items-center gap-4 border-b border-border px-4 py-[5px] text-left outline-none transition-colors",
+          "group grid min-h-[50px] w-full items-center gap-4 border-b border-border px-4 py-1 text-left outline-none transition-colors",
           // Columns follow the list's own width (its container), not the window's: beside a sidebar or the detail pane the
           // title keeps its room, and ship time and agent (both in the detail) step out first.
           "grid-cols-[72px_minmax(0,1fr)_56px] @lg/list:grid-cols-[88px_minmax(0,1fr)_116px_56px] @4xl/list:grid-cols-[88px_minmax(0,1fr)_64px_116px_92px_60px_14px]",
@@ -134,7 +134,7 @@ export function ChangelogList({
 
   if (view.matched === 0) {
     return (
-      <section className="overflow-clip rounded-xl bg-card shadow-card">
+      <section className="overflow-clip rounded-lg bg-card shadow-card">
         {header}
         <EmptyState title="No changes found" />
       </section>
@@ -143,7 +143,7 @@ export function ChangelogList({
 
   return (
     <div>
-      <section className="overflow-clip rounded-xl bg-card shadow-card">
+      <section className="overflow-clip rounded-lg bg-card shadow-card">
         {header}
         {view.groups.map((g) => (
           <div key={g.dayKey}>

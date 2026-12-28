@@ -12,14 +12,14 @@ type ButtonSize = "sm" | "default" | "icon";
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: "bg-primary text-primary-foreground hover:bg-primary/90",
   secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-  outline: "border border-border bg-card text-foreground hover:border-foreground/20 hover:bg-accent",
+  outline: "border border-input bg-card text-foreground hover:border-foreground/20 hover:bg-accent",
   ghost: "text-foreground hover:bg-accent",
   destructive: "bg-destructive text-white hover:bg-destructive/90",
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: "h-11 sm:h-8 gap-1.5 px-2.5 text-body",
-  default: "h-11 sm:h-9 gap-1.5 px-3.5 text-body",
+  sm: "h-11 sm:h-8 gap-1.5 px-3 text-body",
+  default: "h-11 sm:h-9 gap-1.5 px-3 text-body",
   icon: "size-11 sm:size-9",
 };
 
@@ -56,8 +56,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       {loading && (
         <span className="absolute inset-0 grid place-items-center" aria-hidden>
           <svg className="size-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden>
-            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.5" className="opacity-25" />
-            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.875" className="opacity-25" />
+            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="1.875" strokeLinecap="round" />
           </svg>
         </span>
       )}

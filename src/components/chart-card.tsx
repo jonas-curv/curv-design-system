@@ -84,7 +84,7 @@ export function ChartCard({ title, value, delta, controls, legend, loading, char
     });
 
   return (
-    <Card className={cn("p-5", className)} aria-busy={loading || undefined}>
+    <Card className={cn("p-4", className)} aria-busy={loading || undefined}>
       <div className="mb-4 flex items-start justify-between gap-4">
         <div className="min-w-0">
           {title && <div className="text-body text-muted-foreground">{title}</div>}
@@ -126,7 +126,7 @@ export function ChartCard({ title, value, delta, controls, legend, loading, char
                 type="button"
                 onClick={() => toggle(l.key!)}
                 aria-pressed={!off}
-                className="inline-flex items-center gap-1.5 rounded transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/20"
+                className="inline-flex items-center gap-1.5 rounded-sm transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/20"
               >
                 {inner}
               </button>
