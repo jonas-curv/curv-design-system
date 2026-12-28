@@ -289,24 +289,24 @@ degrade when stretched?
 - **Rows and boards don't degrade** — a table/list row is anchored left
   (identity) and right (meta); extra width is calm empty middle. Linear
   runs these full-bleed and it works at any resolution.
-- **Charts, KPI tiles, big numbers, and prose DO degrade** — a chart
-  stretched to 2400px flattens into noise, a stat card becomes an empty
-  slab, a progress bar puts the % a half-meter from its label. Linear has
-  no full-width charts anywhere (graphs live in bounded rails); Vercel
-  centers its dashboards for the same reason.
+- **Dashboards fill the width too.** On a 27 inch screen a page that stops
+  partway looks half empty, and next to pages that fill it looks broken. Give
+  the room to more columns (tiles in one row, a second card beside the chart),
+  not to one stretched card.
+- **Prose, forms, settings and single records DO degrade.** A line of text or a
+  field stretched to 2400px cannot be read. They keep a maximum width.
 
 `PageContainer` on every page, one of four widths:
 
 | Type      | `PageContainer`  | Max width | Use                                                                 |
 | --------- | ---------------- | --------- | ------------------------------------------------------------------- |
-| full      | `bleed`          | none      | Pages/views that are ONLY rows/boards: lists, tables, kanban (Linear). |
-| dashboard | (default)        | 1280      | Any page containing charts / KPI tiles / hero numbers / mixed content (Vercel). |
+| full      | `bleed`          | none      | Lists, tables, boards and dashboards: anything with rows, charts or number tiles. |
+| default   | (default)        | 1280      | One record or a page of mixed text and cards. |
 | narrow    | `size="narrow"`  | 720       | Settings, forms, prose (Linear settings).                            |
-| wide      | `size="wide"`    | 1600      | Dense dashboards that need the room.                                 |
+| wide      | `size="wide"`    | 1600      | One record that needs the room.                                      |
 
-A page with a **chart** or big hero numbers uses `dashboard` for the whole page
-— those degrade when stretched, and mixing widths reads as broken. Don't invent
-other max-widths. **One frame:** sides 24 (16 on a phone), top 28 (20 on a
+One width for the whole page: mixing them reads as broken. Don't invent other
+max-widths. **One frame:** sides 24 (16 on a phone), top 28 (20 on a
 phone): `px-4 sm:px-6 py-5 sm:py-7`, owned by `PageContainer`. Never pad a page
 yourself.
 
@@ -327,24 +327,19 @@ with `<Tabs className="px-6" />`.
 
 **Level 1 vs level 2 (the shared `PageContainer`).** The two ideas ship in
 `@curvgroup/design-system` as `PageContainer`: **level 2** is the default —
-centered, capped width (`size` = `narrow` | `default` | `wide`) for dashboards,
-mixed content, and prose; **level 1** is `bleed` — edge-to-edge full width for
-pure rows/boards. Mapping the table above: `full` → **level 1** (`bleed`);
-`dashboard` / `narrow` → **level 2** (centered). `PageContainer` is the source of
+centered, capped width (`size` = `narrow` | `default` | `wide`) for single
+records, forms and prose; **level 1** is `bleed` — edge-to-edge full width for
+rows, boards and dashboards. Mapping the table above: `full` → **level 1**
+(`bleed`); the rest → **level 2** (centered). `PageContainer` is the source of
 truth for the exact max-widths — never hard-code your own wrapper (a hand-rolled
 `min-h-screen … px-6 py-8` shell is how a page ends up off-token and off-width).
-
-**Table-first pages stay `full` even with a KPI summary.** A wide data table is
-the point of the page and shouldn't be boxed into `dashboard`; a table page with
-a KPI strip on top (no chart) stays full-width. Example:
-`app/(app)/customers/page.tsx`.
 
 **KPI cards are ONE treatment across the app** — `StatCard`: the raised shadow
 card (`rounded-lg bg-card p-4 shadow-card`), a sentence-case 12 / 500
 muted label (`text-caption font-medium`) and a 24 / 600 tabular value
 (`text-figure font-semibold tabular-nums`), in a `StatGroup` or a
 `grid … gap-4`, whether
-the page is centered (`dashboard`, e.g. the deals overview) or full-width (e.g.
+the page has a maximum width (a record) or fills it (e.g.
 customers). Don't invent a second KPI style (divided bars, bordered boxes) for
 one page — consistency across pages beats a per-page optimisation.
 
@@ -1155,9 +1150,8 @@ Different section = page tab → top.
 
 - **Full-width bar, per-tab inner width.** The tab *strip* is always full-width;
   what sits *under* it takes the level its content needs (see *Page container*):
-  a table/board view is **level 1** (`bleed`, full-bleed — e.g. All deals), an
-  overview with charts/KPIs is **level 2** (centered max-width — e.g. Overview).
-  One bar, different inner widths per tab. Wrap each panel's content in the
+  a table, board or overview with charts is **level 1** (`bleed`), a settings or
+  record view is **level 2** (maximum width, `align="start"`). Wrap each panel's content in the
   right `PageContainer`; the bar stays outside it, full-width.
 - Use `<Tabs>` — it *is* this bar (full-width `bg-card` + underline, `h-11`). A
   `<SegmentedControl>` is the opposite species: it switches a *mode* of the

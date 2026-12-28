@@ -24,8 +24,11 @@ It is fine tuning: calmer, not different. Nobody should have to relearn a screen
 | Space steps | 4, 8, 12, 16, 24 |
 | Page sides | 24 (`px-6`), owned by `PageContainer` with its 28 top |
 | Between cards | 16 |
+| Between a page bar and the content | 16 |
 | Card inset | 16 (`p-4`) |
-| Page bar (tabs under the top bar) | 48 with its hairline, white. The first tab's label starts at 24, on the same line as the content. Active tab: 2px underline. |
+| Page bar (tabs under the top bar) | 48 with its hairline, white. The first tab's label starts at 24, on the same line as the content. Active tab: `text-foreground` with a 2px underline in the same ink, never the brand color. |
+| Count beside a tab | A plain muted number (`font-normal text-muted-foreground`), no pill, no circle |
+| Main action of a table | At the right end of its toolbar, never alone on a row |
 | Page toolbar controls | 36 (`h-9`), 8 apart, in every app and department |
 | Card header and inside a card | 32 (`h-8`) |
 | Inside a table row | 28 (`h-7`). No other control height on desktop. |
@@ -43,6 +46,8 @@ It is fine tuning: calmer, not different. Nobody should have to relearn a screen
 | Control edge | `border border-input bg-card`, no shadow |
 | Inside a card | Dividers in `border-border`. No boxed card inside a card: use a divider or a `bg-muted` tile. |
 | Floating surfaces | Elevation unchanged |
+| A picked number tile (it draws a chart line or filters a list) | `StatCard` with `onSelectedChange`: `bg-muted`, a 2px line in the series color along the bottom, no border or ring |
+| A selected row | Neutral (`bg-accent`), never tinted in a status or brand color |
 
 ## Text and icons
 
@@ -76,6 +81,8 @@ One pill, [`StatusPill`](design-system.md#status-pill), five tones.
 | Categories (contractor, freelancer, country, team) | Plain text |
 | Counts, stages, product types, people, prices, dates | Not a pill |
 | Brand | A small colored dot |
+| One status on two pages | Same word, same tone. Map it once in shared code; never pick the tone in the page. |
+| Text inside | One phrase. Two spans inside a pill lose the space between them, and a second icon doubles the mark. |
 | Nearly every row would be the same red or amber | A dot and text, not a column of pills. Due dates and lateness stay a dot with text. |
 
 ## Dates
@@ -92,10 +99,11 @@ Desktop and laptop only for now. Sizes are the space inside the browser.
 | Screen | Size | What must hold |
 | --- | --- | --- |
 | 14 inch laptop | 1512 x 860 | Nothing clipped. The page never scrolls sideways; a wide table scrolls inside its card with its first column frozen. The toolbar stays on one row: what does not fit goes into Filters or More. |
-| 27 inch | 2560 x 1300 | Tables and boards use the full width. The first column stops growing at 360 and the other text columns share the spare, so a name is never far from its status. Cards, forms and text keep their maximum width. Under a page bar, content starts on the same left line as the first tab. |
+| 27 inch | 2560 x 1300 | Tables and boards use the full width. The first column stops growing at 360 and the other text columns share the spare, so a name is never far from its status. Dashboards (tiles, charts, cards in a grid) fill the width too. Forms, settings, single records and running text keep their maximum width. Under a page bar, content starts on the same left line as the first tab. |
 | Narrowest supported desktop | 1280 wide | |
 
-Check every changed page at both sizes, in light and dark.
+Check every changed page at both sizes, in light and dark. In dark, look for fixed whites: a
+`bg-white` surface or a dark logo shows only there. Use `bg-card` or `bg-popover`.
 
 ## Enforcing it
 

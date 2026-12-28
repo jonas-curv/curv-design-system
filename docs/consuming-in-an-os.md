@@ -389,6 +389,17 @@ pass is for staff desktop screens. On phones only corners, the control edge and
 the 16 inset move; heights and touch targets do not. A test that pinned `px-5 py-4`, `border-border` on a control or
 `rounded-[8px]` should assert the new class.
 
+## Upgrading to 0.9.2
+
+House rules only, from checking a whole app on real screens at both sizes. No code
+changes and nothing looks different after vendoring.
+
+- **Dashboards fill the width** (they used to stop at 1280). Move pages with charts
+  or number tiles to `<PageContainer bleed>`.
+- New rows for: the count beside a tab, a picked number tile, a selected row, the
+  main action of a table, one status on two pages, the space under a page bar, and
+  fixed whites in dark mode.
+
 ## Upgrading to 0.9.1
 
 The house rules, the tools to apply them and nothing renamed or removed.
