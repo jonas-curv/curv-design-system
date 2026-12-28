@@ -126,7 +126,7 @@ export function ChangelogPage({ view, query, basePath, lastSeenAt, timeZone, pan
         <PageContainer bleed style={{ ["--changelog-toolbar-h" as string]: `${toolbarH}px`, ["--changelog-top-auto" as string]: topAuto }}>
           <div ref={bodyRef} className="@container/page flex flex-col gap-4">
             <ActivityChart view={view} query={query} by={by} onBy={changeBy} go={go} />
-            <div className="flex items-start gap-5">
+            <div className="flex items-start gap-4">
               <div className="@container/list min-w-0 flex-1">
                 <ChangelogList
                   view={view}
@@ -139,7 +139,7 @@ export function ChangelogPage({ view, query, basePath, lastSeenAt, timeZone, pan
                   header={
                     <div
                       ref={toolbarRef}
-                      className="sticky top-[var(--changelog-top,var(--changelog-top-auto,calc(3.5rem_+_env(safe-area-inset-top))))] z-20 border-b border-border bg-card px-3 py-2.5"
+                      className="sticky top-[var(--changelog-top,var(--changelog-top-auto,calc(3.5rem_+_env(safe-area-inset-top))))] z-20 border-b border-border bg-card px-3 py-2"
                     >
                       <ChangelogToolbar view={view} query={query} go={go} onShowPane={entry && paneHidden ? () => showPane(true) : undefined} />
                     </div>
@@ -149,7 +149,7 @@ export function ChangelogPage({ view, query, basePath, lastSeenAt, timeZone, pan
               {entry && !paneHidden && (
                 <aside
                   aria-label="Change detail"
-                  className="sticky top-[calc(var(--changelog-top,var(--changelog-top-auto,calc(3.5rem_+_env(safe-area-inset-top))))+16px)] hidden max-h-[calc(100dvh_-_var(--changelog-top,var(--changelog-top-auto,calc(3.5rem_+_env(safe-area-inset-top))))_-_32px)] w-[600px] shrink-0 overflow-y-auto overscroll-contain rounded-xl bg-card p-6 shadow-card @min-[1600px]/page:block"
+                  className="sticky top-[calc(var(--changelog-top,var(--changelog-top-auto,calc(3.5rem_+_env(safe-area-inset-top))))+16px)] hidden max-h-[calc(100dvh_-_var(--changelog-top,var(--changelog-top-auto,calc(3.5rem_+_env(safe-area-inset-top))))_-_32px)] w-[600px] shrink-0 overflow-y-auto overscroll-contain rounded-lg bg-card p-6 shadow-card @min-[1600px]/page:block"
                 >
                   <div className="absolute right-4 top-4">
                     <Tooltip content="Hide details">

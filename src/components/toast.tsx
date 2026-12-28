@@ -53,7 +53,7 @@ function ToastList() {
       toast={t}
       swipeDirection="right"
       className={cn(
-        "flex items-start gap-2.5 rounded-lg border border-border bg-popover p-3.5 text-popover-foreground shadow-lg outline-none",
+        "flex items-start gap-2 rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-lg outline-none",
         // Transitions (not keyframes): slide in from the right, exit faster.
         "transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]",
         "data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-150",
@@ -72,7 +72,7 @@ function ToastList() {
       ) : null}
       <Tst.Close
         aria-label="Dismiss"
-        className="grid size-5 shrink-0 place-items-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        className="grid size-5 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
       >
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M18 6 6 18M6 6l12 12" />

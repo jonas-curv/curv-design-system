@@ -28,6 +28,7 @@ import {
   Avatar,
   AvatarGroup,
   Badge,
+  StatusPill,
   Button,
   Card,
   Checkbox,
@@ -141,6 +142,18 @@ export interface Entry {
 }
 
 /* ---------- shared demo furniture ---------- */
+
+function StatusPills() {
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      <StatusPill tone="green">Confirmed</StatusPill>
+      <StatusPill tone="blue">PO received</StatusPill>
+      <StatusPill tone="amber">Needs action</StatusPill>
+      <StatusPill tone="red">Overdue</StatusPill>
+      <StatusPill tone="grey">To collect</StatusPill>
+    </div>
+  );
+}
 
 function IconBtn({ children }: { children: React.ReactNode }) {
   return (
@@ -363,7 +376,7 @@ function PersonCell({ name }: { name: string | null }) {
 
 const DEAL_COLUMNS: DataTableColumn<DealRow>[] = [
   { key: "customer", header: "Customer", width: 220, sticky: true, render: (r) => <TableLink href={`#/customer-${r.id}`}>{r.customer}</TableLink>, value: (r) => r.customer },
-  { key: "status", header: "Status", width: 132, render: (r) => <Badge variant={r.status === "Confirmed" ? "green" : "neutral"}>{r.status}</Badge>, value: (r) => r.status },
+  { key: "status", header: "Status", width: 132, render: (r) => <StatusPill tone={r.status === "Confirmed" ? "green" : "grey"}>{r.status}</StatusPill>, value: (r) => r.status },
   {
     key: "order",
     header: "Order #",
@@ -1020,7 +1033,7 @@ function PageHeaderDemo() {
     <div className="w-full rounded-lg bg-card px-5 py-4 shadow-card">
       <PageHeader
         title="Northwind Co."
-        badge={<Badge variant="green">Live</Badge>}
+        badge={<StatusPill tone="green">Live</StatusPill>}
         actions={
           <>
             {/* Real composed controls — the shell hosts, it doesn't hardcode. */}
@@ -1172,7 +1185,7 @@ const PO_LINES: PoLine[] = [
   { id: "l15", po: null, supplier: null, item: "Counter display, 12-up", qty: 300, unit: 4.9, due: "2026-12-09", status: "Awaiting art" },
 ];
 
-const PO_STATUS_VARIANT = { Late: "red", "On track": "green", "Awaiting art": "amber", Delivered: "neutral" } as const;
+const PO_STATUS_TONE = { Late: "red", "On track": "blue", "Awaiting art": "amber", Delivered: "green" } as const;
 
 // The due cell's own tones, shared with the group header: red once an open line is past due.
 const isLate = (r: PoLine) => r.status !== "Delivered" && r.due < PO_TODAY;
@@ -1186,7 +1199,7 @@ const PO_COLUMNS: DataTableColumn<PoLine>[] = [
   { key: "qty", header: "Qty", width: 100, align: "right", render: (r) => r.qty.toLocaleString("en-US"), value: (r) => r.qty },
   { key: "unit", header: "Unit cost", width: 110, align: "right", render: (r) => `$${r.unit.toFixed(2)}`, value: (r) => r.unit },
   { key: "due", header: "Due", width: 110, render: (r) => <DueDate iso={r.due} late={isLate(r)} />, value: (r) => r.due },
-  { key: "status", header: "Status", width: 140, render: (r) => <Badge variant={PO_STATUS_VARIANT[r.status]}>{r.status}</Badge>, value: (r) => r.status },
+  { key: "status", header: "Status", width: 140, render: (r) => <StatusPill tone={PO_STATUS_TONE[r.status]}>{r.status}</StatusPill>, value: (r) => r.status },
   { key: "supplier", header: "Supplier", minWidth: 160, className: "text-muted-foreground", render: (r) => r.supplier ?? <span className="text-muted-foreground/50">—</span>, value: (r) => r.supplier },
 ];
 // By PO the header already says which PO, so the column goes.
@@ -2048,11 +2061,11 @@ const { rows, getHeadProps } = useTableSort(lines, {
     isNew: true,
     summary:
       "The title block of a detail page (one deal, one customer): a 20px title, an optional status badge, and right-aligned actions. Index pages show no title: they open on a Page Toolbar.",
-    usage: `import { PageHeader, Badge, Button, Select, DateRangePicker } from "@curvgroup/design-system";
+    usage: `import { PageHeader, StatusPill, Button, Select, DateRangePicker } from "@curvgroup/design-system";
 
 <PageHeader
   title="Northwind Co."
-  badge={<Badge variant="green">Live</Badge>}
+  badge={<StatusPill tone="green">Live</StatusPill>}
   actions={
     <>
       <Select items={brands} value={brand} onValueChange={setBrand} className="h-9 w-[150px]" />
@@ -2457,14 +2470,39 @@ const [open, setOpen] = useState(false);
     ],
   },
   {
+    slug: "status-pill",
+    name: "StatusPill",
+    group: "Data display",
+    isNew: true,
+    summary: "The one status pill: green done, blue moving, amber needs a look, red late or wrong, grey nothing yet.",
+    usage: `import { StatusPill } from "@curvgroup/design-system";
+
+<StatusPill tone="green">Confirmed</StatusPill>
+<StatusPill tone="blue">PO received</StatusPill>`,
+    demos: [
+      { title: "Light", canvas: "center", render: () => <StatusPills /> },
+      {
+        title: "Dark",
+        canvas: "center",
+        render: () => (
+          <div className="dark">
+            <div className="rounded-lg bg-card p-4 shadow-card">
+              <StatusPills />
+            </div>
+          </div>
+        ),
+      },
+    ],
+  },
+  {
     slug: "badge",
     name: "Badge",
     group: "Data display",
     isNew: true,
-    summary: "The status / label pill — soft-tint verdict variants + neutral. One badge for statuses, tags, and counts.",
+    summary: "The label pill for tags and counts. A status is a StatusPill.",
     usage: `import { Badge } from "@curvgroup/design-system";
 
-<Badge variant="green">Confirmed</Badge>
+<Badge variant="outline">Draft</Badge>
 <Badge>Neutral</Badge>`,
     demos: [
       {
@@ -2473,6 +2511,7 @@ const [open, setOpen] = useState(false);
           <div className="flex flex-wrap items-center justify-center gap-2">
             <Badge>Neutral</Badge>
             <Badge variant="green">Confirmed</Badge>
+            <Badge variant="blue">New</Badge>
             <Badge variant="amber">Pending</Badge>
             <Badge variant="red">Overdue</Badge>
             <Badge variant="outline">Draft</Badge>
@@ -2926,6 +2965,12 @@ function Bar({ w, className }: { w: string; className?: string }) {
 }
 
 export const PREVIEWS: Record<string, () => React.ReactNode> = {
+  "status-pill": () => (
+    <div className="flex flex-col items-center gap-2">
+      <StatusPill tone="green">Confirmed</StatusPill>
+      <StatusPill tone="blue">PO received</StatusPill>
+    </div>
+  ),
   "app-frame": () => (
     <div className="flex h-24 w-40 flex-col overflow-hidden rounded-md bg-topbar shadow-card">
       <div className="h-3 w-full" />
@@ -3013,7 +3058,7 @@ export const PREVIEWS: Record<string, () => React.ReactNode> = {
   ),
   badge: () => (
     <div className="flex gap-2">
-      <Badge variant="green">Confirmed</Badge>
+      <StatusPill tone="green">Confirmed</StatusPill>
       <Badge>Neutral</Badge>
     </div>
   ),

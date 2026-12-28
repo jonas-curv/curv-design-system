@@ -175,7 +175,7 @@ export function StatCard({
 
   if (loading) {
     return (
-      <div className={cn("flex min-w-0 flex-1 flex-col px-5 py-4", className)} aria-busy>
+      <div className={cn("flex min-w-0 flex-1 flex-col p-4", className)} aria-busy>
         <Skeleton width={72} height={12} />
         <Skeleton width={104} height={24} className="mt-2" />
         <Skeleton width={88} height={12} className="mt-2" />
@@ -215,7 +215,7 @@ export function StatCard({
       role={focusable ? "group" : undefined}
       aria-label={focusable && typeof label === "string" ? label : undefined}
       className={cn(
-        "group/stat relative flex min-w-0 flex-1 flex-col px-5 py-4",
+        "group/stat relative flex min-w-0 flex-1 flex-col p-4",
         focusable && "rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
         // A switcher: the selected tile rests on a soft surface, an unselected one answers the pointer.
         toggle && "rounded-lg transition-colors",
@@ -256,7 +256,7 @@ export function StatCard({
           aria-hidden
           className="pointer-events-none absolute right-3 top-3 text-muted-foreground/70 opacity-0 transition-opacity duration-150 group-hover/stat:opacity-100"
         >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.31" strokeLinecap="round" strokeLinejoin="round">
             <path d="M7 17 17 7M8 7h9v9" />
           </svg>
         </span>
@@ -267,7 +267,7 @@ export function StatCard({
           <span
             aria-hidden
             data-stat-swatch={selected ? "filled" : "hollow"}
-            className="inline-block size-2 shrink-0 rounded-[2px] border"
+            className="inline-block size-2 shrink-0 rounded-xs border"
             style={{ borderColor: series, backgroundColor: selected ? series : "transparent" }}
           />
         )}
@@ -275,7 +275,7 @@ export function StatCard({
         {hint ? (
           <Tooltip content={hint}>
             <button type="button" aria-label={typeof label === "string" ? `About ${label}` : "More info"} className="relative z-[2] text-muted-foreground/60 transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:text-muted-foreground">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.31" aria-hidden>
                 <circle cx="12" cy="12" r="10" />
                 <path d="M12 16v-4M12 8h.01" strokeLinecap="round" />
               </svg>

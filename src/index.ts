@@ -5,6 +5,7 @@ export { Card, type CardProps } from "./components/card";
 export { Button, buttonClasses, type ButtonProps } from "./components/button";
 export { Avatar, AvatarGroup, type AvatarProps, type AvatarGroupProps } from "./components/avatar";
 export { Badge, type BadgeProps } from "./components/badge";
+export { StatusPill, type StatusPillProps, type StatusPillTone } from "./components/status-pill";
 export { MultiSelect, type MultiSelectProps, type MultiSelectOption } from "./components/multi-select";
 export { Sparkline, type SparklineProps } from "./components/sparkline";
 export { HScroll, type HScrollProps } from "./components/h-scroll";

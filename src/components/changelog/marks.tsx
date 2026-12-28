@@ -38,7 +38,7 @@ export function TypeMark({ type, className }: { type: ChangeType; className?: st
 
 export function SparkleIcon({ className }: { className?: string }) {
   return (
-    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.73" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
       <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
     </svg>
   );
@@ -73,7 +73,7 @@ export function Dash() {
 
 export function TimerIcon({ className }: { className?: string }) {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.31" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
       <circle cx="12" cy="13" r="8" />
       <path d="M12 9v4l2 2M10 2h4" />
     </svg>
@@ -82,7 +82,7 @@ export function TimerIcon({ className }: { className?: string }) {
 
 export function ArrowUpRightIcon({ className, size = 13 }: { className?: string; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={30 / size} strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
       <path d="M7 17 17 7M8 7h9v9" />
     </svg>
   );
@@ -90,7 +90,7 @@ export function ArrowUpRightIcon({ className, size = 13 }: { className?: string;
 
 export function ChevronDownIcon({ className }: { className?: string }) {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.14" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
       <path d="m6 9 6 6 6-6" />
     </svg>
   );
@@ -98,7 +98,7 @@ export function ChevronDownIcon({ className }: { className?: string }) {
 
 export function SearchIcon({ className }: { className?: string }) {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden className={className}>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.14" strokeLinecap="round" aria-hidden className={className}>
       <circle cx="11" cy="11" r="7" />
       <path d="m20 20-3.5-3.5" />
     </svg>
@@ -108,7 +108,7 @@ export function SearchIcon({ className }: { className?: string }) {
 /** The detail pane's hide and show controls: a panel with its right column, the chevron pointing where it goes. */
 export function PanelRightCloseIcon({ className }: { className?: string }) {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.875" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
       <rect width="18" height="18" x="3" y="3" rx="2" />
       <path d="M15 3v18" />
       <path d="m8 9 3 3-3 3" />
@@ -118,7 +118,7 @@ export function PanelRightCloseIcon({ className }: { className?: string }) {
 
 export function PanelRightOpenIcon({ className }: { className?: string }) {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.875" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
       <rect width="18" height="18" x="3" y="3" rx="2" />
       <path d="M15 3v18" />
       <path d="m10 15-3-3 3-3" />

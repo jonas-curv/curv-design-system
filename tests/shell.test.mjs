@@ -180,12 +180,12 @@ test('PageToolbar: a hidden h1 and ONE wrapping control row, controls left, acti
   assert.ok(html.indexOf('views') < html.indexOf('New deal'));
 });
 
-test('StatCard: value 24 / 600 tabular, label 12 / 500 muted, card padding 20 × 16', () => {
+test('StatCard: value 24 / 600 tabular, label 12 / 500 muted, card padding 16', () => {
   const html = render(ds.StatCard, { label: 'Open pipeline', value: '$2.41M' });
   assert.match(html, /<span class="truncate text-caption font-medium text-muted-foreground">Open pipeline<\/span>/);
   assert.match(html, /<span class="text-figure font-semibold tracking-tight tabular-nums text-foreground">\$2\.41M<\/span>/);
   assert.doesNotMatch(html, /text-\[26px\]/);
-  assert.match(classOf(html, 'div'), /\bpx-5 py-4\b/);
+  assert.match(classOf(html, 'div'), /\bp-4\b/);
 });
 
 // ── Type tokens ─────────────────────────────────────────────────────────────

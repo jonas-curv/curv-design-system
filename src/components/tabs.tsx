@@ -8,7 +8,8 @@ import { cn } from "../lib/cn";
  * View-navigation tabs — switching between distinct **views of a page**
  * (Overview / All deals). Chrome, the Clerk/GitHub pattern: a full-width
  * `bg-card` bar with `border-b border-border` directly under the top bar, the
- * active view marked by an underline. This bar is ALWAYS the top-most element of
+ * active view marked by an underline. 48 tall including the hairline from `md` (45 on a
+ * phone, where the tabs keep the 44 target). This bar is ALWAYS the top-most element of
  * the content area; the page/entity header sits BELOW it, inside the active
  * panel — never above. Not for filtering data in the current view — that's
  * <SegmentedControl>; and a table's status/row filter (Active / Cut / All) is
@@ -24,14 +25,14 @@ import { cn } from "../lib/cn";
  * axes — CSS computes `overflow-y` to `auto` whenever `overflow-x` is not
  * `visible` — and each tab's `after:-bottom-px` underline is an absolutely
  * positioned descendant, so it left one pixel of scrollable content below the
- * content box (clientHeight 44, scrollHeight 45). Browsers drawing classic
+ * content box (one pixel more scrollHeight than clientHeight). Browsers drawing classic
  * rather than overlay scrollbars answered that with a stub of a VERTICAL
  * scrollbar down the side of the tab bar.
  *
  *   `pb-px`  one pixel of padding INSIDE the scroll box, so the underline fits
  *            in the content box and the overflow is gone rather than clipped
- *            (45/45). Horizontal scrolling still appears on demand.
- *   `-mb-px` one pixel of margin OUTSIDE it, so the bar stays 44px of content
+ *            (the two match). Horizontal scrolling still appears on demand.
+ *   `-mb-px` one pixel of margin OUTSIDE it, so the bar stays one tab of content
  *            and the marker keeps OVERLAPPING the bar's hairline instead of
  *            stacking on top of it. Without this the padding pushes the rule
  *            down: 2px of foreground with a border under it, and a 1px taller
@@ -87,6 +88,8 @@ export function Tabs({
             value={it.value}
             className={cn(
               "relative inline-flex shrink-0 whitespace-nowrap h-11 items-center rounded-t-md px-3 text-body font-medium outline-none transition-colors",
+              // The bar is 48 including its hairline from `md`; phones keep the 44 target.
+              bar && "md:h-[47px]",
               // NB: base-ui Tabs.Tab marks the active tab with `data-active`
               // (Select/Menu items use `data-selected` — the attribute differs).
               "text-muted-foreground hover:text-foreground data-[active]:text-foreground",

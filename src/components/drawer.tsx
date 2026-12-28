@@ -60,7 +60,7 @@ export function Drawer({
           )}
         >
           {(title || description || headerActions) && (
-            <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
+            <div className="flex items-start justify-between gap-3 border-b border-border p-4">
               <div className="min-w-0 flex-1">
                 {title && <D.Title className="truncate text-section font-semibold text-foreground">{title}</D.Title>}
                 {description && <D.Description className="mt-0.5 text-body text-muted-foreground">{description}</D.Description>}
@@ -71,13 +71,13 @@ export function Drawer({
                   aria-label="Close"
                   className="flex size-11 sm:size-8 items-center justify-center shrink-0 rounded-md p-1.5 text-muted-foreground/70 transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/20"
                 >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M18 6 6 18M6 6l12 12" /></svg>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.875" strokeLinecap="round" aria-hidden><path d="M18 6 6 18M6 6l12 12" /></svg>
                 </D.Close>
               </div>
             </div>
           )}
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 text-body text-foreground">{children}</div>
-          {footer && <div className="flex flex-wrap shrink-0 items-center justify-end gap-2 border-t border-border px-5 py-3">{footer}</div>}
+          <div className="min-h-0 flex-1 overflow-y-auto p-4 text-body text-foreground">{children}</div>
+          {footer && <div className="flex flex-wrap shrink-0 items-center justify-end gap-2 border-t border-border px-4 py-3">{footer}</div>}
         </D.Popup>
       </D.Portal>
     </D.Root>

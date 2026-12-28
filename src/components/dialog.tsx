@@ -6,7 +6,7 @@ import { cn } from "../lib/cn";
 import { Button } from "./button";
 
 /**
- * Modal dialog (base-ui) — a centered `rounded-xl` surface over a themed scrim
+ * Modal dialog (base-ui) — a centered `rounded-lg` surface over a themed scrim
  * (`bg-overlay`). Focus is trapped while open and restored to the trigger on
  * close. Unlike a popover, a modal is NOT origin-aware — it scales from center.
  *
@@ -58,7 +58,8 @@ export function Dialog({
         <D.Popup
           className={cn(
             "fixed max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2",
-            "rounded-xl border border-border bg-card p-5 text-card-foreground shadow-card outline-none",
+            // eslint-disable-next-line curv/no-border-and-shadow -- a floating surface keeps its elevation as it was
+            "rounded-lg border border-border bg-card p-4 text-card-foreground shadow-card outline-none",
             // Modals scale from center (not the trigger); exit is quicker.
             "transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]",
             "data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-150",
@@ -74,7 +75,7 @@ export function Dialog({
             </D.Description>
           ) : null}
           {children ? <div className="mt-4 text-body text-foreground">{children}</div> : null}
-          {footer ? <div className="mt-5 flex flex-wrap items-center justify-end gap-2">{footer}</div> : null}
+          {footer ? <div className="mt-4 flex flex-wrap items-center justify-end gap-2">{footer}</div> : null}
         </D.Popup>
       </D.Portal>
     </D.Root>

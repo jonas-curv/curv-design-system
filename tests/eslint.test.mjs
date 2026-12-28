@@ -79,6 +79,103 @@ test('presets: default keeps the older rules as errors and starts the new ones a
   assert.deepEqual(severity(strict), { 'curv/no-uppercase-utility': 2, 'curv/no-arbitrary-text-size': 2, 'curv/no-wide-tracking': 2 });
   assert.deepEqual(severity(migration), { 'curv/no-uppercase-utility': 1, 'curv/no-arbitrary-text-size': 1, 'curv/no-wide-tracking': 1 });
   for (const config of [curv, strict, migration]) {
-    assert.deepEqual(Object.keys(config[0].rules).sort(), ['curv/no-arbitrary-text-size', 'curv/no-palette-utility', 'curv/no-raw-hex', 'curv/no-uppercase-utility', 'curv/no-wide-tracking']);
+    assert.deepEqual(Object.keys(config[0].rules).sort(), ['curv/no-arbitrary-text-size', 'curv/no-border-and-shadow', 'curv/no-hand-tinted-pill', 'curv/no-odd-radius', 'curv/no-odd-spacing', 'curv/no-palette-utility', 'curv/no-raw-hex', 'curv/no-uppercase-utility', 'curv/no-wide-tracking']);
   }
+});
+
+// ── New in 0.9.0 ────────────────────────────────────────────────────────────
+
+test('no-odd-radius: large, bare and pixel corners are reported with the token to use', () => {
+  const cases = [
+    ['rounded-xl', 'rounded-lg (12)'],
+    ['rounded-2xl', 'rounded-lg (12)'],
+    ['rounded-3xl', 'rounded-lg (12)'],
+    ['rounded-4xl', 'rounded-lg (12)'],
+    ['rounded-t-xl', 'rounded-t-lg (12)'],
+    ['sm:rounded-bl-2xl', 'rounded-bl-lg (12)'],
+    ['rounded', 'rounded-sm (8), rounded-md (10) or rounded-lg (12)'],
+    ['rounded-b', 'rounded-b-sm (8), rounded-b-md (10) or rounded-b-lg (12)'],
+    ['rounded-[6px]', 'rounded-sm (8)'],
+    ['rounded-[10px]', 'rounded-md (10)'],
+    ['rounded-[20px]', 'rounded-lg (12)'],
+    ['rounded-tl-[12px]', 'rounded-tl-lg (12)'],
+    ['!rounded-[0.375rem]', 'rounded-sm (8)'],
+  ];
+  for (const [token, suggestion] of cases) {
+    const messages = lint(jsx(`flex ${token}`));
+    assert.deepEqual(rules(messages), ['curv/no-odd-radius'], token);
+    assert.ok(messages[0].message.includes(`"${token}" is not a corner we use: ${suggestion}.`), messages[0].message);
+  }
+  for (const ok of [
+    'rounded-sm', 'rounded-md', 'rounded-lg', 'rounded-xs', 'rounded-none', 'rounded-full', 'rounded-t-md', 'rounded-s-lg',
+    'rounded-[4px]', 'rounded-t-[2px]', 'rounded-[inherit]', 'rounded-[50%]', 'rounded-[var(--r)]', 'rounded-[calc(var(--radius)-2px)]',
+  ]) {
+    assert.deepEqual(rules(lint(jsx(ok))), [], ok);
+  }
+});
+
+test('no-odd-spacing: off-step padding, margin, gap and space are reported with the nearest step', () => {
+  const cases = [
+    ['gap-2.5', 'gap-2 or gap-3'],
+    ['space-y-2.5', 'space-y-2 or space-y-3'],
+    ['gap-3.5', 'gap-3 or gap-4'],
+    ['p-5', 'p-4 or p-6'],
+    ['sm:px-5', 'px-4 or px-6'],
+    ['mt-7', 'mt-6'],
+    ['p-[13px]', 'p-3'],
+    ['px-[16px]', 'px-4'],
+    ['mb-[1px]', 'mb-px'],
+    ['gap-x-[0.625rem]', 'gap-x-2 or gap-x-3'],
+  ];
+  for (const [token, suggestion] of cases) {
+    const messages = lint(jsx(`flex ${token}`));
+    assert.deepEqual(rules(messages), ['curv/no-odd-spacing'], token);
+    assert.ok(messages[0].message.endsWith(`use ${suggestion}.`), messages[0].message);
+  }
+  for (const ok of [
+    'p-0', 'px-px', 'py-0.5', 'gap-1', 'gap-1.5', 'p-2', 'p-3', 'p-4', 'p-6', 'p-8', 'mt-10', 'pl-14', 'space-y-reverse', 'm-auto',
+    '-mt-5', '-mx-2.5', 'p-[calc(100%-13px)]', 'pt-[env(safe-area-inset-top)]', 'pl-[max(0.75rem,env(safe-area-inset-left))]',
+    'p-[var(--pad)]', 'w-5', 'size-2.5', 'h-3.5', 'top-5',
+  ]) {
+    assert.deepEqual(rules(lint(jsx(ok))), [], ok);
+  }
+});
+
+test('no-border-and-shadow: a full border and a card shadow in one class string', () => {
+  for (const bad of [
+    'rounded-lg border border-border bg-card shadow-card', 'border shadow-sm', 'border-2 shadow-xs', 'shadow-sm md:border',
+  ]) {
+    assert.deepEqual(rules(lint(jsx(bad))), ['curv/no-border-and-shadow'], bad);
+  }
+  for (const ok of [
+    'rounded-lg bg-card shadow-card', 'border border-input bg-card', 'border-t shadow-sm', 'border-border shadow-card',
+    'border-0 shadow-card', 'border border-transparent shadow-sm', 'border shadow-md', 'border shadow-lg', 'border shadow-none',
+  ]) {
+    assert.deepEqual(rules(lint(jsx(ok))), [], ok);
+  }
+  // Two strings are two decisions: a track with a border and its raised segment.
+  assert.deepEqual(rules(lint('const cn = (...a) => a.join(" "); export const A = () => <div className={cn("border", "shadow-sm")} />;')), []);
+});
+
+test('no-hand-tinted-pill: rounded-full with a soft or 500/NN fill says to use StatusPill', () => {
+  for (const bad of [
+    'rounded-full bg-verdict-green-soft px-2', 'rounded-full bg-chart-soft', 'rounded-full bg-blue-500/15',
+    'inline-flex rounded-full dark:bg-accent-soft',
+  ]) {
+    const found = lint(jsx(bad)).filter(m => m.ruleId === 'curv/no-hand-tinted-pill');
+    assert.equal(found.length, 1, bad);
+    assert.match(found[0].message, /StatusPill/);
+  }
+  for (const ok of ['rounded-full bg-muted', 'size-2 rounded-full bg-verdict-green', 'rounded-md bg-verdict-red-soft', 'rounded-full bg-foreground/10']) {
+    assert.ok(!rules(lint(jsx(ok))).includes('curv/no-hand-tinted-pill'), ok);
+  }
+});
+
+test('the 0.9.0 rules warn by default and in migration, and error in strict', () => {
+  const code = jsx('rounded-full rounded-xl p-5 border shadow-card bg-verdict-red-soft');
+  const severity = config => [...new Set(lint(code, config).map(m => m.severity))];
+  assert.equal(lint(code, curv).length, 4);
+  assert.deepEqual(severity(curv), [1]);
+  assert.deepEqual(severity(migration), [1]);
+  assert.deepEqual(severity(strict), [2]);
 });

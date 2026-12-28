@@ -114,7 +114,7 @@ export interface KanbanCardProps {
 
 export function KanbanCard({ href, onClick, children, className }: KanbanCardProps) {
   const cls = cn(
-    "block rounded-md bg-card p-2.5 text-left shadow-card transition-shadow hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/20",
+    "block rounded-md bg-card p-2 text-left shadow-card transition-shadow hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/20",
     className,
   );
   if (href) {

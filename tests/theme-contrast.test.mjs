@@ -68,12 +68,17 @@ for (const [theme, selector] of [['light', ':root'], ['dark', '.dark']]) {
     expect('verdict-green on its soft fill', solid('verdict-green'), solid('verdict-green-soft'), 4.5);
     expect('verdict-amber on its soft fill', solid('verdict-amber'), solid('verdict-amber-soft'), 4.5);
     expect('verdict-red on its soft fill', solid('verdict-red'), solid('verdict-red-soft'), 4.5);
+    // StatusPill's blue: on its own soft fill over either surface, and as plain text.
+    for (const surface of ['background', 'card']) {
+      expect(`verdict-blue on ${surface}`, solid('verdict-blue'), solid(surface), 4.5);
+      expect(`verdict-blue on its soft fill on ${surface}`, solid('verdict-blue'), solid('verdict-blue-soft', solid(surface)), 4.5);
+    }
     expect('primary-foreground on primary', solid('primary-foreground'), solid('primary'), 4.5);
     expect('topbar-foreground on topbar', solid('topbar-foreground'), solid('topbar'), 4.5);
   });
 
   test(`${theme}: graphics and the focus border clear 3:1 on a card`, () => {
-    for (const name of ['verdict-green', 'verdict-amber', 'verdict-red', 'chart', 'muted-foreground']) {
+    for (const name of ['verdict-green', 'verdict-amber', 'verdict-red', 'verdict-blue', 'chart', 'muted-foreground']) {
       expect(`${name} dot on card`, solid(name), solid('card'), 3);
     }
     expect('focus border (ring) on card', solid('ring'), solid('card'), 3);

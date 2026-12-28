@@ -103,7 +103,8 @@ Dark mirrors the same logic (navy-free): `--background #0B0B0C`, `--card #161618
 
 **Accents are shared across themes and were untouched by the neutral rebase**:
 `--verdict-green #1F7A33` (soft `#D7F7C2`), `--verdict-amber #9A5600`,
-`--verdict-red #BE3530`, the chart/data blue `--chart #1966D0`, and the brand
+`--verdict-red #BE3530`, `--verdict-blue #1447E6` (soft `#DFECFF`; dark `#6EA8FF`
+on a 13% fill of itself), the chart/data blue `--chart #1966D0`, and the brand
 dots. The top bar is a fixed `#1b1b1b` in both themes.
 
 **Elevation shadow** — raised cards lift with `shadow-card` (a `0.5px` hairline
@@ -158,6 +159,17 @@ A cell/tile reads label-muted → value-foreground. If everything on a surface
 is `text-foreground`, the hierarchy is missing; fix the labels, don't enlarge
 the values.
 
+## Icons
+
+**One line weight: 1.25px at every size**, from `theme.css` for Lucide icons
+(`svg.lucide`), so never set `strokeWidth` per icon. Sizes 12, 14 (in buttons and
+text) and 16 (icon-only buttons); bigger only for an empty state.
+
+Left as they were: the top bar and sidebar (anything inside `data-curv-chrome`),
+phones (below `md`), and a check inside a checkbox. An app with its own bar puts
+`data-curv-chrome` on it; a customer-facing layout puts `data-curv-icons="keep"`
+on its root and the whole page keeps Lucide's own line.
+
 ## Semantic color
 
 Color = meaning, never decoration:
@@ -166,15 +178,15 @@ Color = meaning, never decoration:
 - `verdict-amber` — attention / at risk (use sparingly; amber everywhere
   reads as noise).
 - `verdict-red` — bad / negative / short of goal.
+- `verdict-blue`: moving, or good to know. Not the chart blue.
 - Brand accents (`BRANDS[].accent`) — **small dots only** (`size-1.5
   rounded-full`), never filled badges or text color.
 
 Application rules:
 
-- Status = **small soft pill** (Untitled UI style): `bg-verdict-green-soft
-  text-verdict-green` + check for good, `bg-muted text-muted-foreground` +
-  dot for neutral, red-soft for bad. Works in table rows too. (A bare dot +
-  word is the lighter alternative when even a pill is too much.)
+- Status = **`StatusPill`** (below), in tables and out. A bare dot and text
+  (the app's `StatusDot`) stays for due dates, lateness and a full sentence of
+  status.
 - Deltas = **small soft-filled pill** (`bg-verdict-green-soft
   text-verdict-green` / red), `rounded-full px-1.5 py-0.5 text-micro` with a
   direction arrow. The fill makes up/down a pre-readable shape — that's the
@@ -227,22 +239,33 @@ Application rules:
   section totals, only ≥10%) and the leaderboard IQ column (extremes only). Bad:
   a rate column that paints every row.
 
-## Pills (the Linear recipe)
+## Status pill
 
-Pills are welcome — Linear uses them everywhere — but only the clean kind:
-**outlined, no tinted fill, colored dot carries the meaning**:
+**`StatusPill`** is the one status pill: 24 tall, `rounded-full px-2`, `text-caption
+font-medium`, a tinted fill, colored text and a decorative mark in front (a 12px
+check with a 1.5px line when green, otherwise a 6px dot). Never hand-build it
+(`curv/no-hand-tinted-pill`). Server components import it from
+`@curvgroup/design-system/table`.
 
+```tsx
+<StatusPill tone="blue">PO received</StatusPill>
 ```
-inline-flex h-6 items-center gap-1.5 rounded-full border border-border
-bg-card px-2.5 text-caption font-medium text-foreground
-```
 
-- Optional leading `size-1.5 rounded-full bg-<semantic/brand>` dot.
-- Text stays neutral (foreground or muted-foreground) — never colored text
-  inside a pill, never `verdict-*-soft` / `*-500/15` tinted backgrounds.
-- Use for: standalone status chips, tags/labels, filter values, counts that
-  need to read as objects. Don't use inside dense table rows (dot + word,
-  no border, is quieter there).
+| Tone | Means |
+| ---- | ----- |
+| `green` | done, or healthy |
+| `blue` | moving, or good to know |
+| `amber` | needs a look |
+| `red` | late or wrong |
+| `grey` | nothing yet |
+
+- A word or two. Not for counts, plain categories (stage, product type, brand),
+  people, prices or dates. Brand stays a small colored dot.
+- **Color is an exception, not wallpaper.** Where nearly every row would carry the
+  same red or amber pill, keep a dot and text.
+
+**Label chips** that are not a status (tags, filter values) are `Badge`
+(`neutral` or `outline`).
 
 ## Page container & responsive width
 
@@ -288,7 +311,7 @@ a KPI strip on top (no chart) stays full-width. Example:
 `app/(app)/customers/page.tsx`.
 
 **KPI cards are ONE treatment across the app** — `StatCard`: the raised shadow
-card (`rounded-lg bg-card px-5 py-4 shadow-card`), a sentence-case 12 / 500
+card (`rounded-lg bg-card p-4 shadow-card`), a sentence-case 12 / 500
 muted label (`text-caption font-medium`) and a 24 / 600 tabular value
 (`text-figure font-semibold tabular-nums`), in a `StatGroup` or a
 `grid … gap-3`, whether
@@ -450,7 +473,7 @@ One 4px scale, one rhythm:
 | 8   | Inside a group (`gap-2`): controls in the control row, buttons in a footer |
 | 12  | A card grid (`gap-3`), between sidebar sections |
 | 16  | Between stacked blocks, and from the control row to the content (`mt-4`) |
-| 20 × 16 | Card padding (`px-5 py-4`) |
+| 16  | Card inset (`p-4`) |
 | 24  | Before a titled section (`mt-6`), page sides |
 
 Related stats become **sections of one card** separated by `border-t
@@ -464,7 +487,11 @@ card is never nested in a card.
 | 36     | `h-9`  | Controls: buttons, inputs, selects, segmented toggles, the search, the control row |
 | 32     | `h-8`  | Small controls, sidebar rows |
 | 28     | `h-7`  | In-table controls |
-| 44     | `h-11` | Table rows, tabs, touch targets |
+| 44     | `h-11` | Table rows, touch targets, phone tabs |
+| 48     | (`Tabs`) | The page tab bar, including its hairline, from `md` |
+
+The space steps are 4, 8, 12, 16, 24 (`curv/no-odd-spacing` names the nearest).
+A page toolbar's controls are 36, a card header's 32, a table row's 28.
 
 Popovers/menus are generously sized — `text-body` rows at `py-2`, not cramped
 `text-xs` at `py-1`.
@@ -490,61 +517,37 @@ fractional opacity for genuine subtlety.
 
 ## Cards & surfaces
 
-**Radius is concentric, not fixed.** The old "everything is `rounded-lg`, never
-`rounded-xl`" rule was a blunt instrument — it prevented the actual thing that
-makes nesting look right. The rule is now relational: when a rounded element sits
-inside another with padding between them,
+**Corners are one of four.** (`curv/no-odd-radius` reports the rest.)
 
-    outer radius = inner radius + padding
+| Class | Px | What |
+| ----- | -- | ---- |
+| `rounded-sm` | 8 | Inside a segmented track, a 28 control in a row, menu rows |
+| `rounded-md` | 10 | Buttons, fields, selects, segmented tracks |
+| `rounded-lg` | 12 | Cards, and floating surfaces (popover, menu, dialog, sheet) |
+| `rounded-full` | | Pills, dots, avatars, count badges |
 
-so the two corners run parallel (concentric) instead of one looking pinched
-inside the other. Mismatched nested radii are one of the most common things that
-make an interface feel subtly off.
+`--radius` is 12px; `rounded-sm` and `rounded-md` are `--radius` minus 4 and 2.
+Tiny marks (a checkbox, a key cap, a 2px swatch) keep their own corner.
 
-**The scale is proportional to size and elevation** — a bigger, more-raised
-surface earns a rounder corner (how Apple and Vercel both reason about it), and a
-small dense element stays crisp:
+Nested corners stay concentric where you can (outer = inner + padding): a
+segment is 8 inside its 10 track, a menu row 8 inside its 12 popup.
 
-- Inline chips / small dense cards (kanban & list items): `rounded-md` (~8–10px),
-  kept tight the way Linear keeps its board cards crisp and engineered.
-- Buttons, inputs, toolbar controls: `rounded-md` (~8–10px).
-- Standalone content cards / panels / tables: `rounded-lg` (12px) — **the anchor**.
-- Large floating surfaces (modals, full boards, hero panels): `rounded-xl` (~16px).
-- Pills / avatars: `rounded-full`.
-
-**Why 12px for cards specifically?** It's the established convention, not a guess:
-Shopify Polaris cards are `border-radius-300` = 12px, and Vercel Geist uses 12px
-for its medium / menu / modal surfaces. It sits deliberately between Linear's
-tighter ~8px (crisp, engineered) and iOS's softer ~16px — a middle that reads as
-a polished data product, not toy-round or sharp-corporate. Buttons run tighter
-(Polaris 8px, Geist 6px), which is why controls stay below the card radius.
-
-- **Derive nested corners, don't guess.** A card that tightly wraps a rounded
-  child gets a *larger* radius so the child stays concentric — e.g. a `rounded-lg`
-  (12px) thumbnail in a card with `p-2` (8px) → the card is `[20px]` (12 + 8). A
-  child is **never** rounder than the parent that contains it.
-- **The 24px cutoff.** Concentric math only matters for tightly-nested surfaces.
-  If the padding is larger than ~24px, treat the layers as separate surfaces and
-  pick each radius on its own merits — don't let a spacious card balloon to 40px.
-- Retune the base globally via `--radius`; derive nested corners per-context.
-
-This is a *taste* rule, enforced by review (`curv-ui` skill + design-review
-agent), not by lint — a linter can't compute concentricity.
+**Control edge**: one thin line, `border border-input bg-card`, and no shadow on
+fields and buttons. A card is the opposite: a shadow and no border. Never both
+(`curv/no-border-and-shadow`). Dividers inside a card are `border-border`.
 
 **Prefer shadow over border for raised cards.** A raised card lifts with
 `shadow-card` — a token whose first layer is a `0.5px` hairline "border" done as
 a shadow, plus two soft drops. Recipe: `rounded-lg bg-card shadow-card` (no
 `border`), adding `transition-shadow hover:shadow-card-hover` when it's
-interactive. The older flat recipe `rounded-lg border border-border bg-card`
-still fits dense/tabular contexts, but standalone cards and boards use the
-shadow. `shadow-card` is defined per-theme (light: hairline + soft drop; dark: a
+interactive. `shadow-card` is defined per-theme (light: hairline + soft drop; dark: a
 light hairline ring, since drops don't read on dark). Reserve `shadow-lg` for
 genuinely floating elements (popovers, menus). No nested bordered boxes: inside
 a card use recessed `bg-muted` tiles or dividers.
 
 **Kanban / board columns**: the column track is the recessed gray
 (`rounded-lg bg-muted p-2`, no border); the cards inside are raised white
-(`rounded-lg bg-card p-2.5 shadow-card` + `transition-shadow
+(`rounded-lg bg-card p-2 shadow-card` + `transition-shadow
 hover:shadow-card-hover`). Canvas → gray column → white card.
 
 **Two tab patterns, one per job** (don't mix them up):
@@ -562,11 +565,9 @@ hover:shadow-card-hover`). Canvas → gray column → white card.
    lens). Use the package **`SegmentedControl`** (a radiogroup — exactly-one-of-N
    + arrow-key selection) — never hand-roll the track, so every instance is
    identical. Recipe: a `bg-muted`
-   track with `p-0.5` (2px) padding, `gap-0.5` (2px), `rounded-[8px]`, and a
-   1px `border-border`; the active segment is a raised `bg-card` pill,
-   `rounded-[6px]`, `shadow-sm`, `font-medium`, inactive muted. (Radii are
-   explicit px — the project's `--radius` scale is 12px-based and doesn't land
-   on 6/8px.)
+   track with `p-0.5` (2px) padding, `gap-0.5` (2px), `rounded-md`, and a
+   1px `border-input`; the active segment is a raised `bg-card` pill,
+   `rounded-sm`, `shadow-sm`, `font-medium`, inactive muted.
 
 If it changes *what page-view you're looking at*, it's an underline bar. If
 it *filters the data in the current view*, it's segmented pills.
@@ -597,7 +598,7 @@ against the real screen, not speculatively — and document its recipe here. Unt
 then, "no breadcrumbs" is the decision, on the record.
 
 **Toolbar controls** are visually uniform: every filter trigger, dropdown,
-and the date picker share `h-9 rounded-md border border-border bg-card`
+and the date picker share `h-9 rounded-md border border-input bg-card`
 (white fill) so the row reads as one set. Don't mix filled and unfilled
 triggers in the same row.
 
@@ -1096,6 +1097,9 @@ occasional → **dropdown**); reporting period (preset plus through-month →
 
 ### Page tabs — always at the top, full-width
 
+The bar is **48 tall including its hairline** from `md` (phones keep the 44 tab),
+white, and the first tab's label starts on the same 24 line as the content.
+
 Where page/view tabs sit is **not** a per-page decision. Page-level tabs are
 **always the top-most element of the content area, pinned directly under the app
 bar, and always full-width** — the underline bar (`border-b border-border`) runs
@@ -1138,13 +1142,13 @@ Different section = page tab → top.
 When the control-selection rule says "dropdown," it's a base-ui `Menu`, styled
 one way so every dropdown in the app matches (never a native `<select>`):
 
-- **Trigger** — the shared toolbar chrome: `h-9 rounded-md border border-border
+- **Trigger** — the shared toolbar chrome: `h-9 rounded-md border border-input
   bg-card px-3 text-body font-medium`, a trailing muted `ChevronDown` (14px),
   `data-[popup-open]:bg-accent`. A compact `h-7` variant is fine inside a card
   header — keep the border + chevron.
 - **Popup** — `z-50 min-w-[180px] rounded-lg border border-border bg-popover
   p-1 text-body text-foreground shadow-lg outline-none`.
-- **Item** — `flex items-center justify-between gap-3 rounded px-2 py-1.5
+- **Item** — `flex items-center justify-between gap-3 rounded-sm px-2 py-1.5
   outline-none data-[highlighted]:bg-accent`; the selected item shows a trailing
   `Check` (14px). The P&L brand + chart-metric pickers are the reference.
 
@@ -1184,7 +1188,7 @@ Per component:
   dropdown recipe above. Destructive actions are `destructive`, sit **last**,
   below a separator. Shortcuts render as trailing muted hints (`⌘E`). A menu
   is for *actions*; picking a value is `Select`.
-- **`Dialog` + `DialogClose`** — the centered `rounded-xl` modal over the
+- **`Dialog` + `DialogClose`** — the centered `rounded-lg` modal over the
   `--overlay` scrim. **Every destructive or irreversible action confirms
   through a Dialog** — never a bare one-click delete. Structure is fixed:
   title (semibold, balanced) → optional description (muted) → optional body →
@@ -1239,7 +1243,7 @@ control, scan this list; after building a new shared component, add it here**
 **When the system genuinely has nothing — building new.** If no shared component
 fits and improving one won't either, you may build a new component. Three
 non-negotiables: (1) **it joins the language, it doesn't start a dialect** — built
-from the tokens, the `h-9` control rhythm, concentric radius, `shadow-card`
+from the tokens, the `h-9` control rhythm, the four corners, `shadow-card`
 elevation, and every taste rule in this doc, so a stranger can't tell it wasn't in
 the package; (2) **it earns its shape by simplifying** — a bespoke component is a
 chance to do *better* than what it replaces: cut clutter, drop anything that
@@ -1254,7 +1258,7 @@ system and add it below — the second copy is the signal to extract, never to f
   `SidebarItem` / `SidebarToggle` (rail, nested items, counts), `PageContainer`,
   `PageToolbar` (how an index page opens: hidden h1 + one control row),
   `PageHeader` (a detail page's 20px title).
-- **Primitives**: `Button`, `Badge`, `Avatar` / `AvatarGroup`, `Card`, `Kbd`,
+- **Primitives**: `Button`, `StatusPill`, `Badge`, `Avatar` / `AvatarGroup`, `Card`, `Kbd`,
   `Skeleton`, `CopyButton`, `cn`.
 - **Forms**: `Input`, `Textarea`, `Select`, `MultiSelect`, `Checkbox`,
   `Radio` / `RadioGroup`, `Switch`, `SegmentedControl`, `Field`, `DateRangePicker`.

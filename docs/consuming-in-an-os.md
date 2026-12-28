@@ -99,7 +99,7 @@ Three presets, one rule set:
 
 | Preset | Import | Severity |
 | --- | --- | --- |
-| default | `import curv from "@curvgroup/design-system/eslint"` | `no-uppercase-utility`, `no-raw-hex`, `no-palette-utility` error; the 0.5.0 rules `no-arbitrary-text-size` (`text-[13px]` → `text-body`) and `no-wide-tracking` warn |
+| default | `import curv from "@curvgroup/design-system/eslint"` | `no-uppercase-utility`, `no-raw-hex`, `no-palette-utility` error; `no-arbitrary-text-size` (`text-[13px]` → `text-body`), `no-wide-tracking` and the four 0.9.0 rules warn |
 | migration | `import { migration } from "@curvgroup/design-system/eslint"` | every rule warns — for an app still clearing the older rules |
 | strict | `import { strict } from "@curvgroup/design-system/eslint"` | every rule errors — the target once the warnings are gone |
 
@@ -298,3 +298,37 @@ keep working, so delete them at your own pace.
   scrolls out of view. **Check after upgrading:** a test that counts a row's
   buttons, or queries a button by a name that is also a row's label, now finds
   the row's stop too; scope it with `within(cell)`.
+
+## Upgrading to 0.9.0
+
+One consistency pass: calmer, not different. No prop is renamed or removed.
+
+**New:** `StatusPill` (root and `@curvgroup/design-system/table`), `Badge
+variant="blue"`, the `verdict-blue` / `verdict-blue-soft` tokens, and four lint
+rules (`no-odd-radius`, `no-odd-spacing`, `no-border-and-shadow`,
+`no-hand-tinted-pill`): warnings in the default and migration presets, errors in
+`strict`. An app that runs `eslint --max-warnings 0` will see them.
+
+**Looks different after vendoring, with no code change:**
+
+- `rounded-md` is 10 (was 9.6) and `rounded-sm` 8 (was 7.2), app classes too.
+- From `md`, Lucide icons draw a 1.25px line, except inside `data-curv-chrome`
+  (the package `TopBar` and `Sidebar` carry it) and checkboxes. An app with its
+  own bar adds the attribute. Pages a customer sees should stay as they are: put
+  `data-curv-icons="keep"` on their layout and the rule skips the whole page. A
+  `strokeWidth` prop no longer does anything there; a `stroke-*` class sets the
+  width in real pixels.
+- Field, button, select, segmented and filter edges use `border-input` (a little
+  darker). Button padding is 12 a side (was 14, `sm` 10).
+- `Tabs` with a bar is 48 tall from `md` (was 45). Check sticky offsets that
+  assumed 45.
+- Card inset is 16 (`StatCard`, `ChartCard`, `SummaryStrip`, `Dialog`,
+  `Drawer`, changelog cards); `SummaryStrip` loses its border.
+- `Dialog`, `CommandPalette` and changelog cards have 12 corners (was 17); menu
+  rows and small buttons 8 (was 4).
+
+**In the app:** move hand-built status pills to `StatusPill`, then clear the new
+warnings. Turn the four rules off for customer-facing and phone-only folders; the
+pass is for staff desktop screens. On phones only corners, the control edge and
+the 16 inset move; heights and touch targets do not. A test that pinned `px-5 py-4`, `border-border` on a control or
+`rounded-[8px]` should assert the new class.

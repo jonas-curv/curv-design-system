@@ -66,7 +66,7 @@ export function MultiSelect({
       <C.Trigger
         id={id}
         className={cn(
-          "flex h-9 w-full items-center justify-between gap-2 rounded-md border border-border bg-card px-3 text-body text-foreground transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/20 disabled:cursor-not-allowed disabled:opacity-50 data-[popup-open]:ring-1 data-[popup-open]:ring-foreground/20",
+          "flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-card px-3 text-body text-foreground transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/20 disabled:cursor-not-allowed disabled:opacity-50 data-[popup-open]:ring-1 data-[popup-open]:ring-foreground/20",
           className,
         )}
       >
@@ -84,7 +84,7 @@ export function MultiSelect({
         </C.Value>
         <span className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
           {selectedOptions.length > 0 && (
-            <span className="rounded bg-muted px-1.5 text-micro font-medium tabular-nums text-foreground">{selectedOptions.length}</span>
+            <span className="rounded-full bg-muted px-1.5 text-micro font-medium tabular-nums text-foreground">{selectedOptions.length}</span>
           )}
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="m6 9 6 6 6-6" />
@@ -114,10 +114,10 @@ export function MultiSelect({
                 <C.Item
                   key={item.value}
                   value={item}
-                  className="flex cursor-default select-none items-center gap-2 rounded px-2 py-1.5 outline-none transition-colors data-[highlighted]:bg-accent"
+                  className="flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 outline-none transition-colors data-[highlighted]:bg-accent"
                 >
                   {/* always-visible checkbox that fills when selected */}
-                  <span className="grid size-4 shrink-0 place-items-center rounded-[4px] border border-border">
+                  <span className="grid size-4 shrink-0 place-items-center rounded-[4px] border border-input">
                     <C.ItemIndicator className="grid size-full place-items-center rounded-[3px] bg-foreground text-background">
                       <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                         <path d="M20 6 9 17l-5-5" />

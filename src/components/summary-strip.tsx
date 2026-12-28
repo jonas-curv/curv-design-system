@@ -47,7 +47,7 @@ export function SummaryStrip({
 }: SummaryStripProps) {
   const showBar = !hideBar && items.some((it) => it.share != null);
   return (
-    <div className={cn("w-full rounded-lg border border-border bg-card px-5 py-4 shadow-card", className)}>
+    <div className={cn("w-full rounded-lg bg-card p-4 shadow-card", className)}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-8">
         <div className="shrink-0 sm:min-w-[180px]">
           <div className="text-caption text-muted-foreground">{label}</div>

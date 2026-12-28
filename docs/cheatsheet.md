@@ -71,7 +71,8 @@ component's TSDoc for the full surface. **Style through tokens, never raw hex.**
 | A tiny inline trend (no axes) | `Sparkline` | `data`, `variant`, `className` |
 | A drag-free column board | `KanbanBoard`, `KanbanColumn`, `KanbanCard` | Column: `label`, `count`, `value`, `dotClassName` · Card: `href`, `onClick` |
 | An avatar / stacked avatars | `Avatar`, `AvatarGroup` | Avatar: `name`, `src`, `size` |
-| A status / category pill | `Badge` | `variant` (+ native span attrs) |
+| A status (done, moving, needs a look, late, nothing yet) | `StatusPill` (server components: from `@curvgroup/design-system/table`) | `tone` (`green` · `blue` · `amber` · `red` · `grey`), `children` |
+| A label or category chip | `Badge` | `variant` (`neutral`, `outline`, `green`, `blue`, `amber`, `red`) |
 | A loading placeholder | `Skeleton` | `width`, `height`, `circle` |
 | A copy-to-clipboard affordance (e.g. in a cell) | `CopyButton` | `value`, `label`, `revealOnHover` |
 
@@ -167,4 +168,7 @@ a size next to a text colour.
 | A control: button, input, select, segmented, search | `h-9` (36) |
 | A small control, a sidebar row | `h-8` (32) |
 | An in-table control | `h-7` (28) |
-| A table row, a tab, a touch target | `h-11` (44) |
+| A table row, a touch target | `h-11` (44) |
+| The page tab bar (`Tabs`) | 48 with its hairline |
+| Card inset | `p-4` (16) |
+| Corners | `rounded-sm` 8 · `rounded-md` 10 · `rounded-lg` 12 · `rounded-full` |

@@ -156,7 +156,7 @@ function MoreMenu({
     <label
       key={`${kind}-${key}`}
       htmlFor={`${id}-${kind}-${key}`}
-      className="flex h-8 cursor-pointer items-center gap-2.5 rounded-md px-2 hover:bg-accent/50"
+      className="flex h-8 cursor-pointer items-center gap-2 rounded-md px-2 hover:bg-accent/50"
     >
       <Checkbox id={`${id}-${kind}-${key}`} checked={on} onCheckedChange={onToggle} aria-label={name} />
       {mark}
@@ -177,7 +177,7 @@ function MoreMenu({
           size="sm"
           aria-label="More authors and agents"
           aria-pressed={hiddenSelected}
-          className={cn("shrink-0 gap-1 pl-2.5 pr-2", hiddenSelected ? "border-foreground/30 bg-accent" : "text-muted-foreground")}
+          className={cn("shrink-0 gap-1 pl-2 pr-2", hiddenSelected ? "border-foreground/30 bg-accent" : "text-muted-foreground")}
         >
           +{more}
           <ChevronDownIcon />
@@ -197,7 +197,7 @@ function MoreMenu({
         </label>
         {!needle && (
           <>
-            <label htmlFor={`${id}-all`} className="flex h-8 cursor-pointer items-center gap-2.5 rounded-md px-2 hover:bg-accent/50">
+            <label htmlFor={`${id}-all`} className="flex h-8 cursor-pointer items-center gap-2 rounded-md px-2 hover:bg-accent/50">
               <Checkbox id={`${id}-all`} checked={all} onCheckedChange={() => !all && go(ALL_PEOPLE)} aria-label="All" />
               <span className="min-w-0 flex-1 truncate text-body">All</span>
             </label>

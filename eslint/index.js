@@ -9,7 +9,7 @@ import curvPlugin from "./plugin.js";
  *   import curv from "@curvgroup/design-system/eslint";      // default
  *   import { strict, migration } from "@curvgroup/design-system/eslint";
  *
- *   default    the established rules error; rules added in 0.5.0 warn, so an
+ *   default    the established rules error; rules added since 0.5.0 warn, so an
  *              app that upgrades keeps a green CI while it migrates.
  *   strict     every rule errors. The target once an app is clean.
  *   migration  every rule warns. For an app still clearing the older rules.
@@ -28,8 +28,11 @@ const RULES = {
   // New in 0.5.0: warnings first, errors once the apps are clean.
   "curv/no-arbitrary-text-size": "warn",
   "curv/no-wide-tracking": "warn",
-  // Radius is a *concentric* (relational) rule, not a fixed one: a linter can't
-  // compute concentricity, so curv-ui and design-review enforce it.
+  // New in 0.9.0, warnings in the default preset like the ones above.
+  "curv/no-odd-radius": "warn",
+  "curv/no-odd-spacing": "warn",
+  "curv/no-border-and-shadow": "warn",
+  "curv/no-hand-tinted-pill": "warn",
 };
 
 const every = (severity) => Object.fromEntries(Object.keys(RULES).map((rule) => [rule, severity]));

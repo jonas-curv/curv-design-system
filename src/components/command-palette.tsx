@@ -116,7 +116,7 @@ export function CommandPalette({
         <D.Popup
           initialFocus={false}
           className={cn(
-            "fixed left-1/2 top-[max(0.5rem,env(safe-area-inset-top))] sm:top-[14vh] z-50 flex max-h-[calc(100dvh-1rem)] sm:max-h-[70vh] w-[36rem] max-w-[calc(100vw-2rem)] origin-top -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg outline-none",
+            "fixed left-1/2 top-[max(0.5rem,env(safe-area-inset-top))] sm:top-[14vh] z-50 flex max-h-[calc(100dvh-1rem)] sm:max-h-[70vh] w-[36rem] max-w-[calc(100vw-2rem)] origin-top -translate-x-1/2 flex-col overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-lg outline-none",
             "transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] data-[ending-style]:duration-150",
             "data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 motion-safe:data-[starting-style]:scale-[0.98] motion-safe:data-[ending-style]:scale-[0.98]",
           )}
@@ -124,9 +124,9 @@ export function CommandPalette({
           <D.Title className="sr-only">Search</D.Title>
           <D.Close className="min-h-11 px-4 text-right text-body sm:hidden">Close</D.Close>
           {/* search row */}
-          <div className="flex items-center gap-2.5 border-b border-border px-4">
+          <div className="flex items-center gap-2 border-b border-border px-4">
             <span className="text-muted-foreground/70" aria-hidden>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.875" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             </span>
             <input
               autoFocus
@@ -162,7 +162,7 @@ export function CommandPalette({
                       onClick={() => select(it)}
                       onMouseMove={() => setActive(i)}
                       className={cn(
-                        "flex min-h-11 sm:min-h-0 cursor-default items-center gap-2.5 rounded-md px-2 py-2 text-body",
+                        "flex min-h-11 sm:min-h-0 cursor-default items-center gap-2 rounded-md px-2 py-2 text-body",
                         isActive ? "bg-accent text-foreground" : "text-popover-foreground",
                       )}
                     >

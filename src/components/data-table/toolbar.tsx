@@ -21,7 +21,7 @@ import { useDataTableModelContext } from "./model";
 
 function IconSearch({ className }: { className?: string }) {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={cn("shrink-0", className)} aria-hidden>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.875" strokeLinecap="round" strokeLinejoin="round" className={cn("shrink-0", className)} aria-hidden>
       <circle cx="11" cy="11" r="7" />
       <path d="m21 21-4.3-4.3" />
     </svg>
@@ -29,14 +29,14 @@ function IconSearch({ className }: { className?: string }) {
 }
 export function IconChevronDown({ className, size = 12 }: { className?: string; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={cn("shrink-0", className)} aria-hidden>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={30 / size} strokeLinecap="round" strokeLinejoin="round" className={cn("shrink-0", className)} aria-hidden>
       <path d="m6 9 6 6 6-6" />
     </svg>
   );
 }
 function IconColumns() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.875" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden>
       <rect x="3" y="3" width="18" height="18" rx="2" />
       <path d="M9 3v18M15 3v18" />
     </svg>
@@ -105,7 +105,7 @@ export function DataTableColumnsButton() {
           <label
             key={c.key}
             className={cn(
-              "flex h-8 shrink-0 items-center gap-2 rounded px-2 text-body transition-colors",
+              "flex h-8 shrink-0 items-center gap-2 rounded-sm px-2 text-body transition-colors",
               c.locked ? "text-muted-foreground" : "cursor-pointer text-foreground hover:bg-accent",
             )}
           >
@@ -125,7 +125,7 @@ export function DataTableExportMenu() {
     <Menu
       align="end"
       trigger={
-        <Button variant="outline" className="pl-3 pr-2.5 data-[popup-open]:bg-accent">
+        <Button variant="outline" className="pl-3 pr-2 data-[popup-open]:bg-accent">
           Export
           <IconChevronDown size={14} className="text-muted-foreground" />
         </Button>
@@ -142,7 +142,7 @@ export const DataTableBulkAction = React.forwardRef<HTMLButtonElement, ButtonPro
   { className, variant = "outline", ...props },
   ref,
 ) {
-  return <Button ref={ref} variant={variant} size="sm" className={cn("h-7 px-2.5 sm:h-7", className)} {...props} />;
+  return <Button ref={ref} variant={variant} size="sm" className={cn("h-7 rounded-sm px-2 sm:h-7", className)} {...props} />;
 });
 
 /** The card's own toolbar: views · search · filter · actions · spacer · summary · columns · Export. */
