@@ -1,4 +1,5 @@
 import * as React from "react";
+import { SEARCH_PLACEHOLDER } from "../lib/search";
 import { cn } from "../lib/cn";
 
 const FIELD =
@@ -8,7 +9,7 @@ const FIELD =
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {}
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, type = "text", ...props }, ref) => (
-    <input ref={ref} type={type} className={cn(FIELD, "h-11 sm:h-9 px-3", className)} {...props} />
+    <input ref={ref} type={type} placeholder={type === "search" ? SEARCH_PLACEHOLDER : undefined} className={cn(FIELD, "h-11 sm:h-9 px-3", type === "search" && "sm:h-8", className)} {...props} />
   ),
 );
 Input.displayName = "Input";

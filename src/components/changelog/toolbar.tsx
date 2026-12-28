@@ -1,5 +1,6 @@
 "use client";
 
+import { SEARCH_PLACEHOLDER } from "../../lib/search";
 import * as React from "react";
 import { format } from "date-fns";
 import { cn } from "../../lib/cn";
@@ -69,7 +70,7 @@ export function SearchBox({ q, go }: { q: string; go: (patch: Patch) => void }) 
           if (e.key === "Enter") go({ q: value.trim(), selected: null, show: CHANGELOG_PAGE_SIZE });
           if (e.key === "Escape") e.currentTarget.blur();
         }}
-        placeholder="Search changes"
+        placeholder={SEARCH_PLACEHOLDER}
         aria-label="Search changes"
         className="peer h-8 pl-8 pr-8 sm:h-8"
       />
@@ -190,7 +191,7 @@ function MoreMenu({
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search authors"
+            placeholder={SEARCH_PLACEHOLDER}
             aria-label="Search authors"
             className="flex-1 bg-transparent text-body outline-none placeholder:text-muted-foreground/70"
           />

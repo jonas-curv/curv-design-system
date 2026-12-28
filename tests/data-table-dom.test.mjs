@@ -193,6 +193,8 @@ test('totals: a 44 row, sticky at the bottom, over the rows in view, "Total" in 
  const cells = () => qa(totalsRow(), '[role=cell]').map((c) => c.textContent);
  assert.deepEqual(cells(), ['Total', '', '', '$10,760', '$109,800']);
  const input = q(container, 'input[placeholder]');
+ assert.equal(input.placeholder, 'Search');
+ assert.ok(input.classList.contains('sm:h-8'));
  await act(async () => {
   const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
   set.call(input, 'wall');
@@ -358,4 +360,22 @@ test('virtualized: the focused row stays rendered while it scrolls out of view, 
  await act(async () => { stop.blur(); });
  await scrollTo(9100);
  assert.ok(!stop.isConnected, 'released once focus leaves');
+});
+
+test('standalone and native search share the table hint and sizing without affecting text inputs', async () => {
+ const { container } = await mount(h('div', null,
+  h(ds.SearchInput, { 'aria-label': 'Search products' }),
+  h(ds.Input, { type: 'search' }),
+  h(ds.Input, { type: 'text' }),
+ ));
+ const [field, native, text] = container.querySelectorAll('input');
+ for (const input of [field, native]) {
+  assert.equal(input.placeholder, 'Search');
+  assert.ok(input.classList.contains('sm:h-8'));
+  assert.ok(input.classList.contains('h-11'));
+ }
+ assert.equal(field.getAttribute('aria-label'), 'Search products');
+ assert.ok(field.classList.contains('pl-8'));
+ assert.equal(text.placeholder, '');
+ assert.ok(text.classList.contains('sm:h-9'));
 });

@@ -124,7 +124,7 @@ test('controlled search: `query` filters, typing reports it; defaultQuery seeds 
  assert.deepEqual(firstCells(container), ['Keychains']);
  const other = await mount(table({ searchable: true, defaultQuery: 'lany' }));
  assert.deepEqual(firstCells(other.container), ['Lanyards']);
- assert.equal(q(other.container, 'input[placeholder]').getAttribute('aria-label'), 'Search…', 'the placeholder by default');
+ assert.equal(q(other.container, 'input[placeholder]').getAttribute('aria-label'), 'Search', 'the placeholder by default');
 });
 
 test('matchSearch replaces the built-in match (every word, any order)', async () => {
