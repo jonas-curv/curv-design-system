@@ -270,17 +270,19 @@
 /* One icon line weight: Lucide icons draw a 1.25px line at every size.
  * `non-scaling-stroke` keeps it 1.25px whatever the viewBox is scaled to, and
  * any author CSS beats the `stroke-width` attribute Lucide writes, so nothing is
- * set per icon. In the base layer, so a `stroke-*` utility can still opt one out.
+ * set per icon. In the base layer, so a `stroke-*` utility still sets one icon's
+ * width, in real pixels (`stroke-2` is 2px at any size).
  *
- * Left alone: phones (below md they stay as they are), anything inside an
+ * Left alone: a page that holds an element marked `data-curv-icons="keep"` (put it
+ * on a customer-facing layout; popups at the page root are covered too), phones (below md they stay as they are), anything inside an
  * element marked `data-curv-chrome` (the top bar and sidebar), and a check
  * inside a checkbox, which has to stay strong enough to read. */
 @layer base {
   @media (min-width: 48rem) {
-    svg.lucide:not([data-curv-chrome] *, [role="checkbox"] *) {
+    :root:not(:has([data-curv-icons="keep"])) svg.lucide:not([data-curv-chrome] *, [role="checkbox"] *) {
       stroke-width: 1.25px;
     }
-    svg.lucide:not([data-curv-chrome] *, [role="checkbox"] *) * {
+    :root:not(:has([data-curv-icons="keep"])) svg.lucide:not([data-curv-chrome] *, [role="checkbox"] *) * {
       vector-effect: non-scaling-stroke;
     }
   }

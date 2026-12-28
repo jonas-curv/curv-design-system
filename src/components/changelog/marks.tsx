@@ -51,7 +51,7 @@ export function AgentMark({ size = "sm", className }: { size?: "sm" | "md"; clas
       aria-hidden
       data-agent-mark=""
       className={cn(
-        // eslint-disable-next-line curv/no-odd-radius -- an 18px tile that must stay square, never round like a person
+         
         "inline-flex shrink-0 items-center justify-center rounded-[5px] bg-muted text-foreground",
         size === "sm" ? "size-[18px]" : "size-5",
         className,

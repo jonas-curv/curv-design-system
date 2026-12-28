@@ -28,7 +28,7 @@ export function StatusPill({ tone, className, children, ...props }: StatusPillPr
   return (
     <span
       className={cn(
-        "inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full px-2 text-caption font-medium",
+        "inline-flex h-6 max-w-full items-center gap-1 whitespace-nowrap rounded-full px-2 text-caption font-medium",
         TONES[tone],
         className,
       )}
@@ -42,7 +42,7 @@ export function StatusPill({ tone, className, children, ...props }: StatusPillPr
       ) : (
         <span className="size-1.5 shrink-0 rounded-full bg-current opacity-60" aria-hidden />
       )}
-      {children}
+      <span className="truncate">{children}</span>
     </span>
   );
 }

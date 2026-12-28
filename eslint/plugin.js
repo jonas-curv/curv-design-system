@@ -191,21 +191,24 @@ function makeStringRule({ description, messageId, message, test }) {
 }
 
 // Corners: 8 (rounded-sm), 10 (rounded-md), 12 (rounded-lg) and rounded-full.
-// `rounded-none`, `rounded-xs`, `rounded-[inherit]` and percentages pass.
-const RADIUS_UTILITY = /^rounded(?:-(?:t|r|b|l|s|e|tl|tr|bl|br|ss|se|es|ee))?(?:-(xl|2xl|3xl|4xl|\[[^\]]+\]))?$/;
+// `rounded-none`, `rounded-xs`, `rounded-[inherit]` and percentages pass, and so
+// does anything under 6px: a bar end, a swatch or a 16px tick box is not a surface.
+const RADIUS_UTILITY = /^(rounded(?:-(?:t|r|b|l|s|e|tl|tr|bl|br|ss|se|es|ee))?)(?:-(xl|2xl|3xl|4xl|\[[^\]]+\]))?$/;
+const SMALLEST_CORNER = 6;
 const LENGTH = /^\[(\d*\.?\d+)(px|rem|em)\]$/;
 const toPx = (match) => (match[2] === "px" ? Number(match[1]) : Number(match[1]) * 16);
 
 function radiusSuggestion(base) {
   const m = base.match(RADIUS_UTILITY);
   if (!m) return null;
-  const size = m[1];
-  if (size === undefined) return "rounded-sm (8), rounded-md (10) or rounded-lg (12)";
-  if (!size.startsWith("[")) return "rounded-lg (12)";
+  const [, side, size] = m; // `side` keeps the corner it was on: rounded-t-[10px] -> rounded-t-md
+  if (size === undefined) return `${side}-sm (8), ${side}-md (10) or ${side}-lg (12)`;
+  if (!size.startsWith("[")) return `${side}-lg (12)`;
   const length = size.match(LENGTH);
   if (!length) return null;
   const px = toPx(length);
-  return px <= 8 ? "rounded-sm (8)" : px <= 10 ? "rounded-md (10)" : "rounded-lg (12)";
+  if (px < SMALLEST_CORNER) return null;
+  return px <= 8 ? `${side}-sm (8)` : px <= 10 ? `${side}-md (10)` : `${side}-lg (12)`;
 }
 
 // Space: 4, 8, 12, 16, 24. The small optical values and anything 32 or more pass.
@@ -222,9 +225,10 @@ function spaceSuggestion(property, units) {
     .join(" or ");
 }
 
-// A full border (not one side, not a colour) and the raised-card shadows.
+// A full border (not one side, not a colour) and the raised-card shadows. `shadow-md`
+// and up are floating surfaces (menus, tooltips), which keep their border.
 const FULL_BORDER = /^border(?:-(?:[1-9]\d*|\[\d*\.?\d+(?:px|rem)\]))?$/;
-const CARD_SHADOW = /^shadow-(?:card|card-hover|sm|xs|md)$/;
+const CARD_SHADOW = /^shadow-(?:card|card-hover|sm|xs)$/;
 const SOFT_FILL = new RegExp(`^bg-(?:[a-z0-9-]+-soft(?:\\/\\d{1,3})?|(?:${PALETTE_SCALE})-500\\/\\d{1,3})$`);
 
 const rules = {

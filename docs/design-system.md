@@ -167,7 +167,8 @@ text) and 16 (icon-only buttons); bigger only for an empty state.
 
 Left as they were: the top bar and sidebar (anything inside `data-curv-chrome`),
 phones (below `md`), and a check inside a checkbox. An app with its own bar puts
-`data-curv-chrome` on it; a `stroke-*` utility opts one icon out.
+`data-curv-chrome` on it; a customer-facing layout puts `data-curv-icons="keep"`
+on its root and the whole page keeps Lucide's own line.
 
 ## Semantic color
 

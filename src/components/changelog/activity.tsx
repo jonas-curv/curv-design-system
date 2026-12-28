@@ -219,7 +219,7 @@ export function ActivityChart({
                   style={{ flexBasis: pitch, height: BAND }}
                 >
                   <span
-                    // eslint-disable-next-line curv/no-odd-radius -- chart bars, not surfaces
+                     
                     className={cn("block rounded-b-[1px] rounded-t-[2px]", marked(i) ? "bg-chart" : "bg-chart-prev")}
                     style={{ width: barShare, maxWidth: max, height: Math.max(2, Math.round((b.count / top) * MAX_BAR)) }}
                   />

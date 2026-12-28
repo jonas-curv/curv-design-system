@@ -91,14 +91,14 @@ test('no-odd-radius: large, bare and pixel corners are reported with the token t
     ['rounded-2xl', 'rounded-lg (12)'],
     ['rounded-3xl', 'rounded-lg (12)'],
     ['rounded-4xl', 'rounded-lg (12)'],
-    ['rounded-t-xl', 'rounded-lg (12)'],
-    ['sm:rounded-bl-2xl', 'rounded-lg (12)'],
+    ['rounded-t-xl', 'rounded-t-lg (12)'],
+    ['sm:rounded-bl-2xl', 'rounded-bl-lg (12)'],
     ['rounded', 'rounded-sm (8), rounded-md (10) or rounded-lg (12)'],
-    ['rounded-b', 'rounded-sm (8), rounded-md (10) or rounded-lg (12)'],
-    ['rounded-[4px]', 'rounded-sm (8)'],
+    ['rounded-b', 'rounded-b-sm (8), rounded-b-md (10) or rounded-b-lg (12)'],
+    ['rounded-[6px]', 'rounded-sm (8)'],
     ['rounded-[10px]', 'rounded-md (10)'],
     ['rounded-[20px]', 'rounded-lg (12)'],
-    ['rounded-tl-[12px]', 'rounded-lg (12)'],
+    ['rounded-tl-[12px]', 'rounded-tl-lg (12)'],
     ['!rounded-[0.375rem]', 'rounded-sm (8)'],
   ];
   for (const [token, suggestion] of cases) {
@@ -108,7 +108,7 @@ test('no-odd-radius: large, bare and pixel corners are reported with the token t
   }
   for (const ok of [
     'rounded-sm', 'rounded-md', 'rounded-lg', 'rounded-xs', 'rounded-none', 'rounded-full', 'rounded-t-md', 'rounded-s-lg',
-    'rounded-[inherit]', 'rounded-[50%]', 'rounded-[var(--r)]', 'rounded-[calc(var(--radius)-2px)]',
+    'rounded-[4px]', 'rounded-t-[2px]', 'rounded-[inherit]', 'rounded-[50%]', 'rounded-[var(--r)]', 'rounded-[calc(var(--radius)-2px)]',
   ]) {
     assert.deepEqual(rules(lint(jsx(ok))), [], ok);
   }
@@ -143,13 +143,13 @@ test('no-odd-spacing: off-step padding, margin, gap and space are reported with 
 
 test('no-border-and-shadow: a full border and a card shadow in one class string', () => {
   for (const bad of [
-    'rounded-lg border border-border bg-card shadow-card', 'border shadow-sm', 'border-2 shadow-xs', 'shadow-md md:border',
+    'rounded-lg border border-border bg-card shadow-card', 'border shadow-sm', 'border-2 shadow-xs', 'shadow-sm md:border',
   ]) {
     assert.deepEqual(rules(lint(jsx(bad))), ['curv/no-border-and-shadow'], bad);
   }
   for (const ok of [
     'rounded-lg bg-card shadow-card', 'border border-input bg-card', 'border-t shadow-sm', 'border-border shadow-card',
-    'border-0 shadow-card', 'border border-transparent shadow-sm', 'border shadow-lg', 'border shadow-none',
+    'border-0 shadow-card', 'border border-transparent shadow-sm', 'border shadow-md', 'border shadow-lg', 'border shadow-none',
   ]) {
     assert.deepEqual(rules(lint(jsx(ok))), [], ok);
   }

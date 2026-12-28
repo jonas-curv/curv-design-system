@@ -314,7 +314,10 @@ rules (`no-odd-radius`, `no-odd-spacing`, `no-border-and-shadow`,
 - `rounded-md` is 10 (was 9.6) and `rounded-sm` 8 (was 7.2), app classes too.
 - From `md`, Lucide icons draw a 1.25px line, except inside `data-curv-chrome`
   (the package `TopBar` and `Sidebar` carry it) and checkboxes. An app with its
-  own bar adds the attribute.
+  own bar adds the attribute. Pages a customer sees should stay as they are: put
+  `data-curv-icons="keep"` on their layout and the rule skips the whole page. A
+  `strokeWidth` prop no longer does anything there; a `stroke-*` class sets the
+  width in real pixels.
 - Field, button, select, segmented and filter edges use `border-input` (a little
   darker). Button padding is 12 a side (was 14, `sm` 10).
 - `Tabs` with a bar is 48 tall from `md` (was 45). Check sticky offsets that
@@ -325,5 +328,7 @@ rules (`no-odd-radius`, `no-odd-spacing`, `no-border-and-shadow`,
   rows and small buttons 8 (was 4).
 
 **In the app:** move hand-built status pills to `StatusPill`, then clear the new
-warnings. A test that pinned `px-5 py-4`, `border-border` on a control or
+warnings. Turn the four rules off for customer-facing and phone-only folders; the
+pass is for staff desktop screens. On phones only corners, the control edge and
+the 16 inset move; heights and touch targets do not. A test that pinned `px-5 py-4`, `border-border` on a control or
 `rounded-[8px]` should assert the new class.
