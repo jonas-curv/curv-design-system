@@ -722,8 +722,8 @@ standard look.
   negatives; the currency symbol in every cell; whole dollars in lists; percent
   to one decimal; zero shows `0` (`$0`, `0%`); nothing shows `—`. Typed columns
   format this way on their own; elsewhere use `formatMoney`, `formatNumber`,
-  `formatPercent` and `formatDate` ("Nov 21", the year only when it isn't this
-  year).
+  `formatPercent` and `formatDate` ("Nov 21", the year only when it is more
+  than 6 months away).
 - **Selection is opt-in** (`selectable`): only when a table has a genuine bulk
   action (assign, change stage, export a subset). A 40px checkbox column;
   selecting rows replaces the header with a 36px **bulk bar**: "3 selected"
@@ -1153,7 +1153,7 @@ Different section = page tab → top.
   a table, board or overview with charts is **level 1** (`bleed`), a settings or
   record view is **level 2** (maximum width, `align="start"`). Wrap each panel's content in the
   right `PageContainer`; the bar stays outside it, full-width.
-- Use `<Tabs>` — it *is* this bar (full-width `bg-card` + underline, `h-11`). A
+- Use `<Tabs>` — it *is* this bar (full-width `bg-card` + underline, 48 from `md`). A
   `<SegmentedControl>` is the opposite species: it switches a *mode* of the
   content already in view and lives *inside* a panel, never at page top.
 - **A table's status/row filter is NOT a page tab.** The `DataTable` `tabs` prop

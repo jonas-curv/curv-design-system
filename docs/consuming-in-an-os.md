@@ -389,6 +389,13 @@ pass is for staff desktop screens. On phones only corners, the control edge and
 the 16 inset move; heights and touch targets do not. A test that pinned `px-5 py-4`, `border-border` on a control or
 `rounded-[8px]` should assert the new class.
 
+## Upgrading to 0.9.3
+
+Home cards (`HomePanel`, `HOME_ROW`, `HOME_FEED_ROW`, a panel note) start their text
+at 16, like every other card. They started at 20, so a title sat 4 to the right of
+content an app had already moved to 16. An app that added `px-5` inside a Home card
+to match the old title takes it out.
+
 ## Upgrading to 0.9.2
 
 House rules only, from checking a whole app on real screens at both sizes. No code
