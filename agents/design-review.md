@@ -24,7 +24,8 @@ wrong and what the design system says to do instead.
 
 ## What lint already covers (don't re-report)
 
-`uppercase` / `tracking-wider`, `rounded-xl`+, and raw hex are caught by
+`uppercase` / `tracking-wider`, raw hex, odd corners and spacing, border plus
+shadow and hand-tinted pills are reported by
 `@curvgroup/design-system/eslint`. Assume they'll fail CI. Only mention one if
 you see it slipping through (e.g. in an inline style or a `.css` file lint
 doesn't scan).

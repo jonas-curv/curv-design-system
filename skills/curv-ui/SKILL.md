@@ -3,7 +3,7 @@ name: curv-ui
 description: >-
   Read before building or editing ANY UI in a Curv OS app (Revenue OS, Product
   OS, Marketing OS, …). Carries the taste, the shared components, and the rules
-  (tokens, concentric radius, polish, accessibility) so every OS looks and
+  (tokens, four corners, polish, accessibility) so every OS looks and
   behaves like one product. Use whenever a task adds or changes a page, layout,
   table, card, nav, or any visual component.
 ---
@@ -130,7 +130,8 @@ off-colour, or with a hand-rolled `bg-neutral-100` shell.*
      controls; chart stays a dumb primitive), `ReportTable` (P&L/matrix grid),
      `SummaryStrip` (the full-width breakdown above a list — total + horizontal
      stats + proportional bar; never a corner card) —
-     plus `KanbanBoard`/`KanbanColumn`/`KanbanCard`, `HScroll`, `Badge`,
+     plus `StatusPill` (every status: five tones; `Badge` is for labels),
+     `KanbanBoard`/`KanbanColumn`/`KanbanCard`, `HScroll`,
      `Avatar`/`AvatarGroup`, `CopyButton`.
    - **Overlays & feedback:** `Tooltip`, `Menu`, `Dialog`, `ConfirmDialog`
      (the sanctioned gate for destructive actions), `Drawer` (right-side sheet),
@@ -180,31 +181,12 @@ off-colour, or with a hand-rolled `bg-neutral-100` shell.*
   `PageToolbar`, not a heading, count, eyebrow or description (review enforces
   this one).
 
-## Radius — concentric, not fixed (a taste rule, review-enforced)
+## Corners (four, lint-checked)
 
-When a rounded element sits inside another with padding between them:
-
-    outer radius = inner radius + padding
-
-so the corners run parallel instead of one looking pinched inside the other.
-Mismatched nested radii are one of the most common things that make UI feel off.
-
-**Proportional to size + elevation** (as Apple/Vercel reason): bigger, more-raised
-→ rounder; small + dense → crisp.
-
-- Chips / small dense cards (kanban & list items): `rounded-md` (~8–10px), kept
-  tight like Linear's board cards.
-- Buttons / inputs / toolbar controls: `rounded-md` (~8–10px).
-- Content cards / panels / tables: `rounded-lg` (12px) — **the anchor** (matches
-  Polaris cards + Geist medium/menu/modal; between Linear's 8px and iOS's 16px).
-- Large floating surfaces (modals, boards, hero): `rounded-xl` (~16px).
-- **Derive nested corners:** a `rounded-lg` (12px) child in a card with `p-2`
-  (8px) → the card is `rounded-[20px]` (12 + 8). A child is **never** rounder
-  than its parent. Above ~24px padding, treat layers as separate and pick each
-  on its own.
-
-(This replaced the old blunt "always `rounded-lg`, never `rounded-xl`" lint rule.
-Concentricity can't be linted, so review owns it.)
+`rounded-sm` (8: inside a segmented track, a 28 control in a row, menu rows),
+`rounded-md` (10: buttons, fields, tracks), `rounded-lg` (12: cards and floating
+surfaces), `rounded-full` (pills, dots, avatars, count badges). Nothing else on
+staff pages. Keep nested corners concentric (outer = inner + padding).
 
 ## Polish details (the unseen correctness)
 
@@ -212,16 +194,17 @@ Concentricity can't be linted, so review owns it.)
   *explicit* height so a row aligns by rule, not by luck: controls **`h-9`
   (36)** — search inputs, filter buttons, triggers, primary buttons, the control
   row; small controls and sidebar rows **`h-8` (32)**; in-table controls
-  **`h-7` (28)**; table rows, tabs and touch targets **`h-11` (44)**. A control
+  **`h-7` (28)**; table rows and touch targets **`h-11` (44)**; the page tab bar
+  is 48. A control
   whose height comes from `py-*` + text is the classic source of 1–2px
   misalignment; set the height, put padding inside it.
 - **One rhythm (4px scale).** 8 inside a group, 12 in a card grid, 16 between
   stacked blocks and from the control row to the content, 24 before a titled
-  section. Card padding `px-5 py-4`.
+  section. Card inset 16 (`p-4`). Steps are 4, 8, 12, 16, 24.
 - **Numbers get `tabular-nums`** wherever digits align in columns or update in
   place (KPIs, tables, counters) so they don't jitter.
 - **Optical alignment over geometric.** Icon + text buttons: the icon side gets
-  ~2px less padding (`pl-4 pr-3.5`). Triangular/asymmetric glyphs (play, carets)
+  ~4px less padding (`pl-3 pr-2`). Triangular/asymmetric glyphs (play, carets)
   shift ~1–2px toward their visual centre — fix it in the SVG when you can.
 - **Elevation via shadow, not border.** Raised cards/containers use `shadow-card`
   (a hairline-as-shadow + soft drops), which adapts to any background. **But**
@@ -299,7 +282,7 @@ remove until it breaks, then add the one thing back:
 - **Progressive disclosure.** Hide advanced or rare controls behind a menu or a
   reveal; the common path stays clean.
 - **One control row.** Filters/toolbar controls share one height (`h-9`) and one
-  shape (`rounded-md border border-border bg-card`); Export sits rightmost.
+  shape (`rounded-md border border-input bg-card`); Export sits rightmost.
 
 When unsure whether something earns its place, remove it and see if anyone misses it.
 

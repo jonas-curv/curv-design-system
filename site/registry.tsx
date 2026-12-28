@@ -28,6 +28,7 @@ import {
   Avatar,
   AvatarGroup,
   Badge,
+  StatusPill,
   Button,
   Card,
   Checkbox,
@@ -141,6 +142,18 @@ export interface Entry {
 }
 
 /* ---------- shared demo furniture ---------- */
+
+function StatusPills() {
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      <StatusPill tone="green">Confirmed</StatusPill>
+      <StatusPill tone="blue">PO received</StatusPill>
+      <StatusPill tone="amber">Needs action</StatusPill>
+      <StatusPill tone="red">Overdue</StatusPill>
+      <StatusPill tone="grey">To collect</StatusPill>
+    </div>
+  );
+}
 
 function IconBtn({ children }: { children: React.ReactNode }) {
   return (
@@ -2457,14 +2470,39 @@ const [open, setOpen] = useState(false);
     ],
   },
   {
+    slug: "status-pill",
+    name: "StatusPill",
+    group: "Data display",
+    isNew: true,
+    summary: "The one status pill: green done, blue moving, amber needs a look, red late or wrong, grey nothing yet.",
+    usage: `import { StatusPill } from "@curvgroup/design-system";
+
+<StatusPill tone="green">Confirmed</StatusPill>
+<StatusPill tone="blue">PO received</StatusPill>`,
+    demos: [
+      { title: "Light", canvas: "center", render: () => <StatusPills /> },
+      {
+        title: "Dark",
+        canvas: "center",
+        render: () => (
+          <div className="dark">
+            <div className="rounded-lg bg-card p-4 shadow-card">
+              <StatusPills />
+            </div>
+          </div>
+        ),
+      },
+    ],
+  },
+  {
     slug: "badge",
     name: "Badge",
     group: "Data display",
     isNew: true,
-    summary: "The status / label pill — soft-tint verdict variants + neutral. One badge for statuses, tags, and counts.",
+    summary: "The label pill for tags and counts. A status is a StatusPill.",
     usage: `import { Badge } from "@curvgroup/design-system";
 
-<Badge variant="green">Confirmed</Badge>
+<Badge variant="outline">Draft</Badge>
 <Badge>Neutral</Badge>`,
     demos: [
       {
@@ -2473,6 +2511,7 @@ const [open, setOpen] = useState(false);
           <div className="flex flex-wrap items-center justify-center gap-2">
             <Badge>Neutral</Badge>
             <Badge variant="green">Confirmed</Badge>
+            <Badge variant="blue">New</Badge>
             <Badge variant="amber">Pending</Badge>
             <Badge variant="red">Overdue</Badge>
             <Badge variant="outline">Draft</Badge>
@@ -2926,6 +2965,12 @@ function Bar({ w, className }: { w: string; className?: string }) {
 }
 
 export const PREVIEWS: Record<string, () => React.ReactNode> = {
+  "status-pill": () => (
+    <div className="flex flex-col items-center gap-2">
+      <StatusPill tone="green">Confirmed</StatusPill>
+      <StatusPill tone="blue">PO received</StatusPill>
+    </div>
+  ),
   "app-frame": () => (
     <div className="flex h-24 w-40 flex-col overflow-hidden rounded-md bg-topbar shadow-card">
       <div className="h-3 w-full" />
