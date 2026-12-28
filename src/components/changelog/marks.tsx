@@ -51,7 +51,6 @@ export function AgentMark({ size = "sm", className }: { size?: "sm" | "md"; clas
       aria-hidden
       data-agent-mark=""
       className={cn(
-         
         "inline-flex shrink-0 items-center justify-center rounded-[5px] bg-muted text-foreground",
         size === "sm" ? "size-[18px]" : "size-5",
         className,

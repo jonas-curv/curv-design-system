@@ -117,7 +117,6 @@ export function MultiSelect({
                   className="flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 outline-none transition-colors data-[highlighted]:bg-accent"
                 >
                   {/* always-visible checkbox that fills when selected */}
-                  { }
                   <span className="grid size-4 shrink-0 place-items-center rounded-[4px] border border-input">
                     <C.ItemIndicator className="grid size-full place-items-center rounded-[3px] bg-foreground text-background">
                       <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -125,7 +124,6 @@ export function MultiSelect({
                       </svg>
                     </C.ItemIndicator>
                   </span>
-                  { }
                   <span className="truncate">{item.label}</span>
                 </C.Item>
               )}
