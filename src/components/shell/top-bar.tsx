@@ -33,6 +33,7 @@ export interface TopBarProps {
 export function TopBar({ logo, center, actions, className, mobileTitle }: TopBarProps) {
   return (
     <header
+      data-curv-chrome="top-bar"
       data-mobile-breakpoint="md"
       className={cn(
         "sticky top-0 z-50 grid h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 grid-cols-[auto_1fr_auto] items-center gap-3 bg-topbar pt-[env(safe-area-inset-top)] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] text-topbar-foreground md:grid-cols-[minmax(max-content,1fr)_minmax(0,35rem)_minmax(max-content,1fr)]",

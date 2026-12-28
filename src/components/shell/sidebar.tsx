@@ -63,6 +63,7 @@ export function Sidebar({
   return (
     <SidebarContext.Provider value={context}>
       <aside
+        data-curv-chrome="sidebar"
         data-collapsed={collapsed ? "" : undefined}
         className={cn(
           "sticky top-14 hidden h-[calc(100vh-3.5rem)] shrink-0 flex-col rounded-tl-[12px] border-r border-sidebar-border bg-sidebar md:flex",
