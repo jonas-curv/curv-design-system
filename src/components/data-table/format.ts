@@ -94,7 +94,7 @@ export function formatPercent(value: Numeric, options: FormatPercentOptions = {}
 export type DateInput = string | number | Date | null | undefined;
 
 export interface FormatDateOptions {
-  /** "Today" for the this-year check. Default: now. */
+  /** The day distances are measured from. Default: now. */
   today?: Date;
   locale?: string;
 }
@@ -110,15 +110,33 @@ function toDate(value: string | number | Date): Date {
   return new Date(value);
 }
 
-/** "Nov 21" this year, "Nov 21, 2025" otherwise. `null` → "—". Unparseable input is shown as given. */
+/** How far from today, in calendar months and in either direction, a date drops its year. */
+const MONTHS_WITHOUT_YEAR = 6;
+
+// The calendar day as a UTC midnight, so days compare without a time zone.
+const calendarDay = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+
+// `months` calendar months from a day, held to the last day of a shorter month.
+function addMonths(day: number, months: number): number {
+  const d = new Date(day);
+  const lastDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months + 1, 0)).getUTCDate();
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months, Math.min(d.getUTCDate(), lastDay));
+}
+
+/**
+ * "Jan 29". The year is added only when the date is more than 6 calendar months
+ * from today, in either direction ("Jun 4, 2026"). `null` → "—". Unparseable
+ * input is shown as given.
+ */
 export function formatDate(value: DateInput, options: FormatDateOptions = {}): string {
   if (value == null || value === "") return EMPTY;
   const d = toDate(value);
   if (Number.isNaN(d.getTime())) return String(value);
-  const today = options.today ?? new Date();
-  const sameYear = d.getFullYear() === today.getFullYear();
+  const today = calendarDay(options.today ?? new Date());
+  const day = calendarDay(d);
+  const near = day >= addMonths(today, -MONTHS_WITHOUT_YEAR) && day <= addMonths(today, MONTHS_WITHOUT_YEAR);
   const locale = options.locale ?? "en-US";
-  return d.toLocaleDateString(locale, sameYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" });
+  return d.toLocaleDateString(locale, near ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" });
 }
 
 /**

@@ -1,5 +1,7 @@
 # API cheat-sheet
 
+**Read [the house rules](house-rules.md) first.**
+
 The anti-"grep the `.d.ts`" reference: *I need **X** → use **Y** with props **Z**.*
 Every component imports from the package root:
 
@@ -15,7 +17,7 @@ component's TSDoc for the full surface. **Style through tokens, never raw hex.**
 | Use when | Component | Key props |
 | --- | --- | --- |
 | You need the whole app shell (dark cradle, sticky top bar, sidebar + content) | `AppFrame` | `topBar`, `sidebar`, `children` |
-| Wrapping a page's content at the right width (sides 24, top 28) | `PageContainer` | `size` (default 1280 · `narrow` 720 · `wide` 1600), `bleed` (edge-to-edge for wide tables) |
+| Wrapping a page's content at the right width (sides 24, top 28) | `PageContainer` | `size` (default 1280 · `narrow` 720 · `wide` 1600), `bleed` (edge-to-edge for wide tables), `align="start"` (on any page with a page bar) |
 | How an index page opens: no visible title, one 36px control row | `PageToolbar` | `title` (hidden h1), `controls` (views · search · filter), `actions` (Export · primary) |
 | A detail page's title block (20px title, status, actions) | `PageHeader` | `title`, `badge`, `actions` (`eyebrow`, `count`, `description`: legacy) |
 | A row of cards/chips scrolls sideways with edge-fades | `HScroll` | `children`, `containerClassName`, `fade` |
@@ -113,9 +115,14 @@ other — content clips with `…`. Per column:
   dates high to low, text A to Z; the third click clears). `align` still wins.
 - **Numbers, dates and statuses size themselves** to their longest formatted
   value. Numbers never truncate.
-- **Leave exactly ONE primary text column with no `width` and no `maxWidth`** —
-  the filler: it stretches to fill the row and truncates down to `minWidth`
-  (default 120px; set ~240–320). Give other text columns a `width`.
+- **Leave at least one text column with no `width` and no `maxWidth`**: the
+  filler. It stretches to fill the row and truncates down to `minWidth`
+  (default 120px). See the wide-screen rule below for which one.
+- **On wide screens, cap the identity column**: give it `minWidth` and
+  `maxWidth: 360`, and give the other text columns no `width` and no
+  `maxWidth`. It grows to 360 first, then they share the spare, so a name stays
+  near its status. Give the others a `minWidth` they can be read at. A table
+  whose identity is its only text column leaves it uncapped.
 - **A column is never narrower than its header label**; a smaller `width` is
   raised to fit it. Header labels never wrap or truncate.
 - **A truncating text cell must render inline/string content** (a Fragment of
@@ -166,7 +173,7 @@ a size next to a text colour.
 | Labels, meta, column headers | `text-caption` (12 / 16) |
 | Axes, count chips | `text-micro` (11 / 16) |
 | A control: button, input, select, segmented, search | `h-9` (36) |
-| A small control, a sidebar row | `h-8` (32) |
+| A small control, a card header control, a sidebar row | `h-8` (32) |
 | An in-table control | `h-7` (28) |
 | A table row, a touch target | `h-11` (44) |
 | The page tab bar (`Tabs`) | 48 with its hairline |

@@ -10,6 +10,9 @@ description: >-
 
 # Building UI in a Curv OS
 
+**Read the house rules FIRST:** `docs/house-rules.md` in
+`@curvgroup/design-system`, one page. An app's own doc never overrides it.
+
 Consistency across our OS apps is **structural**, not something anyone re-decides
 per screen. Before you write UI, you adopt the shared parts and the shared rules.
 Skipping this is how apps drift apart — and how UI ends up merely "fine."
@@ -113,9 +116,10 @@ off-colour, or with a hand-rolled `bg-neutral-100` shell.*
      real row links, `onRowClick` for a peek (keyboard reachable), CSV/PDF export, sticky columns, loading skeleton, opt-in
      row grouping via `groupBy` + `renderGroupHeader` — never hand-roll group
      rows). **Column
-     widths follow the Linear model:** leave exactly ONE primary text column with
-     no `width`/`maxWidth` (the filler — it stretches to fill and truncates down
-     to `minWidth` when narrow), give every other column a fixed `width`, and
+     widths follow the Linear model:** leave at least one text column with no
+     `width`/`maxWidth` (the filler, which stretches to fill and truncates down to
+     `minWidth` when narrow); with more than one text column, cap the identity
+     one at `maxWidth: 360` so the rest share the spare on a wide screen; and
      render truncating text cells as inline/string content (a `<span>` Fragment,
      not a wrapping `<div>`) so `…` shows. Never hand-roll a table or the export
      button — use `DataTable` + `exportFilename`. (Full rules: `docs/cheatsheet.md`
@@ -198,7 +202,7 @@ staff pages. Keep nested corners concentric (outer = inner + padding).
   is 48. A control
   whose height comes from `py-*` + text is the classic source of 1–2px
   misalignment; set the height, put padding inside it.
-- **One rhythm (4px scale).** 8 inside a group, 12 in a card grid, 16 between
+- **One rhythm (4px scale).** 8 inside a group, 16 between cards and
   stacked blocks and from the control row to the content, 24 before a titled
   section. Card inset 16 (`p-4`). Steps are 4, 8, 12, 16, 24.
 - **Numbers get `tabular-nums`** wherever digits align in columns or update in

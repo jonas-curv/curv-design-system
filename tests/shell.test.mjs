@@ -34,6 +34,18 @@ test('PageContainer: 1280 by default, 720 narrow, 1600 wide, full width when ble
   assert.doesNotMatch(box({}), /sm:py-8|max-w-\[1200px\]|max-w-3xl/);
 });
 
+test('PageContainer align: centered by default; "start" keeps the maximum width and drops the centering', () => {
+  const box = props => classOf(render(ds.PageContainer, props), 'div').split(' ');
+  assert.ok(box({}).includes('mx-auto'));
+  assert.ok(box({ align: 'center' }).includes('mx-auto'));
+  for (const [size, max] of [['default', 'max-w-[1280px]'], ['narrow', 'max-w-[720px]'], ['wide', 'max-w-[1600px]']]) {
+    const classes = box({ size, align: 'start' });
+    assert.ok(!classes.includes('mx-auto') && classes.includes('w-full') && classes.includes(max), size);
+    assert.ok(classes.includes('sm:px-6'), 'the same 24 gutter');
+  }
+  assert.deepEqual(box({ bleed: true, align: 'start' }), box({ bleed: true }));
+});
+
 // ── Top bar ─────────────────────────────────────────────────────────────────
 
 test('TopBar: the search sits at the true center from md, the phone grid is unchanged, the slots and safe areas stay', () => {

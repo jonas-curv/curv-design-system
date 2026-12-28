@@ -3,7 +3,7 @@
 #
 # Builds, then makes <app>/vendor/curv-design-system/ exactly this release: everything package.json "files" lists
 # (dist with every entry and declaration chunk, theme.css, mobile.css, home.css, morph.css, eslint, skills, agents,
-# docs), a package.json (this one without scripts and devDependencies, so the app's install builds nothing) and
+# docs, and the two app tools in scripts/), a package.json (this one without scripts and devDependencies, so the app's install builds nothing) and
 # source.json (name, version, the commit it was built from, sha256 of every vendored file). Anything else in the
 # vendor dir goes, older mobile-, home- and morph-source manifests included, so desktop and mobile always ship
 # together at one version. node_modules/ and the app's own .gitignore stay.
@@ -85,7 +85,8 @@ for f in "${FILES[@]}"; do [ -e "$f" ] || { echo "package.json files lists $f, w
 
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
-for f in "${FILES[@]}"; do cp -R "$f" "$STAGE/"; done
+# An entry below a folder (scripts/x.mjs) keeps its path.
+for f in "${FILES[@]}"; do mkdir -p "$STAGE/$(dirname "$f")"; cp -R "$f" "$STAGE/$(dirname "$f")/"; done
 find "$STAGE" -name .DS_Store -delete
 
 COMMIT="$(git rev-parse HEAD)"
