@@ -1688,7 +1688,8 @@ export const COMPONENTS: Entry[] = [
     usage: `import { PageContainer } from "@curvgroup/design-system";
 
 <PageContainer>{/* level 2 — centered max-width */}</PageContainer>
-<PageContainer bleed>{/* level 1 — full width */}</PageContainer>`,
+<PageContainer bleed>{/* level 1: full width */}</PageContainer>
+<PageContainer align="start">{/* under a page bar */}</PageContainer>`,
     demos: [
       {
         title: "Level 2 — centered",
@@ -1710,6 +1711,27 @@ export const COMPONENTS: Entry[] = [
           <div className="w-full bg-background">
             <PageContainer bleed>
               <DashedBox>Full-width content.</DashedBox>
+            </PageContainer>
+          </div>
+        ),
+      },
+      {
+        title: "Under a page bar: align=\"start\"",
+        description: "The same maximum width, against the left gutter, so content starts on the same line as the first tab.",
+        canvas: "fill",
+        render: () => (
+          <div className="w-full bg-background">
+            <Tabs
+              aria-label="Views"
+              className="px-6"
+              defaultValue="overview"
+              items={[
+                { value: "overview", label: "Overview" },
+                { value: "all", label: "All deals" },
+              ]}
+            />
+            <PageContainer size="narrow" align="start">
+              <DashedBox>Starts under the first tab.</DashedBox>
             </PageContainer>
           </div>
         ),

@@ -12,6 +12,12 @@ export interface PageContainerProps extends React.HTMLAttributes<HTMLDivElement>
   size?: keyof typeof MAX_WIDTH;
   /** Full-width (level 1): edge-to-edge content like a wide table or board. */
   bleed?: boolean;
+  /**
+   * Where the capped column sits. "center" (default) centers it; "start" keeps
+   * the same maximum width against the left gutter, so content under a page bar
+   * starts on the same line as the first tab. Ignored when `bleed`.
+   */
+  align?: "center" | "start";
 }
 
 /**
@@ -23,6 +29,7 @@ export interface PageContainerProps extends React.HTMLAttributes<HTMLDivElement>
 export function PageContainer({
   size = "default",
   bleed = false,
+  align = "center",
   className,
   ...props
 }: PageContainerProps) {
@@ -31,7 +38,7 @@ export function PageContainer({
       className={cn(
         // eslint-disable-next-line curv/no-odd-spacing -- this is the documented page gutter (20 on phones, 28 from sm)
         "px-4 py-5 sm:px-6 sm:py-7",
-        bleed ? "w-full" : cn("mx-auto w-full", MAX_WIDTH[size]),
+        bleed ? "w-full" : cn("w-full", align === "center" && "mx-auto", MAX_WIDTH[size]),
         className,
       )}
       {...props}
