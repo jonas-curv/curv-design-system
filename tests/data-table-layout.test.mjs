@@ -247,13 +247,34 @@ test('numbers and percentages', () => {
  assert.equal(formatPercent(null), EMPTY);
 });
 
-test('dates: month and day this year, the year otherwise; a date-only ISO string is a calendar day', () => {
+test('dates: month and day, the year only beyond 6 months either way; a date-only ISO string is a calendar day', () => {
  const today = new Date(2026, 10, 21);
  assert.equal(formatDate('2026-11-21', { today }), 'Nov 21');
+ // Across a year end: next January and last June are near.
+ assert.equal(formatDate(new Date(2027, 0, 6), { today }), 'Jan 6');
  assert.equal(formatDate('2025-12-09', { today }), 'Dec 9, 2025');
- assert.equal(formatDate(new Date(2027, 0, 6), { today }), 'Jan 6, 2027');
+ // Exactly 6 months is near; one day further carries the year.
+ assert.equal(formatDate('2027-05-21', { today }), 'May 21');
+ assert.equal(formatDate('2027-05-22', { today }), 'May 22, 2027');
+ assert.equal(formatDate('2026-05-21', { today }), 'May 21');
+ assert.equal(formatDate('2026-05-20', { today }), 'May 20, 2026');
+ // Late in the day, today is still the same calendar day.
+ assert.equal(formatDate(new Date(2027, 4, 21, 23, 59), { today: new Date(2026, 10, 21, 0, 1) }), 'May 21');
  assert.equal(formatDate(null, { today }), EMPTY);
+ assert.equal(formatDate('', { today }), EMPTY);
  assert.equal(formatDate('soon', { today }), 'soon');
+});
+
+test('dates: 6 months from the end of a long month stops at the end of a short one', () => {
+ // 31 Aug + 6 months is 28 Feb, not 3 Mar.
+ const august = new Date(2026, 7, 31);
+ assert.equal(formatDate('2027-02-28', { today: august }), 'Feb 28');
+ assert.equal(formatDate('2027-03-01', { today: august }), 'Mar 1, 2027');
+ // And backwards: 31 Aug - 6 months is 28 Feb of the same year.
+ assert.equal(formatDate('2026-02-28', { today: august }), 'Feb 28');
+ assert.equal(formatDate('2026-02-27', { today: august }), 'Feb 27, 2026');
+ // A leap year keeps the 29th.
+ assert.equal(formatDate('2028-02-29', { today: new Date(2027, 7, 31) }), 'Feb 29');
 });
 
 test('formatValue picks the format by type and leaves text alone', () => {
@@ -264,4 +285,11 @@ test('formatValue picks the format by type and leaves text alone', () => {
  assert.equal(formatValue('text', 42), '42');
  assert.equal(formatValue('money', '$5'), '$5', 'a string passes through');
  assert.equal(formatValue(undefined, null), EMPTY);
+});
+
+test('wide screens: the identity column stops at its maxWidth and the other text columns take the spare', () => {
+ const col = (label, more) => ({ label, sortable: true, sizing: 'flex', ...more });
+ const { tracks } = resolveTemplate([col('Name', { minWidth: 240, maxWidth: 360 }), col('Notes'), col('Owner')]);
+ assert.equal(tracks[0], 'minmax(240px,360px)');
+ for (const t of tracks.slice(1)) assert.match(t, /^minmax\(\d+px,1fr\)$/);
 });
