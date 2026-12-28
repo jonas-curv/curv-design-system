@@ -47,7 +47,7 @@ below exist for.
 |---|---|---|
 | **1. Components** | `AppFrame` / `Sidebar` / `DataTable` — deviation is *structurally impossible*. Consuming apps never rebuild a cradle, so that whole class of mistake disappears. | No |
 | **2. `@curvgroup/design-system/eslint`** | Mechanical, deterministic, **fails CI**: bans full uppercase / `tracking-wider`, over-round radii, raw hex in `className`. | No |
-| **3. `curv-ui` skill** | "Read `design-system.md` first, reach for a shared component before hand-rolling." It **auto-loads** whenever UI is written. | It *is* the agent — but automatic |
+| **3. `curv-ui` skill** | "Read `design-system.md` first, reach for a shared component before hand-rolling." It **auto-loads** whenever UI is written, once [installed in the app](consuming-in-an-os.md#6-point-claude-code-at-the-rules). | It *is* the agent, but automatic |
 | **4. `design-review` agent** | The taste layer lint can't see: clutter, weak hierarchy, hand-rolled copies of shared components. Runs **on the diff (at PR time)**. | Yes — but on diffs, not perpetually |
 
 Layers 1–2 are machine-enforced. Layers 3–4 keep humans and agents honest for
@@ -58,7 +58,8 @@ the parts that *aren't* a shared component yet.
 ## Why "keep running an agent" is the wrong mental model
 
 The design system **ships its own skills and docs** (`skills/`, `docs/`, `agents/`
-are in the vendored package). So "reference this system" isn't a person nagging
+are in the vendored package), and `scripts/install-skills.mjs` copies the skills
+and the agent into an app's `.claude/`. So "reference this system" isn't a person nagging
 an agent — it's a skill that **loads by default** the moment Claude Code touches
 UI in an OS repo. Jonas's "just keep running an agent saying reference this
 system" collapses into **"the skill is installed, so it always does."**

@@ -174,19 +174,75 @@ step 2 makes it possible. (See `design-system.md` → *Surface hierarchy* and
 
 ## 6. Point Claude Code at the rules
 
-The package ships the **docs and skills**, so once installed they live under
-`node_modules/@curvgroup/design-system/`. Before building or changing UI, have
-Claude Code:
+The package ships the docs, the skills and the review agent. Claude Code reads
+skills and agents from the app's `.claude/`, not from `node_modules`, so copy
+them there once, and again after each release:
 
-1. **Read** `@curvgroup/design-system/docs/design-system.md` — the source of truth.
-2. Use the **`curv-ui`** skill (taste, shared components, tokens, polish, a11y).
-3. For a page **redesign/rebuild**, run **`redesign-brief` first** (decide what the
-   page is *for* + a cut-list), then build with `curv-ui`, then run the
+```bash
+node node_modules/@curvgroup/design-system/scripts/install-skills.mjs
+```
+
+It replaces only what it installed before (recorded in
+`.claude/curv-design-system.json`) and removes what a release retired. A skill or
+agent of the same name that the app wrote, or an edited copy, stops it with
+nothing written; an older hand-made copy of a shared skill can simply be deleted.
+To run it on every install, add it as `postinstall` followed by `|| true`, so a
+conflict is printed without breaking the install.
+
+With the skills in place Claude Code:
+
+1. Reads `docs/house-rules.md`, then `docs/design-system.md`.
+2. Uses the **`curv-ui`** skill (taste, shared components, tokens, polish, a11y).
+3. For a page **redesign/rebuild**, runs **`redesign-brief` first** (decide what the
+   page is *for* + a cut-list), then builds with `curv-ui`, then runs the
    **design-review** agent on the diff.
 
 For a fast *"I need X → use component Y"* lookup, point it at
-`@curvgroup/design-system/docs/cheatsheet.md` — a one-page API reference (use-when
+`@curvgroup/design-system/docs/cheatsheet.md`, a one-page API reference (use-when
 + key props for every export), the anti-"grep the `.d.ts`" doc.
+
+## Bring an app up to date
+
+For an app that was built before [the house rules](house-rules.md), in order:
+
+1. **Vendor** the release (step 1).
+2. **Install the skills** (step 6).
+3. **Write the skip file**, `consistency-skip.json` at the app's root. It says what
+   must not move: the top bar and sidebar, phone files, emails, documents and the
+   routes customers see.
+
+   ```json
+   {
+     "customerRoutes": ["app/(public)", "app/quote"],
+     "skip": {
+       "top bar or sidebar": ["components/top-bar.tsx", "components/sidebar*"],
+       "phone-only file": ["**/phone/**", "**/phone-*.tsx", "**/*-mobile.tsx"],
+       "email or document": ["emails", "**/*-pdf.tsx"]
+     }
+   }
+   ```
+
+   `customerRoutes` also covers everything those pages import. `*` stays inside a
+   folder, `**` crosses folders, and a folder covers what is in it.
+4. **Codemod dry run**, read the list, then run it without `--dry`:
+
+   ```bash
+   node node_modules/@curvgroup/design-system/scripts/consistency-codemod.mjs --dry app components
+   ```
+
+5. **Sweep by hand** what it cannot judge: statuses, dates, control heights, card
+   edges it left, and the lint warnings.
+6. **Delete any app rule that contradicts the house rules** (its `AGENTS.md`, its
+   own design docs).
+7. **Check at the two sizes**, 1512 x 860 and 2560 x 1300, light and dark.
+8. **Switch on `strict`** once `npm run lint` shows no `curv/` warnings. It is one
+   line, and the four 0.9.0 rules (with every other rule) become errors. Keep the
+   overrides that turn them off for customer-facing and phone-only folders.
+
+   ```js
+   import { strict } from "@curvgroup/design-system/eslint"; // instead of `curv`
+   export default [...strict /* , your rules */];
+   ```
 
 ## Updating an already-wired OS
 
@@ -332,3 +388,19 @@ warnings. Turn the four rules off for customer-facing and phone-only folders; th
 pass is for staff desktop screens. On phones only corners, the control edge and
 the 16 inset move; heights and touch targets do not. A test that pinned `px-5 py-4`, `border-border` on a control or
 `rounded-[8px]` should assert the new class.
+
+## Upgrading to 0.9.1
+
+The house rules, the tools to apply them and nothing renamed or removed.
+
+**Looks different after vendoring, with no code change:**
+
+- **Dates.** `formatDate`, and so every `type: "date"` column, drops the year for
+  a date within 6 months of today in either direction, and adds it beyond that.
+  Before, the rule was the calendar year: in December, "Jan 6, 2027" now reads
+  "Jan 6"; in the same month, a date from January now reads "Jan 4, 2026". A
+  test that pinned either form needs the new one.
+
+**New:** `docs/house-rules.md`; `PageContainer align="start"` (default
+unchanged); `scripts/consistency-codemod.mjs` and `scripts/install-skills.mjs`;
+rules for statuses and screen sizes. Then follow *Bring an app up to date* above.

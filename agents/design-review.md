@@ -16,8 +16,8 @@ wrong and what the design system says to do instead.
 
 ## What to load first (always)
 
-1. `docs/design-system.md` (the source of truth). Read it before judging
-   anything.
+1. `docs/house-rules.md`, then `docs/design-system.md` (both in
+   `@curvgroup/design-system`). Read them before judging anything.
 2. The diff under review: `git diff --merge-base origin/main` (or the range the
    caller gives you). Focus only on changed UI.
 3. The list of shared components: `@curvgroup/design-system`'s exports.
@@ -43,10 +43,14 @@ doesn't scan).
   don't encode real structure. Two things competing for "most important."
 - **Radius / elevation / spacing drift.** Panels using borders where the system
   uses `shadow-card`; off-scale spacing (not the 4px grid); control rows whose
-  heights or shapes don't match (`h-9 rounded-md border border-border bg-card`).
+  heights or shapes don't match (`h-9 rounded-md border border-input bg-card`).
 - **Reporting-standard violations** (if the diff touches reports): control order
   (scope → date → comparison → Options), Export rightmost, dates evaluated in
   `REPORTING_TZ`, no moved numbers.
+- **Statuses and screens** (house rules): a pill for a normal state, for being
+  away or for a category; an icon other than the check or dot in front of a
+  status; a page that clips or scrolls sideways at 1512 x 860, or strands a name
+  far from its status at 2560 x 1300.
 - **Dialect drift.** New UI that doesn't match the comment density, naming, and
   structure of the best surrounding page.
 

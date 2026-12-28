@@ -1,5 +1,8 @@
 # Curv OS design system
 
+**Read [the house rules](house-rules.md) first:** the approved look on one page.
+This document is the detail behind it.
+
 The reference aesthetic is Linear and Vercel: near-monochrome surfaces, color
 only where it carries meaning, a small fixed type scale, generous-but-dense
 spacing, and hierarchy expressed through text color rather than size or
@@ -123,7 +126,7 @@ sets the size **and** its line height, so the class is the whole decision:
 | display | 32 / 40     | `text-display` | THE hero number. At most one per page.                  |
 | figure  | 24 / 32     | `text-figure`  | KPI values (`StatCard`), large metric values.           |
 | title   | 20 / 28     | `text-title`   | The detail-page title (`PageHeader`). Index pages have none. |
-| section | 16 / 24     | `text-section` | Section and card headings. Use sparingly.               |
+| section | 16 / 24     | `text-section` | Section headings, dialog and drawer titles. Use sparingly. A card title is `text-body font-semibold`. |
 | body    | 13 / 20     | `text-body`    | Default UI text: table cells, nav rows, buttons, prose. |
 | caption | 12 / 16     | `text-caption` | Secondary/meta text, column headers, stat and section labels. |
 | micro   | 11 / 16     | `text-micro`   | Rare: dense annotations, chart axes, count badges.      |
@@ -264,6 +267,17 @@ check with a 1.5px line when green, otherwise a 6px dot). Never hand-build it
 - **Color is an exception, not wallpaper.** Where nearly every row would carry the
   same red or amber pill, keep a dot and text.
 
+**When to show one** ([house rules](house-rules.md#status)):
+
+- The only marks are the check and the dot. Never a minus, clock, X or other icon
+  in front of a status.
+- A status says something needs doing or has changed. A normal state shows nothing.
+- Being away is not a status: quiet text with the day they are back ("Back Jan 4"),
+  never a pill. The reason shows only where the viewer may already see it.
+- When several apply, show the most urgent first (red, amber, blue, green, grey),
+  then "+1". A red or amber one is never hidden behind a grey one.
+- Categories (contractor, freelancer, country, team) are plain text.
+
 **Label chips** that are not a status (tags, filter values) are `Badge`
 (`neutral` or `outline`).
 
@@ -296,6 +310,21 @@ other max-widths. **One frame:** sides 24 (16 on a phone), top 28 (20 on a
 phone): `px-4 sm:px-6 py-5 sm:py-7`, owned by `PageContainer`. Never pad a page
 yourself.
 
+**Screen sizes.** Desktop and laptop for now (phones keep [their own
+guide](mobile.md)). Check every page at a 14 inch laptop and at 27 inches: the
+two sizes and what must hold are in the [house
+rules](house-rules.md#screen-sizes).
+
+**Under a page bar, pass `align="start"`.** A centered column drifts away from the
+first tab on a wide screen; `start` keeps the same maximum width against the left
+gutter. The default stays `center`. Put the bar's first label on the same line
+with `<Tabs className="px-6" />`.
+
+```tsx
+<Tabs className="px-6" items={views} value={view} onValueChange={setView} />
+<PageContainer align="start">{/* starts at 24, like the first tab */}</PageContainer>
+```
+
 **Level 1 vs level 2 (the shared `PageContainer`).** The two ideas ship in
 `@curvgroup/design-system` as `PageContainer`: **level 2** is the default —
 centered, capped width (`size` = `narrow` | `default` | `wide`) for dashboards,
@@ -314,7 +343,7 @@ a KPI strip on top (no chart) stays full-width. Example:
 card (`rounded-lg bg-card p-4 shadow-card`), a sentence-case 12 / 500
 muted label (`text-caption font-medium`) and a 24 / 600 tabular value
 (`text-figure font-semibold tabular-nums`), in a `StatGroup` or a
-`grid … gap-3`, whether
+`grid … gap-4`, whether
 the page is centered (`dashboard`, e.g. the deals overview) or full-width (e.g.
 customers). Don't invent a second KPI style (divided bars, bordered boxes) for
 one page — consistency across pages beats a per-page optimisation.
@@ -471,8 +500,8 @@ One 4px scale, one rhythm:
 | --- | ----- |
 | 4   | Icon to label |
 | 8   | Inside a group (`gap-2`): controls in the control row, buttons in a footer |
-| 12  | A card grid (`gap-3`), between sidebar sections |
-| 16  | Between stacked blocks, and from the control row to the content (`mt-4`) |
+| 12  | Between sidebar sections |
+| 16  | Between cards (`gap-4`), between stacked blocks, and from the control row to the content (`mt-4`) |
 | 16  | Card inset (`p-4`) |
 | 24  | Before a titled section (`mt-6`), page sides |
 
@@ -644,15 +673,20 @@ standard look.
   separate grids. They read ONE resolved template, published once as
   `--dt-cols` on the scroll area. Every track is px or `minmax(px, fr)`, never
   content-sized, so every grid resolves the same widths and columns can't drift.
+- **Wide screens.** Cap the identity column (`maxWidth: 360`, with a `minWidth`)
+  and leave at least one other text column without `width` or `maxWidth`: the
+  identity column grows to 360 first and the rest share the spare. If every other
+  column is fixed, the spare is left empty at the end of the row. A table whose
+  identity column is its only text column leaves it uncapped.
 - **Column widths.** Numbers, money, percentages, dates and statuses get a fixed
   px track as wide as their longest formatted value (the total included):
   **numbers never truncate**. A `render` that shows more than the formatted
   value (cents, a unit, stars and a count) widens its column once its cells are
-  on screen; tracks only grow. A column with a `width` keeps it. Leave exactly
-  ONE primary text column with no `width`/`maxWidth`: it is the filler
+  on screen; tracks only grow. A column with a `width` keeps it. Leave at least
+  ONE text column with no `width`/`maxWidth`: it is the filler
   (`minmax(minWidth, 1fr)`), takes the slack, and truncates with `…` past its
-  floor. Give it a `minWidth` (~240–320px; the default floor is 120). Give
-  other text columns a `width`.
+  floor. Give it a `minWidth` (the default floor is 120). See *Wide screens*
+  above for which column that should be.
   **No column is narrower than its header label** (plus the sort slot and
   padding); a smaller `width` is raised to it. A `width` string may be `"240px"`,
   `"1.5fr"` or `"minmax(220px,1.6fr)"`; `auto` and `max-content` are ignored.
@@ -1144,7 +1178,7 @@ one way so every dropdown in the app matches (never a native `<select>`):
 
 - **Trigger** — the shared toolbar chrome: `h-9 rounded-md border border-input
   bg-card px-3 text-body font-medium`, a trailing muted `ChevronDown` (14px),
-  `data-[popup-open]:bg-accent`. A compact `h-7` variant is fine inside a card
+  `data-[popup-open]:bg-accent`. A compact `h-8` variant is fine inside a card
   header — keep the border + chevron.
 - **Popup** — `z-50 min-w-[180px] rounded-lg border border-border bg-popover
   p-1 text-body text-foreground shadow-lg outline-none`.
