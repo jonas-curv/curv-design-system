@@ -1054,13 +1054,17 @@ A statement is a *reading* surface, not a spreadsheet. It is a number page (see
   menu in the table's corner.
 - **One comparison for the whole page**, from `CompareMenu`. It drives the tiles,
   the chart and the change column, over the same months as the period. Never
-  hold part of a year against a full one.
+  hold part of a year against a full one: a plan for two months comes with the
+  column's figure over the same two (`against.now`), and its `note` names them.
 - **The month that is not over says Open in the head** (`open`) and its chart
   column is hatched. A line that is not booked yet prints `text: "Not closed"`
   with a `reason`; a plan standing in for a result is `planned`, in italics.
 - **A dash means not known, blank means nothing to say.** `value: null` prints a
   dash; a line without the cell is blank. A percent against zero or a loss is
-  blank, because it says nothing. Neither is ever a 0.
+  blank, because it says nothing; from a profit to a loss it stands. Neither is
+  ever a 0. A figure still on its way is `loading`, never a dash.
+- **A figure that needs a look has a yellow dot** (`caution`), and its card says
+  why. The figure keeps its color.
 - **Every number answers "what's inside?"** A cell with `onOpen` opens a
   `FigurePanel` beside it: the exact amount, what it is held against, and what
   moved it, largest first, adding up to the change. A figure you can't open is a
@@ -1110,11 +1114,13 @@ Data display.
   reader gets a table.
 - **A missing figure is a gap, never a 0.** Pass `null`. A line breaks there, a
   column is absent, the tile shows a dash and its `reason`.
+- **An amount is never cut.** Where a tile is narrow its notes go to a second line.
 - **A month that is not over is hatched** from what is there so far (`values`) up
   to where it should land (`expected`). The card says To date, Expected and
   Estimate. Without `expected` the whole column is hatched.
 - **The plan is a mark across the column** and last year a lighter column beside
-  it. In the line view the plan is a thin ink line and last year is dashed.
+  it. In the line view the plan is a thin ink line and last year is dashed. Over
+  stacked columns last year is a short blue mark.
 - **The second figure is an ink line on the right axis**, on the same gridlines
   and the same zero. Pass `second={null}` where one can be picked, so the chart
   keeps its size.

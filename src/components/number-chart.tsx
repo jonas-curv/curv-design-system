@@ -550,7 +550,7 @@ export function NumberChart({
     return (
       <>
         {drawnParts}
-        {drawLevel(at(metric.previous, i), "bg-data-prev-edge")}
+        {drawLevel(at(metric.previous, i), "bg-data-prev-edge shadow-[0_0_0_1px_var(--card)]")}
         {drawLevel(at(metric.plan, i))}
       </>
     );
