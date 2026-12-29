@@ -302,7 +302,9 @@ line (a target, break-even), `settling` for the last periods that may still chan
 **New in `StatementTable`:** the unit `"price"` prints an average in full in every
 view. `startAtEnd` keeps the newest column in view when the columns or the width
 change, until someone scrolls. Screen readers get a name's `hint`, and "Loading" for
-a figure on its way.
+a figure on its way. `percentText` on a change prints a word in place of its percent
+alone. `statementExport({ exact: true })` keeps cents and decimals, and `ExportMenu`
+tells its `table` which file is asked for: `"csv"` or `"pdf"`.
 
 **New elsewhere:** `SelectorTiles` picks up to five (`max`), each in a color of its own
 from `useSeriesColors`, and `perRow={4}` gives eight long figures two rows.

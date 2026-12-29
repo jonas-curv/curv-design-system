@@ -414,8 +414,8 @@ export function SegmentedNav({ items, "aria-label": ariaLabel, renderLink, class
 }
 
 export interface ExportMenuProps {
-  /** The file, asked for on a click: `() => statementExport({ columns, rows, display })`. */
-  table: () => StatementExport;
+  /** The file, asked for on a click: `(file) => statementExport({ columns, rows, display, exact: file === "csv" })`. */
+  table: (file: "csv" | "pdf") => StatementExport;
   /** Without an ending: "profit-and-loss-nov-2026". */
   filename: string;
   /** On top of the PDF. */
@@ -428,13 +428,13 @@ export interface ExportMenuProps {
   onError?: (error: Error) => void;
 }
 
-/** ExportMenu: the square button that ends the row. CSV and PDF of what the table holds, every line, whole dollars. */
+/** ExportMenu: the square button that ends the row. CSV and PDF of what the table holds, every line. */
 export function ExportMenu({ table, filename, title, subtitle, items, disabled, onError }: ExportMenuProps) {
   const [busy, setBusy] = React.useState(false);
   const pdf = async () => {
     setBusy(true);
     try {
-      const { headers, rows, align } = table();
+      const { headers, rows, align } = table("pdf");
       const text = rows.map((row) => row.map((cell) => (typeof cell === "number" ? cell.toLocaleString("en-US") : cell)));
       await downloadPdf(headers, text, { filename, title, subtitle, align });
     } catch (error) {
@@ -455,7 +455,7 @@ export function ExportMenu({ table, filename, title, subtitle, items, disabled, 
     >
       <MenuItem
         onClick={() => {
-          const { headers, rows } = table();
+          const { headers, rows } = table("csv");
           downloadCsv(headers, rows, filename);
         }}
       >
