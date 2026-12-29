@@ -1104,6 +1104,12 @@ test('counts close together stay apart: a small dot, its number only on the card
   const dots = [...band.querySelectorAll('.rounded-full')];
   assert.equal(dots.length, 100);
   assert.ok(dots.every((el) => parseFloat(el.style.width) < 6.4 && el.textContent === ''), 'no dot is wider than its day');
+  const weeks = (n) => Array.from({ length: n }, (_, i) => `W${i}`);
+  const shown = async (n) => {
+    const chart = await mount(h(ds.NumberChart, { label: 'Cost', periods: weeks(n), metric: { label: 'Cost', values: weeks(n).map(() => 100) }, strip: { label: 'New', short: 'Silver+', values: weeks(n).map(() => 1) } }));
+    return [...chart.querySelectorAll('.rounded-full')].filter((el) => el.textContent === '1').length;
+  };
+  assert.deepEqual([await shown(40), await shown(55)], [40, 0], 'a digit that would lose its foot is left out');
 });
 
 test('without a strip the chart is what it was, and a compared one has the count of both periods', async () => {

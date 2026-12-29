@@ -668,8 +668,8 @@ export function NumberChart({
                 className={cn("absolute top-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-micro font-semibold leading-none tabular-nums text-background", value > 0 ? "bg-foreground" : "bg-muted-foreground/60")}
                 style={{ left: `${x(i)}%`, width: size, height: size }}
               >
-                {/* One too wide for its dot is on the card. */}
-                {value > 0 && textWidth(text, 11) + 2 <= size && text}
+                {/* One too wide or too tall for its dot is on the card. */}
+                {value > 0 && size >= 12 && textWidth(text, 11) + 2 <= size && text}
               </span>
             );
           })}
