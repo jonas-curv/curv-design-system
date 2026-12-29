@@ -107,11 +107,13 @@ export interface StatementPair {
 /** What a change column compares. The table, its cards and the file all ask here, so they never disagree. */
 export function comparedIn(row: StatementRow, change: NonNullable<StatementColumn["change"]>, columns: readonly StatementColumn[]): StatementPair {
   const own = row.cells?.[change.of];
+  const unit = unitOf(row, columns.find((c) => c.key === change.of), own);
   const other = change.against ? row.cells?.[change.against] : undefined;
   const against = change.against ? (other ? { value: other.text ? null : other.value, share: other.share, now: other.now } : other) : own?.against;
   // A plan for two months is held against the same two, not against the whole column.
   const now = own && against?.now ? { ...own, text: undefined, value: against.now.value, share: against.now.share } : own;
-  return { now, against, unit: unitOf(row, columns.find((c) => c.key === change.of), own), note: against?.now?.note, loading: own?.loading || other?.loading };
+  const note = against?.now?.note;
+  return own?.loading || other?.loading ? { unit, note, loading: true } : { now, against, unit, note };
 }
 
 /** Between two percentages, and between two shares, a change is in points. */

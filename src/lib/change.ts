@@ -68,13 +68,14 @@ export function changeOf(amount: Figure, options: { unit?: ChangeUnit; good?: Me
 /**
  * The change between two figures, ready to draw. Null when it cannot be told: a
  * figure is not known, or the earlier one is a loss, which leaves a percent
- * without meaning. From zero to something is "New".
+ * without meaning. From zero to a gain is "New"; from zero to a loss there is no word for it.
  */
 export function figureChange(current: Figure, previous: Figure, options: { unit?: ChangeUnit; good?: MetricDirection } = {}): FigureChange | null {
   const { unit = "percent", good = "up" } = options;
   if (!known(current) || !known(previous)) return null;
   if (unit === "points") return sized(current - previous, unit, good);
   if (previous < 0) return null;
+  if (previous === 0 && current < 0) return null;
   if (previous === 0) return current === 0 ? sized(0, unit, good) : { direction: "flat", text: "New", signedText: "New", tone: "neutral" };
   return sized(((current - previous) / previous) * 100, unit, good);
 }
