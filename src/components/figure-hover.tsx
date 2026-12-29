@@ -31,7 +31,8 @@ export function useFigureGrid(root: React.RefObject<HTMLElement | null>, enabled
     first();
     if (typeof MutationObserver === "undefined") return;
     const rows = new MutationObserver(first);
-    rows.observe(el, { childList: true, subtree: true });
+    // A figure that was picked comes back as a plain one, without a row coming or going.
+    rows.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-figure-cell", "tabindex"] });
     return () => rows.disconnect();
   }, [enabled, root]);
   if (!enabled) return {};
@@ -125,6 +126,8 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
     });
   }, []);
   React.useEffect(() => () => clearTimeout(timer.current), []);
+  // Switched off while it is up, as when its figure opens a panel: gone, or it would answer the panel's Escape.
+  if (disabled && open) setOpen(false);
 
   // Escape, a tap elsewhere and a scroll on a phone all put the card away.
   React.useEffect(() => {
@@ -157,7 +160,10 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
     render: children,
     ref: setAnchor,
     props: disabled
-      ? {}
+      ? // Still one of the grid's figures: the arrow keys pass through it.
+        inGrid && FOCUSABLE.has(type)
+        ? { tabIndex: children.props.tabIndex ?? -1, ...{ "data-figure-cell": "" } }
+        : {}
       : mergeProps<"span">(
           {
             tabIndex: children.props.tabIndex ?? (inGrid ? -1 : FOCUSABLE.has(type) ? undefined : 0),

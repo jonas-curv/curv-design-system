@@ -10,6 +10,12 @@ type Figure = number | null | undefined;
 
 const known = (n: Figure): n is number => typeof n === "number" && Number.isFinite(n);
 
+/** Decimals a figure prints with, by what it counts. */
+export const FIGURE_DIGITS: Record<FigureUnit, number> = { money: 0, number: 0, percent: 1, ratio: 2 };
+
+/** Below this a figure prints as zero: 50 cents, half a point's tenth, half a hundredth of a multiple. */
+export const printsAsZero = (value: number, unit: FigureUnit = "money"): boolean => Math.abs(value) < 0.5 / 10 ** FIGURE_DIGITS[unit];
+
 /** `3.642` → "3.64x" · `null` → "—". */
 export function formatRatio(value: Figure): string {
   return known(value) ? `${formatNumber(value, { decimals: 2 })}x` : EMPTY;

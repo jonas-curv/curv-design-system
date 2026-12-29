@@ -62,16 +62,22 @@ component's TSDoc for the full surface. **Style through tokens, never raw hex.**
 | A small read-only table, an editable grid, a server-rendered table | `Table`, `TableHeader`, `TableBody`, `TableFooter`, `TableRow`, `TableHead`, `TableCell`, `TableCaption`, `TableNull` (server components: from `@curvgroup/design-system/table`) | shadcn props + Table: `card`, `maxHeight`, `dense`, `identityColumn` · Header/Footer: `sticky` · Row: `selected`, `identity={false}`, `className="align-top"` (its cells follow) · Head/Cell: `numeric`, `align`, `priority`, `sticky` · Head: `sort`, `onSort`, `sortFirst`, `suffix` (a 28 control after the label), `description` (root only: dotted underline + tooltip) · Cell: `identity` (`true` sets 500, `false` opts out) |
 | Client-side sort for the Table parts | `useTableSort` | `useTableSort(rows, { columns, initialSort })` → `rows`, `getHeadProps(key)` (also `sort` / `onSortChange`) |
 | The header and cell classes for a cell the parts can't draw | `tableHeaderRow`, `tableCellPadding` | class strings for the `<tr>` in `<thead>` and each cell |
-| A P&L / period matrix with drill-down (same header, rows 36) | `ReportTable` | `sections`, `periods`, `summaryColumns`, `view`, `formatValue` |
+| The controls on top of a page with figures | `ControlRow` | `title` (screen reader only), `lead`, `period`, `filter`, `compare`, `more`, `status`, `view`, `display`, `actions` |
+| The period, with arrows | `MonthPeriodStepper` (month, quarter, YTD, year), `DayPeriodStepper` (presets + calendar), `PeriodStepper` (your own) | Months: `value`, `onValueChange`, `kinds`, `min`, `max`, `busy` · Days: also `presets`, `weekStartsOn` · Own: `label`, `previous`, `next`, `children` · Helpers: `periodLabel`, `periodMonths`, `stepPeriod`, `yearBefore`, `dayPresets`, `stepDays`, `periodBefore`, `dayPeriodLabel` |
+| What narrows, compares and shows them | `FilterMenu`, `CompareMenu`, `ChoiceMenu`, `DisplaySwitch`, `SegmentedNav` (views that are pages), `ExportMenu`, `StatusNote` | Filter: `groups` (a tab each), `value`, `toggles` · Compare: `options`, `value`, `none`, `custom` · Export: `table`, `filename`, `title`, `items` · Note: `caution`, `action` |
+| A P&L, a month grid, quarters or brands side by side | `StatementTable` | `columns` (`key`, `label`, `fullLabel`, `tone`, `pinned`, `open`, `bold`, `group`, `swatch`, `beside`, `hint`, `change`), `rows` (`key`, `label`, `kind`, `good`, `cells`, `children`, `chart`, `lock`, `hint`, `note`, `onOpen`), `display`, `units`, `unitsMenu`, `startAtEnd`, `stickyTop`, `loading`, `empty` · Cell: `value`, `share`, `against` (with `now` when it covers fewer months), `text`, `reason`, `note`, `caution`, `good`, `loading`, `estimated`, `planned`, `onOpen` / `href`, `picked`, `card` |
+| What a figure is made of, beside it | `FigurePanel` + `useFigurePanel` | `title`, `period`, `value`, `share`, `good`, `bases` (`key`, `label`, `value`, `now`, `moves`), `max`, `loading`, `footer` |
+| A statement as a file | `statementExport` | `{ columns, rows, display }` → `headers`, `rows`, `align` |
+| An older P&L or period matrix; new ones use `StatementTable` | `ReportTable` | `sections`, `periods`, `summaryColumns`, `view`, `formatValue` |
 | A single KPI (label + value + delta + sparkline) | `StatCard` (+ `StatGroup`, `BreakdownRow`) | `label`, `value`, `delta`, `sparkline`, `href`, `breakdown` |
 | KPI tiles that switch series on and off in a chart | `StatCard` in a `StatGroup` + `ChartCard` + `LineChart` | `selected`, `onSelectedChange` (makes the tile an `aria-pressed` button), `color` (series colour, e.g. `var(--chart-2)`; give the `LineChart` series the matching `text-chart-2` `className`) |
 | Columns, a line or stacked columns over time, with a second figure and a plan or last year | `NumberChart` (+ `ChartViewSwitch`) in a `ChartCard` | `label`, `periods`, `periodNames`, `previousPeriodNames` (two periods in the card), `metric` (`label`, `unit`, `good`, `values`, `previous`, `plan`, `expected`, `parts`, `shareOf`), `second` (`null` keeps its room), `view`, `open`, `names`, `selected` / `onSelect`, `notes`, `renderCard`, `loading` |
-| The figures that pick what that chart shows, one or two | `SelectorTiles` (in `ChartCard`'s `tiles`) | `items` (`key`, `label`, `value`, `unit`, `previous`, `good`, `reason`), `selected`, `onSelectedChange`, `max`, `loading` |
+| The figures that pick what that chart shows, one or two | `SelectorTiles` (in `ChartCard`'s `tiles`) | `items` (`key`, `label`, `value`, `unit`, `previous`, `good`, `reason`, `notes`, `card`), `selected`, `onSelectedChange`, `max`, `loading` |
 | A statement's results over its chart, one picked | `SummaryTiles` (in `ChartCard`'s `tiles`) | `items` (`key`, `label`, `share`, `shareLabel`, `value`, `notes`, `reason`), `selected`, `onSelect` |
-| What a total is made of: table, bars, pie | `BreakdownCard` | `title`, `nameLabel`, `valueLabel`, `items` (`key`, `label`, `value`, `previous`, `color`, `other`, `icon`, `onOpen` / `href`), `unit`, `views`, `defaultView`, `loading` |
+| What a total is made of: table, bars, pie | `BreakdownCard` | `title`, `nameLabel`, `valueLabel`, `items` (`key`, `label`, `value`, `previous`, `color`, `other`, `icon`, `onOpen` / `href`), `unit`, `views`, `defaultView`, `loading`. Shares are of everything above zero |
 | How much a figure moved | `ChangeFigure` | `current`, `previous`, `unit` (`percent` · `points`), `good` (`up` · `down` · `none`), `label`, `reason`, `mark` |
 | A review rating and where it is going | `RatingPill` | `value`, `previous` |
-| The card behind a figure | `FigureCard` + `FigureHover`, or `card` on a `DataTable` column (your own table: `FigureGrid` around it) | Card: `title`, `period` or `previousTitle`, `tag`, `rows`, `difference`, `notes` · Hover: `card`, `side`, `align` |
+| The card behind a figure | `FigureCard` + `FigureHover`, or `card` on a `DataTable` column (your own table: `FigureGrid` around it) | Card: `title`, `period` or `previousTitle`, `tag`, `rows`, `difference`, `notes` · Hover: `card`, `side`, `align`, `tap` (`false` when a tap already does something, like open the row) |
 | The color rule, and figures as text | `changeTone`, `figureChange`, `changeOf`, `formatFigure`, `formatDifference`, `formatCompact`, `CHANNEL_COLOR`, `partColors` | functions and tokens, no JSX |
 | A headline total broken into shares with a bar | `SummaryStrip` | `label`, `total`, `caption`, `items`, `hideBar` |
 | A ranked list of values as horizontal bars | `BarBreakdown` | `items`, `formatValue`, `showPercent`, `max` |
@@ -93,7 +99,7 @@ component's TSDoc for the full surface. **Style through tokens, never raw hex.**
 
 `DataTable` for a list people query (sort, search, filter, select, export);
 the `Table` parts for a few read-only rows, an editable grid or a server
-component; `ReportTable` for a financial statement. Never a hand-built `<table>`.
+component; `StatementTable` for a financial statement. Never a hand-built `<table>`.
 A server component takes the parts from `@curvgroup/design-system/table`; a
 head with a `description` is the root's `TableHead`, so it renders from a client
 component.

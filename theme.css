@@ -113,6 +113,8 @@
   --color-data-other: var(--data-other);
   --color-data-prev: var(--data-prev);
   --color-data-prev-edge: var(--data-prev-edge);
+  --color-data-second: var(--data-second);
+  --color-data-soft: var(--data-soft);
   --shadow-card: var(--shadow-card);
   --shadow-card-hover: var(--shadow-card-hover);
 }
@@ -221,6 +223,10 @@
   /* The earlier period, beside data-1. */
   --data-prev: #9DC6FB;
   --data-prev-edge: #5E94DE;
+  /* The lighter half where one thing has two parts (returned and refunded). */
+  --data-second: #93BDF1;
+  /* The line a statement is read for, and a chosen row or column. Opaque, so it covers what scrolls behind it. */
+  --data-soft: #F1F5FC;
 }
 
 .dark {
@@ -297,6 +303,8 @@
   --data-other: #75787F;
   --data-prev: #34567F;
   --data-prev-edge: #5C8BC4;
+  --data-second: #2B5B94;
+  --data-soft: #1A2331;
 }
 
 /* One icon line weight: Lucide icons draw a 1.25px line at every size.

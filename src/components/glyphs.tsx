@@ -1,0 +1,25 @@
+import * as React from "react";
+import { cn } from "../lib/cn";
+
+// The few glyphs the number parts share. Internal: apps bring their own icons.
+const PATHS = {
+  left: "m15 18-6-6 6-6",
+  right: "m9 18 6-6-6-6",
+  down: "m6 9 6 6 6-6",
+  close: "M18 6 6 18M6 6l12 12",
+  check: "M20 6 9 17l-5-5",
+  lock: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",
+  columns: "M6 20v-6M12 20V4M18 20v-9",
+  download: "M12 4v11m-4.5-4.5L12 15l4.5-4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4",
+  filter: "M4 5h16l-6.2 7.3V19l-3.6-2v-4.7z",
+} as const;
+
+export type GlyphName = keyof typeof PATHS;
+
+export function Glyph({ name, size = 14, className }: { name: GlyphName; size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={size <= 12 ? 2.5 : 30 / size} strokeLinecap="round" strokeLinejoin="round" aria-hidden className={cn("shrink-0", className)}>
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}

@@ -4,8 +4,9 @@
 
 function csvCell(value: unknown): string {
   let s = value == null ? "" : String(value);
-  // Neutralize CSV/formula injection (=, +, -, @ at the start of a cell).
-  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  // Neutralize CSV/formula injection (=, +, -, @ at the start of a cell). A number
+  // cannot be a formula, and a loss must stay a number a spreadsheet can add up.
+  if (typeof value !== "number" && /^[=+\-@]/.test(s)) s = "'" + s;
   if (/["\n\r,]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
   return s;
 }
@@ -44,6 +45,9 @@ export interface PdfOptions {
   align?: ("left" | "right")[];
 }
 
+/** The PDF's built-in font has no true minus: it would print the whole figure as signs. */
+const printable = (value: CellValue) => (value == null ? "" : String(value).replaceAll("\u2212", "-"));
+
 export async function downloadPdf(headers: string[], rows: CellValue[][], opts: PdfOptions) {
   let jsPDF: typeof import("jspdf").jsPDF;
   let autoTable: typeof import("jspdf-autotable").default;
@@ -61,13 +65,13 @@ export async function downloadPdf(headers: string[], rows: CellValue[][], opts: 
   if (opts.title) {
     doc.setFontSize(14);
     doc.setTextColor(27, 27, 27);
-    doc.text(opts.title, 40, startY);
+    doc.text(printable(opts.title), 40, startY);
     startY += 18;
   }
   if (opts.subtitle) {
     doc.setFontSize(10);
     doc.setTextColor(120, 120, 120);
-    doc.text(opts.subtitle, 40, startY);
+    doc.text(printable(opts.subtitle), 40, startY);
     startY += 14;
   }
 
@@ -80,8 +84,8 @@ export async function downloadPdf(headers: string[], rows: CellValue[][], opts: 
   );
 
   autoTable(doc, {
-    head: [headers],
-    body: rows.map((r) => r.map((c) => (c == null ? "" : String(c)))),
+    head: [headers.map(printable)],
+    body: rows.map((r) => r.map(printable)),
     startY: startY + 6,
     margin: { left: 40, right: 40 },
     styles: { fontSize: 9, cellPadding: 5, lineColor: [230, 230, 230], lineWidth: 0.5 },

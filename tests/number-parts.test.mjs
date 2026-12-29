@@ -58,8 +58,9 @@ test('a change prints its size, and says nothing when it cannot be told', () => 
   assert.equal(ds.figureChange(2.4, 3.1, { unit: 'points', good: 'down' }).tone, 'good');
   assert.equal(ds.figureChange(100.01, 100).direction, 'flat', 'a move that prints as zero has no triangle');
   assert.equal(ds.figureChange(5, 0).text, 'New');
+  assert.equal(ds.figureChange(-5, 0), null, 'a loss out of nothing is not "New"');
   assert.equal(ds.figureChange(5, -4), null, 'a percent of a loss means nothing');
-  assert.equal(ds.figureChange(-5, 4), null);
+  assert.equal(ds.figureChange(-5, 4).signedText, '−225.0%', 'from a profit to a loss it does: only the earlier figure decides');
   assert.equal(ds.figureChange(null, 4), null);
   assert.equal(ds.figureChange(976, 59).text, '1,554%');
   assert.equal(ds.changeOf(-3.3).signedText, '−3.3%');
@@ -448,4 +449,33 @@ test('ChartCard puts the tiles edge to edge over the chart, and is unchanged wit
   assert.equal(text(c), 'tileschart');
   assert.match(c.querySelector('i').parentElement.className, /border-b/);
   assert.match((await mount(h(ds.ChartCard, { title: 'Sales' }, 'chart'))).firstElementChild.className, /p-4/);
+});
+
+test('a selector tile can say more: lines under its figure, and what it is made of on hover', async () => {
+  const items = [{ key: 'gross', label: 'Gross revenue', value: 940_000, notes: [{ lead: '86%', text: 'of $10.91M goal' }], card: h(ds.FigureCard, { title: 'Gross revenue', rows: [{ key: 'r', label: 'Refunds', value: '−$31,900' }] }) }, { key: 'net', label: 'Net', value: 900_000 }];
+  const c = await mount(h(ds.SelectorTiles, { items, selected: ['net'], onSelectedChange() {} }));
+  const tile = c.querySelector('[role=checkbox]');
+  assert.match(text(tile), /\$940,000.*86%\s?of \$10\.91M goal/);
+  await act(async () => { tile.dispatchEvent(new MouseEvent('pointerover', { bubbles: true })); });
+  await new Promise((r) => setTimeout(r, 300));
+  await act(async () => {});
+  assert.match(text(document.querySelector('[role=tooltip]')), /Refunds−\$31,900/);
+});
+
+test('an earlier period behind a stack is a mark, in the scale and on the card', async () => {
+  const chart = (previous) => renderToString(h(ds.NumberChart, { label: 'Revenue', periods: ['Oct', 'Nov'], view: 'stacked', metric: { label: 'Revenue', values: [10, 12], previous, parts: [{ key: 'a', label: 'A', values: [6, 7] }, { key: 'b', label: 'B', values: [4, 5] }] } }));
+  assert.equal(chart([90, 95]).match(/bg-data-prev-edge/g).length, 2);
+  assert.match(chart([90, 95]), /\$100/);
+  assert.doesNotMatch(chart(undefined), /bg-data-prev-edge/);
+});
+
+test('while a tile loads its lines keep their room and its card stays away', async () => {
+  const items = [{ key: 'gross', label: 'Gross', value: 940_000, notes: [{ lead: '86%' }, { lead: '12%' }], card: h('div', null, 'Old figure') }];
+  const c = await mount(h(ds.SelectorTiles, { items, selected: [], onSelectedChange() {}, loading: true }));
+  const tile = c.querySelector('[role=checkbox]');
+  assert.equal(tile.querySelectorAll('.animate-pulse').length, 3);
+  await act(async () => { tile.dispatchEvent(new MouseEvent('pointerover', { bubbles: true })); });
+  await new Promise((r) => setTimeout(r, 200));
+  await act(async () => {});
+  assert.equal(document.querySelector('[role=tooltip]'), null);
 });

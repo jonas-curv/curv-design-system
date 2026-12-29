@@ -49,6 +49,8 @@ It is fine tuning: calmer, not different. Nobody should have to relearn a screen
 | Never cut | Order numbers, amounts, and how late something is. They wrap. |
 | Page filters | Only on a page that uses them. Never a bar that does nothing there. |
 | Chart axes | Labels are never cut. Ones that do not fit are left out. |
+| Controls over a page's figures | One `ControlRow`: period, filter, compare at the left, view, `$`/`%`, export at the right. |
+| Financial statement or month grid | `StatementTable`. Only results carry a dollar sign, and only results are green or red. No tinted cells. |
 | Chart over a page's figures | `NumberChart` in a `ChartCard`, with `SelectorTiles` or `SummaryTiles` over it. No color key: the card on hover names everything. |
 | A figure people may ask about | Opens its card on hover, on focus and on a tap (`card` on a `DataTable` column, `FigureHover` elsewhere). |
 | Lines | Rounded (`NumberChart` does it), and they break where a figure is not known. A missing figure is never drawn as 0. |

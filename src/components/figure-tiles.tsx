@@ -6,6 +6,7 @@ import { CHANGE_TONE_CLASS, type ChangeTone, type ChangeUnit, type FigureChange,
 import { formatFigure, type FigureUnit } from "../lib/figure-format";
 import { ChangeFigure } from "./change-figure";
 import { EMPTY } from "./data-table/format";
+import { FigureHover } from "./figure-hover";
 import { Skeleton } from "./skeleton";
 import { Tooltip } from "./tooltip";
 
@@ -38,6 +39,10 @@ export interface SelectorTile {
   reason?: string;
   /** The reason in full, on hover. */
   reasonDetail?: string;
+  /** Lines under the figure: "86%" "of $10.91M goal". */
+  notes?: SummaryTileNote[];
+  /** What the figure is made of, on hover and on focus: a `FigureCard`. */
+  card?: React.ReactNode | (() => React.ReactNode);
   disabled?: boolean;
 }
 
@@ -87,7 +92,7 @@ export function SelectorTiles({ items, selected, onSelectedChange, max = 2, load
               aria-disabled={item.disabled || undefined}
               onClick={() => !item.disabled && onSelectedChange(nextSelected(selected, item.key, max))}
               className={cn(
-                "relative min-w-0 overflow-hidden whitespace-nowrap rounded-sm pb-2 pl-3 pr-1 pt-2 text-left @min-[540px]:pr-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
+                "relative flex min-w-0 flex-col items-stretch overflow-hidden whitespace-nowrap rounded-sm pb-2 pl-3 pr-1 pt-2 text-left @min-[540px]:pr-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
                 on ? "bg-muted" : !item.disabled && "hover:bg-muted/50",
               )}
             >
@@ -129,9 +134,17 @@ export function SelectorTiles({ items, selected, onSelectedChange, max = 2, load
                   </span>
                 )}
               </span>
+              {loading ? <NotesLoading count={item.notes?.length ?? 0} /> : !missing && <Notes notes={item.notes} />}
               {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5" style={{ background: color }} />}
             </button>
           );
+          if (item.card != null) {
+            return (
+              <FigureHover key={item.key} card={item.card} align="start" disabled={loading}>
+                {tile}
+              </FigureHover>
+            );
+          }
           return item.reasonDetail ? (
             <Tooltip key={item.key} content={item.reasonDetail}>
               {tile}
@@ -160,6 +173,24 @@ export interface SummaryTileNote {
   tone?: ChangeTone;
   /** What it stands beside: "vs plan $8.28M", "of $20M goal". */
   text?: string;
+}
+
+/** They wrap where a tile is narrow: half an amount reads as another amount. */
+function Notes({ notes }: { notes?: SummaryTileNote[] }) {
+  return notes?.map((note, i) => (
+    <span key={i} className="mt-1 block whitespace-normal text-caption tabular-nums text-muted-foreground">
+      {note.lead && <span className={cn("font-medium", note.tone ? CHANGE_TONE_CLASS[note.tone] : "text-foreground", note.text && "mr-1.5")}>{note.lead}</span>}
+      {note.text}
+    </span>
+  ));
+}
+
+function NotesLoading({ count }: { count: number }) {
+  return Array.from({ length: count }, (_, i) => (
+    <span key={i} className="mt-1 flex h-4 items-center">
+      <Skeleton width={96} height={12} />
+    </span>
+  ));
 }
 
 export interface SummaryTile {
@@ -207,7 +238,8 @@ export function SummaryTiles({ items, selected, onSelect, loading, className, "a
                 <span className={cn("truncate", on && "text-data-1")}>{item.label}</span>
                 {!busy && item.share != null && <span className="hidden shrink-0 tabular-nums @min-[540px]:inline">{item.shareLabel ? `${item.share} ${item.shareLabel}` : item.share}</span>}
               </span>
-              <span className="mt-1 flex h-8 items-center justify-between gap-2">
+              {/* A share that does not fit beside its figure stands under it, whole. */}
+              <span className="mt-1 flex min-h-8 flex-wrap items-center justify-between gap-x-2">
                 {busy ? (
                   <Skeleton width={120} height={22} />
                 ) : (
@@ -218,22 +250,16 @@ export function SummaryTiles({ items, selected, onSelect, loading, className, "a
                 {!busy && item.share != null && <span className="shrink-0 text-caption font-medium tabular-nums text-muted-foreground @min-[540px]:hidden">{item.share}</span>}
               </span>
               {busy ? (
-                <span className="mt-1 flex h-4 items-center">
-                  <Skeleton width={96} height={12} />
-                </span>
+                <NotesLoading count={Math.max(1, item.notes?.length ?? 0)} />
               ) : missing && item.reason ? (
-                <span className="mt-1 block truncate text-caption text-muted-foreground">{item.reason}</span>
+                <span className="mt-1 block whitespace-normal text-caption text-muted-foreground">{item.reason}</span>
               ) : (
-                item.notes?.map((note, i) => (
-                  <span key={i} className="mt-1 block truncate text-caption tabular-nums text-muted-foreground">
-                    {note.lead && <span className={cn("font-medium", note.tone ? CHANGE_TONE_CLASS[note.tone] : "text-foreground", note.text && "mr-1.5")}>{note.lead}</span>}
-                    {note.text}
-                  </span>
-                ))
+                <Notes notes={item.notes} />
               )}
             </>
           );
-          const shared = "relative min-w-0 whitespace-nowrap border-l border-t border-border px-3.5 pb-3 pt-3.5 text-left @min-[540px]:px-4";
+          // From the top, so a tile with fewer lines than its neighbor keeps its figure level.
+          const shared = "relative flex min-w-0 flex-col items-stretch justify-start whitespace-nowrap border-l border-t border-border px-3.5 pb-3 pt-3.5 text-left @min-[540px]:px-4";
           return onSelect ? (
             <button
               key={item.key}

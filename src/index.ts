@@ -51,6 +51,60 @@ export { BreakdownCard, type BreakdownCardProps, type BreakdownCardItem, type Br
 export { FigureCard, SeriesMark, type FigureCardProps, type FigureCardRow, type FigureCardDifference, type FigureMark } from "./components/figure-card";
 export { FigureHover, FigureGrid, type FigureHoverProps } from "./components/figure-hover";
 export { ChangeFigure, ChangeTriangle, type ChangeFigureProps } from "./components/change-figure";
+export {
+  StatementTable,
+  type StatementTableProps,
+  type StatementColumn,
+  type StatementRow,
+  type StatementCell,
+  type StatementAmount,
+} from "./components/statement-table";
+export {
+  ControlRow,
+  PeriodStepper,
+  FilterMenu,
+  CompareMenu,
+  ChoiceMenu,
+  DisplaySwitch,
+  SegmentedNav,
+  ExportMenu,
+  StatusNote,
+  type ControlRowProps,
+  type PeriodStepperProps,
+  type PeriodStep,
+  type FilterMenuProps,
+  type FilterMenuGroup,
+  type FilterMenuOption,
+  type FilterMenuToggle,
+  type CompareMenuProps,
+  type CompareOption,
+  type ChoiceMenuProps,
+  type SegmentedNavItem,
+  type ExportMenuProps,
+} from "./components/control-row";
+export {
+  MonthPeriodStepper,
+  DayPeriodStepper,
+  DayRangeCalendar,
+  type MonthPeriodStepperProps,
+  type DayPeriodStepperProps,
+  type DayPeriodValue,
+} from "./components/period-picker";
+export { periodLabel, periodMonths, stepPeriod, yearBefore, type MonthPeriod, type MonthPeriodKind, type YearMonth } from "./lib/period";
+export { dayPresets, dayPeriodLabel, daysIn, periodBefore, stepDays, type DayPeriod, type DayPreset } from "./lib/day-period";
+export { statementExport, type StatementExport } from "./lib/statement-export";
+export { FigurePanel, useFigurePanel, type FigurePanelProps, type FigurePanelBase } from "./components/figure-panel";
+export { topMoves, type FigureMove, type TopMoves } from "./lib/moves";
+export {
+  statementMoney,
+  statementPercent,
+  statementAmountChange,
+  statementPercentChange,
+  statementPointsChange,
+  type StatementChange,
+  type StatementDisplay,
+  type StatementUnits,
+} from "./lib/statement-format";
 export { RatingPill, type RatingPillProps } from "./components/rating-pill";
 export {
   changeTone,
@@ -98,6 +152,8 @@ export {
   MenuLabel,
   type MenuProps,
   type MenuItemProps,
+  MenuRadioGroup,
+  MenuRadioItem,
 } from "./components/menu";
 export { Dialog, DialogClose, type DialogProps } from "./components/dialog";
 export { ToastProvider, toast, type ToastOptions } from "./components/toast";

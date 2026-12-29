@@ -1,0 +1,106 @@
+import * as React from "react";
+import {
+  CHANNEL_COLOR,
+  ChoiceMenu,
+  CompareMenu,
+  ControlRow,
+  DayPeriodStepper,
+  DayRangeCalendar,
+  DisplaySwitch,
+  ExportMenu,
+  FilterMenu,
+  MonthPeriodStepper,
+  PeriodStepper,
+  SegmentedControl,
+  SegmentedNav,
+  StatusNote,
+  daysIn,
+  type DayPeriod,
+  type DayPeriodValue,
+  type MonthPeriod,
+  type StatementDisplay,
+} from "../src/index";
+
+/* Every name and figure here is made up. */
+
+/** A page that closes by month: a P&L. */
+export function MonthControls({ start = "both", view: firstView = "months" }: { start?: StatementDisplay; view?: string }) {
+  const [period, setPeriod] = React.useState<MonthPeriod>({ kind: "ytd", year: 2026, month: 11 });
+  const [filter, setFilter] = React.useState<Record<string, string[]>>({});
+  const [side, setSide] = React.useState(false);
+  const [against, setAgainst] = React.useState("plan");
+  const [basis, setBasis] = React.useState("proforma");
+  const [view, setView] = React.useState(firstView);
+  const [display, setDisplay] = React.useState<StatementDisplay>(start);
+  return (
+    <ControlRow
+      title="Profit and loss"
+      period={<MonthPeriodStepper value={period} onValueChange={setPeriod} min={{ year: 2024, month: 1 }} max={{ year: 2026, month: 11 }} />}
+      filter={
+        <FilterMenu
+          groups={[{ key: "brand", label: "Brand", all: "All brands", options: [{ value: "north", label: "Northfield", color: "var(--data-1)" }, { value: "lake", label: "Lakeside", color: "var(--data-3)" }, { value: "pine", label: "Pine & Co", color: "var(--data-2)" }] }]}
+          value={filter}
+          onValueChange={setFilter}
+          toggles={[{ key: "side", label: "Side by side", checked: side, onCheckedChange: setSide }]}
+        />
+      }
+      compare={<CompareMenu value={against} onValueChange={setAgainst} options={[{ value: "plan", label: "Plan" }, { value: "year", label: "Last year" }, { value: "none", label: "None" }]} />}
+      more={<ChoiceMenu aria-label="Basis" value={basis} onValueChange={setBasis} options={[{ value: "proforma", label: "Pro forma" }, { value: "reported", label: "As reported" }]} />}
+      view={<SegmentedControl aria-label="View" className="max-sm:*:flex-1" value={view} onValueChange={setView} items={[{ value: "summary", label: "Summary" }, { value: "quarters", label: "Quarterly" }, { value: "months", label: "Monthly" }]} />}
+      display={<DisplaySwitch value={display} onValueChange={setDisplay} />}
+      actions={<ExportMenu filename="profit-and-loss" table={() => ({ headers: ["Line", "Total"], rows: [["Revenue", 15505400]], align: ["left", "right"] })} />}
+    />
+  );
+}
+
+/** A page that reads by day: channels and spend. */
+export function DayControls() {
+  const last = new Date(2026, 11, 28);
+  const [period, setPeriod] = React.useState<DayPeriodValue>({ from: new Date(2026, 10, 29), to: last, preset: "last30" });
+  const [filter, setFilter] = React.useState<Record<string, string[]>>({});
+  const [against, setAgainst] = React.useState("previous");
+  const [custom, setCustom] = React.useState<DayPeriod>();
+  return (
+    <ControlRow
+      title="Overview"
+      period={<DayPeriodStepper value={period} onValueChange={setPeriod} max={last} />}
+      filter={
+        <FilterMenu
+          groups={[
+            { key: "channel", label: "Channel", all: "All channels", options: [{ value: "shopify", label: "Shopify", color: CHANNEL_COLOR.shopify }, { value: "amazon", label: "Amazon", color: CHANNEL_COLOR.amazon }, { value: "tiktok", label: "TikTok", color: CHANNEL_COLOR.tiktok }] },
+            { key: "brand", label: "Brand", all: "All brands", options: [{ value: "north", label: "Northfield" }, { value: "lake", label: "Lakeside" }] },
+          ]}
+          value={filter}
+          onValueChange={setFilter}
+        />
+      }
+      compare={
+        <CompareMenu
+          value={against}
+          onValueChange={setAgainst}
+          options={[
+            { value: "previous", label: `Previous ${daysIn(period)} days` },
+            { value: "year", label: "Last year", disabled: true, hint: "from Jan 28" },
+            { value: "custom", label: "Custom" },
+            { value: "none", label: "None" },
+          ]}
+          custom={{ value: "custom", children: <DayRangeCalendar months={1} value={custom} max={last} onValueChange={setCustom} className="p-0" /> }}
+        />
+      }
+      status={<StatusNote action={{ label: "Retry", onClick: () => {} }}>Amazon is 3 hours behind</StatusNote>}
+    />
+  );
+}
+
+/** Pages under a page lead the row, and the period can be a range of its own. */
+export function NavControls() {
+  const [week, setWeek] = React.useState(0);
+  return (
+    <ControlRow
+      title="Peak season"
+      lead={<SegmentedNav aria-label="Peak season" items={[{ href: "#plan", label: "Plan", active: true }, { href: "#stock", label: "Stock" }, { href: "#ads", label: "Ads" }]} />}
+      period={<PeriodStepper label={week === 0 ? "8 weeks to Jan 3" : "8 weeks to Nov 8"} previous={{ label: "Previous 8 weeks", onStep: week === 0 ? () => setWeek(-1) : null }} next={{ label: "Next 8 weeks", onStep: week === 0 ? null : () => setWeek(0) }} />}
+      status={<StatusNote caution={false}>Updated 9:40 AM</StatusNote>}
+    />
+  );
+}

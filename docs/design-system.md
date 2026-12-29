@@ -645,7 +645,8 @@ One table, one look, three components. Pick by the job:
 | --- | ---- |
 | **`DataTable`** | A list people sort, search, filter, select or export: an index page's main list, a queue, a roster. At any size. |
 | **`Table` parts** | A small read-only table in a card or a detail page, an editable grid, anything whose cells `DataTable` can't express, and any table a server component renders. |
-| **`ReportTable`** | A financial statement: the P&L, a balance sheet, a matrix by month. |
+| **`StatementTable`** | A financial statement: the P&L, a month grid, quarters or brands side by side. |
+| **`ReportTable`** | Statements built before 0.11.0. |
 
 Never a hand-built `<table>`: the `Table` parts are that table, already in the
 standard look.
@@ -660,8 +661,8 @@ standard look.
   <TableBody>{stock.map((s) => <TableRow key={s.id}><TableCell>{s.name}</TableCell><TableCell numeric>{formatNumber(s.qty)}</TableCell></TableRow>)}</TableBody>
 </Table>
 
-// ReportTable: the statement.
-<ReportTable sections={pnl} periods={months} view="monthly" />
+// StatementTable: the statement.
+<StatementTable aria-label="Profit and loss" columns={months} rows={pnl} display="both" />
 ```
 
 - **Container.** The card recipe (`rounded-lg bg-card shadow-card`, no border),
@@ -1034,71 +1035,53 @@ a horizontal stat row filling the width, and a thin proportional bar. Colour mar
 
 ### Financial statements (P&L pattern)
 
-A multi-period statement (the P&L, `app/(app)/finance/pnl`) is a *reading*
-surface, not a spreadsheet. Keep the default calm:
+A statement is a *reading* surface, not a spreadsheet. It is a number page (see
+[Number pages](#number-pages)) whose table is a `StatementTable`.
 
-- **Model the operational waterfall, and don't fudge it.** Revenue − Direct
-  COGS = Deal Gross Profit; Deal GP − Operational Expenses = Operating
-  Contribution. COGS lines never reappear under OpEx. Direct COGS, Deal GP, and
-  OpEx are *derived* from component metrics (`COGS_KEYS` / `OPEX_KEYS`); the
-  legacy stored `gpTotal` source is presented as Operating Contribution. Do not display
-  EBITDA until the overhead layer (payroll, rent, software) is included. If a
-  stored figure doesn't reconcile
-  (e.g. Operating Contribution ≠ Deal GP − Operational Expenses), show the stored value and **flag it** with a
-  warning + tooltip — never silently correct it.
-- **One period at a time.** Use one Period control for Selected month, QTD, YTD,
-  and trailing 12 months. The control also owns its through-month; do not render
-  a separate row of year tabs.
-- **One page skeleton for both views:** page controls → a single
-  full-width **chart card** → the full-width table. Switching Summary↔Monthly
-  swaps only the table region; the chart card is identical and stays put. The
-  **Summary/Monthly switch is a segmented control on the table's header**
-  (top-right, attached to the table it controls) — not on the year-tab row. The
-  Options popover holds only true display prefs (projection, full numbers,
-  show-empty-rows). `view`, `comparison`, `period`, and `month` all persist in the URL, so a
-  configured view survives refresh and is shareable.
-- **The chart is driven by a metric dropdown** (Revenue, Direct COGS, Deal
-  Gross Profit, Deal GP Margin, Operational Expenses, Operating Contribution)
-  in its own header; the statement's total + margin rows are also
-  click-to-plot (a shortcut, not the only path).
-- **Comparison is one page-level control** — a `vs forecast / vs last year`
-  segmented toggle in the page header (no "off"). It drives the **chart's
-  comparison series**, the Summary delta column, and in Monthly the **grid
-  tints + pacing** (both vs-forecast only; vs-last-year shows no tints). Summary
-  shows one delta column for the chosen comparison: plain colored numerals
-  (`+8%`, or `+2.4pp` for rate rows), right-aligned, expenses flip good/bad. In
-  Monthly, cell tints mean off-plan:
-  only vs-forecast, only section-total rows, only closed months, only ≥10%.
-- **The in-progress month is not a closed month.** Derive the live month from
-  the reporting-timezone "now" (never hardcode it), and make the marker and the
-  styling agree. The current month renders muted like a forecast cell with an
-  `MTD` header, is column-highlighted, and is excluded from exception tinting
-  and from the pacing calculation until it closes. Closed months keep normal
-  actual styling; the actual/forecast divider sits on the last closed month.
-- **The comparison follows the selected period.** A month, QTD, YTD, or TTM
-  selection is measured against forecast or last year over the same months.
-  Never compare partial actuals with a full-year baseline. A cumulative
-  **pacing** row (actual vs forecast over closed months, colored text only) sits
-  at the foot of the Monthly grid when comparing vs forecast.
-- **Hide dead rows.** All-zero line items are noise — hidden by default,
-  revealed by a "show empty rows" audit toggle. Section totals always show.
-- **Editing lives with the data, not the view.** Target-setting (Goals) is its
-  own sidebar destination, not a button on the viewing dashboard.
-- **Every number answers "what's inside?"** Wire `ReportTable`'s `onCellClick`
-  (and `onRowClick`) to open a `Drawer` of the underlying transactions for that
-  cell (the Ramp/Digits pattern) — interactive cells become full-cell buttons
-  with a hover affordance and native keyboard access. A figure you can't drill
-  into is a figure the reader can't trust.
+- **One page skeleton:** `ControlRow`, then a `ChartCard` with `SummaryTiles`
+  over a `NumberChart`, then the `StatementTable`. The tiles pick what the chart
+  shows, so there is no metric dropdown. Summary, Quarterly and Monthly swap only
+  the table. The switch stands in the control row (`max-sm:hidden`), and on a
+  phone the page puts it full width right above the table instead.
+- **Lines are quiet, results speak.** `kind="result"` is semibold with a dollar
+  sign and a rule above it; `"headline"` is the one line the statement is read
+  for, on a soft blue ground. Everything else is plain, without a dollar sign.
+- **Only results are green or red.** A cost that grew with revenue is gray. No
+  tinted cells, no arrows: the change column says it. Give a line `good="down"`
+  when growing is bad by itself (returns, refunds).
+- **`$`, `%` or both** is one switch in the row (`DisplaySwitch` → `display`).
+  With both, the share stands under the figure. Thousands or full figures is a
+  menu in the table's corner.
+- **One comparison for the whole page**, from `CompareMenu`. It drives the tiles,
+  the chart and the change column, over the same months as the period. Never
+  hold part of a year against a full one: a plan for two months comes with the
+  column's figure over the same two (`against.now`), and its `note` names them.
+- **The month that is not over says Open in the head** (`open`) and its chart
+  column is hatched. A line that is not booked yet prints `text: "Not closed"`
+  with a `reason`; a plan standing in for a result is `planned`, in italics.
+- **A dash means not known, blank means nothing to say.** `value: null` prints a
+  dash; a line without the cell is blank. A percent against zero or a loss is
+  blank, because it says nothing; from a profit to a loss it stands. Neither is
+  ever a 0. A figure still on its way is `loading`, never a dash.
+- **A figure that needs a look has a yellow dot** (`caution`), and its card says
+  why. The figure keeps its color.
+- **Every number answers "what's inside?"** A cell with `onOpen` opens a
+  `FigurePanel` beside it: the exact amount, what it is held against, and what
+  moved it, largest first, adding up to the change. A figure you can't open is a
+  figure the reader can't trust.
+- **Months that do not fit scroll, whole ones only,** between the names and the
+  `pinned` totals. Twelve months of full dollars fit at 1280.
+- **The waterfall adds up, and don't fudge it.** Every result is the lines above
+  it. If a stored figure does not reconcile, show the stored one and flag it with
+  a `reason`; never silently correct it.
+- **Hide dead rows.** Lines that are zero in every column stay out unless the
+  page has a switch for them. Results always show.
+- **Editing lives with the data, not the view.** Setting targets is its own page.
+- **The file holds every line.** `statementExport` writes whole dollars and plain
+  numbers, open lines or not, whatever the table prints.
 
-`ReportTable` implements this section's shell: a real `<table>` with the same
-header as `DataTable` (36, solid muted, 12 / 500, 16 on the outer edges), body
-and section rows 36, and the table number format by default (`formatNumber`:
-a real minus sign, `—` for nothing). Two chart details it pairs with:
-the current-vs-projected line is one `LineChart` series with **`partialFrom`**
-(solid up to the last closed month, dashed after — not two series); and when a
-chart carries a comparison, give `ChartCard`'s legend items a `key` + a
-render-prop child so the legend **toggles series on/off** (the chart stays a
-dumb primitive; the card hands you the hidden keys).
+`ReportTable` still draws the statements built before 0.11.0. New ones use
+`StatementTable`, and a page moves over when it is next worked on.
 
 ## Number pages
 
@@ -1108,27 +1091,36 @@ Data display.
 
 | Part | Component |
 | --- | --- |
+| The controls on top | `ControlRow`: period, filter, compare at the left; view, `$`/`%`, export at the right |
 | The figures over the chart | `SelectorTiles` (one or two picked) or `SummaryTiles` (a statement's results, one picked), in `ChartCard`'s `tiles` slot |
 | The chart | `NumberChart`, with `ChartViewSwitch` in `ChartCard`'s `controls` |
 | The card behind a figure | `FigureCard`. The chart opens its own; a `DataTable` column takes `card`; anything else is wrapped in `FigureHover` |
 | How much it moved | `ChangeFigure`; `RatingPill` for a review rating |
 | What a total is made of | `BreakdownCard`: table, bars or pie, one height |
+| A statement or a month grid | `StatementTable`; `FigurePanel` for what is behind a figure |
 | Figures as text | `formatFigure`, `formatDifference`, `formatCompact` |
 
 - **The page says which way is better, never the color.** `good="up"` (revenue,
   margin), `"down"` (refund rate, CPA, returns) or `"none"` (spend, costs that
   follow revenue). `changeTone` turns it into green, red or gray.
+- **One control row, always in the same order.** What the figures are of stands at
+  the left: the period with its arrows, Filter, `vs …`. How they show stands at
+  the right: view, `$`/`%`, export. Everything that narrows the page is in the one
+  Filter button, which counts what is on. A page's own views can lead the row as
+  a `SegmentedNav`. On a phone the period, filter and export share the first line.
 - **No color key.** Pointing at a column names everything in it: two periods side
   by side with each channel, or one figure against its plan or last year. On a
   phone a tap opens it over the chart; the arrow keys walk through it; a screen
   reader gets a table.
 - **A missing figure is a gap, never a 0.** Pass `null`. A line breaks there, a
   column is absent, the tile shows a dash and its `reason`.
+- **An amount is never cut.** Where a tile is narrow its notes go to a second line.
 - **A month that is not over is hatched** from what is there so far (`values`) up
   to where it should land (`expected`). The card says To date, Expected and
   Estimate. Without `expected` the whole column is hatched.
 - **The plan is a mark across the column** and last year a lighter column beside
-  it. In the line view the plan is a thin ink line and last year is dashed.
+  it. In the line view the plan is a thin ink line and last year is dashed. Over
+  stacked columns last year is a short blue mark.
 - **The second figure is an ink line on the right axis**, on the same gridlines
   and the same zero. Pass `second={null}` where one can be picked, so the chart
   keeps its size.
@@ -1165,11 +1157,12 @@ alternatives) at a glance is worth the space.** Three species:
   content already in view.
 
 The test that the rule is right, not a rationalization: audit an existing page
-and every control should already land where the rule puts it. On `/finance/pnl`:
-comparison basis (2, frequent, glanceable → **segmented**); brand (5, occasional
-→ **dropdown**); Summary/Monthly (2, frequent → **segmented**); chart metric (5,
-occasional → **dropdown**); reporting period (preset plus through-month →
-**popover**). All five land where the rule predicts.
+and every control should already land where the rule puts it. On a P&L:
+Summary/Quarterly/Monthly (3, frequent → **segmented**); `$`/`%`/Both (3,
+frequent → **segmented**); what it is held against (a few, set and forget →
+**dropdown**); brand (many, occasional → **Filter**); reporting period (kind plus
+month → **popover**, with arrows for the next one). All land where the rule
+predicts.
 
 ### Page tabs — always at the top, full-width
 
@@ -1350,7 +1343,7 @@ system and add it below — the second copy is the signal to extract, never to f
   `TableCaption`, `TableNull`, `useTableSort`; server-safe from
   `@curvgroup/design-system/table`), `SummaryStrip` (full-width breakdown above a
   table), `StatCard` / `StatGroup` / `BreakdownRow`, `Sparkline`, `LineChart`,
-  `BarChart`, `BarBreakdown`, `ChartCard`, `ReportTable` (P&L / matrix grid),
+  `BarChart`, `BarBreakdown`, `ChartCard`, `StatementTable` (P&L / month grid),
   the number page parts (`NumberChart`, `ChartViewSwitch`, `SelectorTiles`,
   `SummaryTiles`, `BreakdownCard`, `FigureCard`, `FigureHover`, `ChangeFigure`,
   `RatingPill`; see [Number pages](#number-pages)),

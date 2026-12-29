@@ -9,6 +9,8 @@ import {
   RatingDemo,
   StatementChartDemo,
 } from "./number-demos";
+import { DayControls, MonthControls, NavControls } from "./control-demos";
+import { MonthGridDemo, StatementDemo, StatementKindsDemo, StatementPageDemo } from "./statement-demos";
 import {
   Bell,
   BookOpen,
@@ -1871,6 +1873,62 @@ const byPo = (line) => line.po;
       { title: "Lines", canvas: "plain", render: () => <NumberPageDemo start="line" hub={false} /> },
       { title: "Loading", canvas: "plain", render: () => <NumberPageDemo loading /> },
       { title: "Losses, gaps, many columns, nothing found", canvas: "plain", render: () => <NumberChartStatesDemo /> },
+    ],
+  },
+  {
+    slug: "control-row",
+    name: "Control Row",
+    group: "Data display",
+    isNew: true,
+    summary:
+      "The row on top of a page with figures. What they are of at the left (period, filter, compare), how they show at the right (view, $ or %, export), always in this order. The arrows move one period; the label opens the choice.",
+    usage: `import { CompareMenu, ControlRow, DisplaySwitch, ExportMenu, FilterMenu, MonthPeriodStepper, statementExport } from "@curvgroup/design-system";
+
+<ControlRow
+  title="Profit and loss"
+  period={<MonthPeriodStepper value={period} onValueChange={setPeriod} max={{ year: 2026, month: 11 }} />}
+  filter={<FilterMenu groups={groups} value={filter} onValueChange={setFilter} />}
+  compare={<CompareMenu options={options} value={against} onValueChange={setAgainst} />}
+  display={<DisplaySwitch value={display} onValueChange={setDisplay} />}
+  actions={<ExportMenu filename="profit-and-loss" table={() => statementExport({ columns, rows, display })} />}
+/>`,
+    demos: [
+      { title: "Months", canvas: "plain", render: () => <MonthControls /> },
+      { title: "Days", canvas: "plain", render: () => <DayControls /> },
+      { title: "Pages in the row", canvas: "plain", render: () => <NavControls /> },
+    ],
+  },
+  {
+    slug: "statement-table",
+    name: "Statement Table",
+    group: "Data display",
+    isNew: true,
+    summary:
+      "A P&L, a month grid, quarters or brands side by side: one table, and the columns say which. Results are semibold, carry the only dollar signs and are the only lines in green or red. Every figure opens a card, or a panel with what moved it. Whole columns scroll between the names and the totals.",
+    usage: `import { StatementTable } from "@curvgroup/design-system";
+
+<StatementTable
+  aria-label="Profit and loss"
+  display="both"
+  columns={[
+    { key: "oct", label: "Oct", fullLabel: "Oct 2026" },
+    { key: "nov", label: "Nov", fullLabel: "Nov 2026", open: true },
+    { key: "total", label: "Total", tone: "strong", pinned: true },
+    { key: "vs", label: "vs Plan", pinned: true, change: { of: "total" } },
+  ]}
+  rows={[
+    { key: "revenue", label: "Revenue", kind: "result", cells: { oct: { value: 1689200, share: 100 }, total: { value: 15505400, share: 100, against: { value: 15624000, label: "Plan" } } } },
+    { key: "ads", label: "Marketing", cells: { oct: { value: 61100, share: 3.6 } } },
+  ]}
+/>`,
+    demos: [
+      { title: "A statement page", canvas: "plain", render: () => <StatementPageDemo /> },
+      { title: "Summary", canvas: "plain", render: () => <StatementDemo view="summary" /> },
+      { title: "Brands side by side", canvas: "plain", render: () => <StatementDemo view="brands" /> },
+      { title: "Twelve months in full dollars", canvas: "plain", render: () => <MonthGridDemo /> },
+      { title: "Every kind of line and figure", canvas: "plain", render: () => <StatementKindsDemo /> },
+      { title: "Loading", canvas: "plain", render: () => <StatementDemo loading /> },
+      { title: "Nothing found", canvas: "plain", render: () => <MonthGridDemo none /> },
     ],
   },
   {
