@@ -1186,7 +1186,7 @@ one way so every dropdown in the app matches (never a native `<select>`):
   p-1 text-body text-foreground shadow-lg outline-none`.
 - **Item** — `flex items-center justify-between gap-3 rounded-sm px-2 py-1.5
   outline-none data-[highlighted]:bg-accent`; the selected item shows a trailing
-  `Check` (14px). `ChoiceMenu` and `CompareMenu` are the reference.
+  `Check` (14px). `ChoiceMenu` is the reference.
 
 ## Overlays & feedback — the interaction layer
 

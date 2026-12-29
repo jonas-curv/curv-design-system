@@ -121,6 +121,8 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
   const over = React.useRef(false);
 
   const hide = React.useCallback(() => {
+    // The focus was in the card: it goes back to the figure, not to the top of the page.
+    if (popup.current?.contains(popup.current.ownerDocument.activeElement)) (anchor as HTMLElement | null)?.focus({ preventScroll: true });
     clearTimeout(timer.current);
     over.current = false;
     if (waiting === hide) waiting = null;
@@ -128,7 +130,7 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
       if (was) lastClosedAt = Date.now();
       return false;
     });
-  }, []);
+  }, [anchor]);
   const show = React.useCallback(
     (delay: number) => {
       clearTimeout(timer.current);
@@ -146,9 +148,10 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
     if (!interactive || !open) return hide();
     over.current = false;
     lastClosedAt = Date.now();
-    if (popup.current?.contains(popup.current.ownerDocument.activeElement)) return;
     clearTimeout(timer.current);
     waiting = hide;
+    // With the focus in it, only another card opening puts it away.
+    if (popup.current?.contains(popup.current.ownerDocument.activeElement)) return;
     timer.current = setTimeout(hide, REACH);
   };
   const inCard = (target: EventTarget | null) => target instanceof Node && !!popup.current?.contains(target);
@@ -161,6 +164,23 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
   );
   // Switched off while it is up, as when its figure opens a panel: gone, or it would answer the panel's Escape.
   if (disabled && open) setOpen(false);
+  React.useEffect(() => {
+    if (disabled) hide();
+  }, [disabled, hide]);
+
+  /**
+   * What the card's button opens gives the focus back to where it was, and by then
+   * the card is gone. So the figure has the focus while the button does its work.
+   */
+  const press = (e: React.MouseEvent) => {
+    if (!(e.target instanceof Element) || !e.target.closest("a,button") || !anchor) return;
+    const from = anchor.ownerDocument.activeElement;
+    (anchor as HTMLElement).focus({ preventScroll: true });
+    setTimeout(() => {
+      // Nothing opened: the button has it again.
+      if (from instanceof HTMLElement && inCard(from) && anchor.ownerDocument.activeElement === anchor) from.focus({ preventScroll: true });
+    });
+  };
 
   // Escape, a tap elsewhere and a scroll on a phone all put the card away.
   React.useEffect(() => {
@@ -276,6 +296,9 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
                   onPointerLeave: (e: React.PointerEvent) => {
                     if (e.pointerType !== "touch") leave();
                   },
+                  onClickCapture: press,
+                  // React hands a press in the card on to the row the figure stands in.
+                  onClick: (e: React.MouseEvent) => e.stopPropagation(),
                   onBlur: (e: React.FocusEvent) => {
                     if (!inCard(e.relatedTarget) && e.relatedTarget !== anchor && !over.current) hide();
                   },

@@ -593,3 +593,47 @@ test('seven tiles stand in one row where there is room', async () => {
   const c = await mount(h(ds.SelectorTiles, { items, selected: ['t0'], onSelectedChange() {} }));
   assert.match(c.querySelector('[role=group]').className, /grid-cols-7/);
 });
+
+test('a press in a card stays in the card, and what its button opens gives the focus back to the figure', async () => {
+  const rows = [];
+  const during = [];
+  let opens = null;
+  const action = h('button', { type: 'button', onClick: () => { during.push(document.activeElement.id); opens?.focus(); } }, 'Open');
+  const c = await mount(h('div', { onClick: () => rows.push('row') },
+    h(ds.FigureHover, { interactive: true, card: h('div', null, h('p', null, 'Words'), action) }, h('span', { id: 'figure' }, '104%')), h('button', { id: 'elsewhere' }, 'Elsewhere')));
+  await act(async () => { c.querySelector('#figure').dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); });
+  await act(async () => { await new Promise((r) => setTimeout(r, 150)); });
+  const card = document.querySelector('[role=group][data-open]') ?? [...document.querySelectorAll('[role=group]')].find((el) => /Words/.test(el.textContent));
+  const button = card.querySelector('button');
+  await act(async () => { card.querySelector('p').click(); });
+  await act(async () => { button.focus(); button.click(); await new Promise((r) => setTimeout(r, 5)); });
+  assert.deepEqual(rows, [], 'the row is not pressed');
+  assert.deepEqual(during, ['figure']);
+  assert.equal(document.activeElement, button, 'nothing opened, so the button has the focus again');
+  opens = c.querySelector('#elsewhere');
+  await act(async () => { button.click(); await new Promise((r) => setTimeout(r, 5)); });
+  assert.equal(document.activeElement.id, 'elsewhere', 'what opened keeps it');
+});
+
+test('a tile with a mark keeps its button while it loads, and a tile that opens a list never counts as picked', async () => {
+  const picked = [];
+  const tiles = (loading, selected = ['s']) => h(ds.SelectorTiles, { selected, onSelectedChange: (keys) => picked.push(keys), items: [
+    { key: 'l', label: 'Late', value: 3, onOpen() {} },
+    { key: 's', label: 'Sales', value: 10, mark: h('i', { id: 'mark' }), loading },
+    { key: 'o', label: 'Orders', value: 4 },
+  ] });
+  const c = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(c);
+  await act(async () => root.render(tiles(false)));
+  const sales = () => [...c.querySelectorAll('[role=checkbox]')].find((b) => /Sales/.test(b.textContent));
+  const before = sales();
+  await act(async () => root.render(tiles(true)));
+  assert.equal(sales(), before);
+  assert.ok(c.querySelector('#mark').closest('[hidden]'));
+  await act(async () => root.render(tiles(false, ['l', 's'])));
+  assert.match(sales().innerHTML, /--data-1/);
+  await act(async () => [...c.querySelectorAll('[role=checkbox]')].find((b) => /Orders/.test(b.textContent)).click());
+  assert.deepEqual(picked, [['s', 'o']]);
+  await act(async () => root.unmount());
+  c.remove();
+});

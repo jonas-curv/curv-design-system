@@ -85,17 +85,17 @@ export function nextSelected(selected: readonly string[], key: string, max: 1 | 
   return first === undefined || max === 1 ? [key] : [first, key];
 }
 
-export function SelectorTiles({ items, selected, onSelectedChange, max = 2, loading, className, "aria-label": ariaLabel = "Figures" }: SelectorTilesProps) {
+export function SelectorTiles({ items, selected: given, onSelectedChange, max = 2, loading, className, "aria-label": ariaLabel = "Figures" }: SelectorTilesProps) {
+  const selected = given.filter((key) => !items.find((item) => item.key === key)?.onOpen);
   return (
     <div className={cn("@container", className)}>
       <div role="group" aria-label={ariaLabel} aria-busy={loading || undefined} className={cn("grid gap-1 p-2", SELECTOR_COLUMNS[Math.min(8, Math.max(1, items.length))])}>
         {items.map((item) => {
           const place = selected.indexOf(item.key);
-          const on = place >= 0 && !item.onOpen;
+          const on = place >= 0;
           const color = place === 1 ? "var(--foreground)" : "var(--data-1)";
           const missing = item.value == null || !Number.isFinite(item.value);
           const busy = loading || item.loading;
-          const marked = item.mark != null && !busy;
           const figure = <span className={cn(FIGURE, missing ? "text-muted-foreground/60" : "text-foreground")}>{missing ? EMPTY : formatFigure(item.value, item.unit)}</span>;
           const tile = (
             <button
@@ -135,7 +135,7 @@ export function SelectorTiles({ items, selected, onSelectedChange, max = 2, load
                   // The change drops under a figure that leaves it no room; it is never cut.
                   <span className={FIGURE_LINE}>
                     {figure}
-                    {marked && <span className="size-5 self-center" />}
+                    {item.mark != null && <span className="size-5 self-center" />}
                     {missing
                       ? item.reason && <span className="text-caption text-muted-foreground">{item.reason}</span>
                       : (item.change !== undefined || item.previous !== undefined) && (
@@ -167,12 +167,12 @@ export function SelectorTiles({ items, selected, onSelectedChange, max = 2, load
             ) : (
               tile
             );
-          if (!marked) return whole;
-          // The same lines again, unseen and out of the way, so the mark lands in the gap the button leaves for it.
+          if (item.mark == null) return whole;
+          // Also while it loads, or the button would be a new one and lose the focus. The same lines again, unseen and out of the way, so the mark lands in the gap the button leaves for it.
           return (
             <div key={item.key} className="relative grid min-w-0">
               {whole}
-              <div className="pointer-events-none absolute inset-0 whitespace-nowrap pb-2 pl-3 pr-1 pt-2 @min-[540px]:pr-3">
+              <div hidden={busy} className="pointer-events-none absolute inset-0 whitespace-nowrap pb-2 pl-3 pr-1 pt-2 @min-[540px]:pr-3">
                 <div aria-hidden className="h-[18px]" />
                 <div className="mt-1 flex min-h-[26px] items-center">
                   <div className={FIGURE_LINE}>

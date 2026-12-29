@@ -199,10 +199,10 @@ test('no-hyphen-minus: a hyphen as the minus before "$" in a template string war
 /* ---- number pages (0.12.0) ---- */
 
 test('no-raw-recharts: a chart built on recharts, however it is loaded; its types are fine', () => {
-  for (const bad of ['import { LineChart } from "recharts";', 'const { Pie } = await import("recharts");', 'const r = require("recharts");', 'import { x } from "recharts/es6/util";']) {
+  for (const bad of ['import { LineChart } from "recharts";', 'const { Pie } = await import("recharts");', 'const r = require("recharts");', 'import { x } from "recharts/es6/util";', 'export { LineChart } from "recharts";', 'export * from "recharts";']) {
     assert.deepEqual(rules(lint(bad)), ['curv/no-raw-recharts'], bad);
   }
-  for (const ok of ['import type { TooltipProps } from "recharts";', 'import { NumberChart } from "@curvgroup/design-system";', 'import x from "recharts-to-png";']) {
+  for (const ok of ['import type { TooltipProps } from "recharts";', 'import { type TooltipProps } from "recharts";', 'export type { TooltipProps } from "recharts";', 'import { NumberChart } from "@curvgroup/design-system";', 'import x from "recharts-to-png";']) {
     assert.deepEqual(rules(lint(ok)), [], ok);
   }
 });
@@ -219,6 +219,14 @@ test('no-hand-made-number: money, percents and short figures written by hand', (
     'const a = n?.toFixed(1) + "%";',
     'const A = () => <b>${n.toFixed(2)}</b>;',
     'const A = () => <b>{share.toFixed(1)}%</b>;',
+    'const A = () => <b>{share.toFixed(1)}{"%"}</b>;',
+    'const a = `${Math.round(x * 100)}% of plan`;',
+    'const a = `$${Math.round(n)}`;',
+    'const a = `$${money.format(n)}`;',
+    'const a = `${(n / 1e6).toFixed(1)}M`;',
+    'const a = `${n ? n.toFixed(1) : 0}%`;',
+    'n.toLocaleString("en-US", { style: "currency" as const });',
+    'const usd = { style: "currency", currency: "USD" };',
   ]) {
     assert.deepEqual(rules(lint(bad)), ['curv/no-hand-made-number'], bad);
   }
@@ -234,6 +242,13 @@ test('no-hand-made-number leaves counts, dates, CSS lengths, drawings and tests 
     'const A = () => <rect width={`${share.toFixed(1)}%`} />;',
     'const s = { left: `${x.toFixed(2)}%` };',
     'const x = `${((a / b) * 100).toFixed(3)}%`;',
+    'const width = `${share.toFixed(1)}%`;',
+    'bar.style.width = `${Math.round(share)}%`;',
+    'bar.style.setProperty("--w", `${share.toFixed(1)}%`);',
+    'const A = () => <text x={`${x.toFixed(1)}%`} />;',
+    'const s = { gridTemplateColumns: `${a.toFixed(1)}% 1fr`, marginLeft: `${Math.round(b)}%` };',
+    'const A = () => <i className={`w-[${Math.round(share)}%]`} />;',
+    'const sql = `select $${i + 1}`;',
   ]) {
     assert.deepEqual(rules(lint(ok)), [], ok);
   }

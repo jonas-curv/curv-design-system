@@ -47,6 +47,7 @@ export function formatCompact(value: Figure, unit: FigureUnit = "money"): string
   const size = Math.abs(value);
   // 999,500 and up would round to "1000K".
   if (size < 999.5) return formatFigure(value, unit);
+  // eslint-disable-next-line curv/no-hand-made-number -- this is the shared formatter
   const short = size >= 999_500 ? `${(size / 1e6).toFixed(2)}M` : `${Math.round(size / 1e3)}K`;
   return `${value < 0 ? MINUS : ""}${unit === "number" ? "" : "$"}${short}`;
 }
