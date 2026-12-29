@@ -137,13 +137,16 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
     (delay: number) => {
       clearTimeout(timer.current);
       const up = () => {
+        // An open figure panel says it all, and Escape is the panel's.
+        const panel = anchor?.ownerDocument.querySelector("[data-figure-panel][data-open]");
+        if (panel && !panel.contains(anchor)) return;
         if (waiting && waiting !== hide) waiting();
         setOpen(true);
       };
       if (delay === 0) up();
       else timer.current = setTimeout(up, delay);
     },
-    [hide],
+    [hide, anchor],
   );
   /** The pointer left the figure or its card. It may be on its way to the other. */
   const leave = () => {
@@ -282,7 +285,7 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
       {shown && (
         <T.Root open disableHoverablePopup={!interactive}>
           <T.Portal>
-            <T.Positioner anchor={anchor} side={side} align={align} sideOffset={interactive ? 0 : 4} collisionPadding={16} className={cn("z-50", !interactive && "pointer-events-none")}>
+            <T.Positioner anchor={anchor} side={side} align={align} sideOffset={interactive ? 0 : 4} collisionPadding={16} className={cn("z-50 transition-none", !interactive && "pointer-events-none")}>
               <T.Popup
                 {...size}
                 ref={popup}

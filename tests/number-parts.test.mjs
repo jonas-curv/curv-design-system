@@ -4,7 +4,7 @@
 import './dom-setup.mjs';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
@@ -1072,4 +1072,57 @@ test("a page's chart is at least 230 high there, a small one stays low", async (
 test("a statement's heading stays under the page's own bar at any size", async () => {
   const c = await mount(h(ds.StatementTable, { 'aria-label': 'Statement', stickyTop: 56, columns: [{ key: 'jan', label: 'Jan' }], rows: [{ key: 'rev', label: 'Revenue', cells: { jan: { value: 5 } } }] }));
   assert.equal(c.querySelector('section').style.getPropertyValue('--sticky-top'), 'calc(56px / var(--number-scale, 1))');
+});
+
+/* ---- a rare count, and the middle of the pie ---- */
+
+test('a rare count stands in a band under the chart, on the card and in the table', async () => {
+  const c = await mount(h(ds.NumberChart, {
+    label: 'Cost by week',
+    periods: ['W1', 'W2', 'W3', 'W4'],
+    metric: { label: 'Cost', values: [100, 200, 300, 400] },
+    strip: { label: 'New Silver+', short: 'Silver+', values: [0, 2, 0.5, null, 9], previous: [1, 1, 1, 1] },
+  }));
+  const band = [...c.querySelectorAll('[aria-hidden]')].find((el) => /^Silver\+/.test(el.textContent) && el.style.height === '54px');
+  assert.ok(band);
+  const dots = [...band.querySelectorAll('.rounded-full')];
+  assert.deepEqual(dots.map((el) => el.textContent), ['', '2', '0.5'], 'a speck for none, nothing for not known or past the last period');
+  assert.deepEqual(dots.map((el) => parseFloat(el.style.width)), [3, 26, 22]);
+  const chart = c.querySelector('[aria-roledescription=chart]');
+  await key(chart, 'Home');
+  await key(chart, 'ArrowRight');
+  await key(chart, 'ArrowRight');
+  assert.match(text(c), /New Silver\+0\.5/);
+  assert.match(text(c.querySelector('[aria-live]')), /W3: Cost \$300, New Silver\+ 0\.5/);
+  assert.deepEqual([...c.querySelectorAll('tbody tr')].map((tr) => tr.lastChild.textContent), ['0', '2', '0.5', 'not known']);
+});
+
+test('without a strip the chart is what it was, and a compared one has the count of both periods', async () => {
+  const props = { label: 'Cost', periods: ['W1', 'W2'], metric: { label: 'Cost', values: [100, 200], previous: [90, 210] }, previousPeriodNames: ['P1', 'P2'] };
+  assert.equal(renderToString(h(ds.NumberChart, { ...props, strip: null })), renderToString(h(ds.NumberChart, props)));
+  const c = await mount(h(ds.NumberChart, { ...props, strip: { label: 'New Silver+', values: [3, 1], previous: [2, 1] } }));
+  await key(c.querySelector('[aria-roledescription=chart]'), 'Home');
+  assert.match(text(c), /New Silver\+32Up 50\.0%/);
+});
+
+test('the pie shows the part the page names in its middle, and else the largest', async () => {
+  const items = [{ key: 'partner', label: 'Partner', value: 600 }, { key: 'ours', label: 'Ours', value: 300 }, { key: 'makers', label: 'Makers', value: 100 }, { key: 'loss', label: 'Loss', value: -5 }];
+  const middle = (props) => text(renderedPie(props).querySelector('.pointer-events-none'));
+  const renderedPie = (props) => {
+    const box = document.createElement('div');
+    box.innerHTML = renderToString(h(ds.BreakdownCard, { title: 't', nameLabel: 'n', valueLabel: 'v', items, defaultView: 'pie', ...props }));
+    return box;
+  };
+  assert.equal(middle({}), '60.0%Partner');
+  assert.equal(middle({ middle: 'ours' }), '30.0%Ours');
+  assert.equal(middle({ middle: 'gone' }), '60.0%Partner');
+  assert.equal(middle({ middle: 'loss' }), '60.0%Partner', 'a loss has no share');
+  assert.equal(middle({ middle: 'none', items: [...items, { key: 'none', label: 'None', value: 0 }] }), '0%None');
+});
+
+test('every popup is placed at once, also in an app that gives everything a transition', () => {
+  const dir = new URL('../src/components/', import.meta.url);
+  const placed = readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.tsx')).flatMap((f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/<\w+\.Positioner\b[\s\S]*?className=(?:"([^"]*)"|\{cn\("([^"]*)")/g)].map((m) => [f, m[1] ?? m[2]]));
+  assert.ok(placed.length >= 8);
+  assert.deepEqual(placed.filter(([, classes]) => !classes.split(' ').includes('transition-none')), []);
 });

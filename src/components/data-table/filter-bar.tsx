@@ -346,7 +346,7 @@ function AddFilterMenu<Row>({
         {mode === "filter" ? <IconFunnel className="size-4" /> : <IconPlus className="size-3.5" />}
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Positioner side="bottom" align="start" sideOffset={6} className="z-50">
+        <Menu.Positioner side="bottom" align="start" sideOffset={6} className="z-50 transition-none">
           <Menu.Popup {...size} className={MENU_POPUP}>
             {defs.map((def) =>
               isRangeDef(def) ? (
@@ -360,7 +360,7 @@ function AddFilterMenu<Row>({
                     <IconCaret className="size-3.5 text-muted-foreground" />
                   </Menu.SubmenuTrigger>
                   <Menu.Portal>
-                    <Menu.Positioner side="inline-end" align="start" sideOffset={2} className="z-50">
+                    <Menu.Positioner side="inline-end" align="start" sideOffset={2} className="z-50 transition-none">
                       <Menu.Popup {...size} className={cn(MENU_POPUP, "max-h-72 overflow-y-auto")}>
                         {def.options.length === 0 ? (
                           <div className="px-2 py-1.5 text-muted-foreground">No options</div>

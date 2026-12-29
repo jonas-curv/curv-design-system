@@ -188,7 +188,7 @@ export interface StatementTableProps {
   expanded?: ReadonlySet<string>;
   defaultExpanded?: Iterable<string>;
   onExpandedChange?: (expanded: ReadonlySet<string>) => void;
-  /** Opens on the newest column, at the right, and stays there until someone scrolls. New columns start it over. */
+  /** Opens on the newest column, at the right, and stays there until someone scrolls. Another first column starts it over. */
   startAtEnd?: boolean;
   /** Px from the top of the page where the head stays: the height of the app's top bar. */
   stickyTop?: number;
@@ -484,11 +484,16 @@ export function StatementTable({
       el.removeEventListener("scroll", scrolled);
     };
   }, [toEnd]);
+  // Other periods are another table. A comparison that comes or goes is not: who scrolled back keeps their place.
   // While every column is in view nothing can scroll, so it goes there again once they are not.
+  const firstColumn = columns[0]?.key;
   React.useEffect(() => {
     atEnd.current = !!startAtEnd;
     if (startAtEnd) toEnd();
-  }, [startAtEnd, columns.length, fits, toEnd]);
+  }, [startAtEnd, firstColumn, fits, toEnd]);
+  React.useEffect(() => {
+    if (atEnd.current) toEnd();
+  }, [columns.length, toEnd]);
 
   const firstPinned = drawn.findIndex((d) => d.column.pinned);
   const line = (d: Drawn, i: number) => d.part === "main" && (d.column.divider ?? i === firstPinned);

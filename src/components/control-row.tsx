@@ -9,6 +9,7 @@ import type { StatementExport } from "../lib/statement-export";
 import { Button, buttonClasses } from "./button";
 import { downloadCsv, downloadPdf } from "./data-table/export";
 import { Glyph } from "./glyphs";
+import { Input } from "./input";
 import { Menu, MenuItem, MenuRadioGroup, MenuRadioItem } from "./menu";
 import { Popover } from "./popover";
 import { SegmentedControl } from "./segmented-control";
@@ -42,8 +43,9 @@ export interface ControlRowProps {
 /**
  * ControlRow: how a page with figures opens. What it shows at the left (period,
  * filter, compare), how it shows it at the right (view, $ or %, export), in one row
- * and always in this order. On a phone the period, filter and export share the
- * first row, and the rest goes under them.
+ * and always in this order. Where the row folds, the right half stays at the right.
+ * On a phone the period, filter and export share the first row, and the rest goes
+ * under them.
  */
 export function ControlRow({ title, lead, period, filter, compare, more, status, view, display, actions, className }: ControlRowProps) {
   // On a phone each control fills its place, and the one with a label takes what is left.
@@ -63,11 +65,15 @@ export function ControlRow({ title, lead, period, filter, compare, more, status,
         {filter && <div className="shrink-0">{filter}</div>}
         {compare && <div className={cn("min-w-0 max-sm:order-3 max-sm:grow", fill)}>{compare}</div>}
         {more && <div className={cn("min-w-0 max-sm:order-3 max-sm:grow", fill)}>{more}</div>}
-        {(status || view || display || actions) && <div aria-hidden className="ml-auto max-sm:hidden" />}
-        {status && <div className="min-w-0 max-sm:order-6 max-sm:w-full">{status}</div>}
-        {view && <div className={cn("min-w-0 max-sm:order-5 max-sm:w-full", fill)}>{view}</div>}
-        {display && <div className={cn("max-sm:order-4 max-sm:grow-[99]", fill)}>{display}</div>}
-        {actions && <div className="flex shrink-0 items-center gap-2 max-sm:order-1">{actions}</div>}
+        {(status || view || display || actions) && (
+          // One group, so all of it folds at once. On a phone it is none: each control has its own place there.
+          <div className="max-sm:contents sm:ml-auto sm:flex sm:min-w-0 sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
+            {status && <div className="min-w-0 max-sm:order-6 max-sm:w-full">{status}</div>}
+            {view && <div className={cn("min-w-0 max-sm:order-5 max-sm:w-full", fill)}>{view}</div>}
+            {display && <div className={cn("max-sm:order-4 max-sm:grow-[99]", fill)}>{display}</div>}
+            {actions && <div className="flex shrink-0 items-center gap-2 max-sm:order-1">{actions}</div>}
+          </div>
+        )}
       </div>
     </Grows>
   );
@@ -185,6 +191,8 @@ export interface FilterMenuGroup {
   options: FilterMenuOption[];
   /** One at a time. */
   single?: boolean;
+  /** For a long list: a field above it that narrows it by name. This is its placeholder: "Search products". */
+  search?: string;
 }
 
 export interface FilterMenuToggle {
@@ -214,19 +222,19 @@ export function FilterMenu({ groups, value, onValueChange, toggles, label = "Fil
   const group = groups.find((g) => g.key === tab) ?? groups[0];
   const picked = group ? (value[group.key] ?? []) : [];
   const count = groups.reduce((sum, g) => sum + (value[g.key]?.length ?? 0), 0);
-  const pick = (option: string) => {
-    if (!group) return;
-    const on = picked.includes(option);
-    const next = on ? picked.filter((v) => v !== option) : group.single ? [option] : [...picked, option];
-    // Everything picked is the same as nothing picked.
-    const all = !group.single && next.length === group.options.length;
-    onValueChange({ ...value, [group.key]: all ? [] : next });
-  };
+  const search = React.useRef<HTMLInputElement>(null);
+  // Picked with the mouse, a tab with a search is ready to type in. The arrow keys stay on the tabs, and a finger opens no keyboard.
+  const mouse = React.useRef(false);
+  React.useEffect(() => {
+    if (mouse.current) search.current?.focus({ preventScroll: true });
+    mouse.current = false;
+  }, [tab]);
   return (
     <Popover
       align="start"
       aria-label={label}
-      className="w-66 p-1.5"
+      initialFocus={search}
+      className={cn("p-1.5", groups.length > 3 ? "w-84" : "w-66")}
       trigger={
         <Button variant="outline" aria-label={count ? `${label}, ${count} on` : label} className={cn(TRIGGER, "max-sm:w-11 max-sm:justify-center max-sm:px-0")}>
           <Glyph name="filter" size={16} className="text-muted-foreground" />
@@ -235,23 +243,19 @@ export function FilterMenu({ groups, value, onValueChange, toggles, label = "Fil
         </Button>
       }
     >
-      {groups.length > 1 && <SegmentedControl aria-label="Filter by" size="sm" className="mb-1 flex w-full *:flex-1" items={groups.map((g) => ({ value: g.key, label: g.label, count: value[g.key]?.length || undefined }))} value={group?.key} onValueChange={setTab} />}
-      {group && (
-        <div role="group" aria-label={group.label} className="max-h-80 overflow-y-auto overscroll-contain">
-          <button type="button" role="checkbox" aria-checked={picked.length === 0} onClick={() => onValueChange({ ...value, [group.key]: [] })} className={ROW}>
-            <Tick on={picked.length === 0} />
-            {group.all}
-          </button>
-          {group.options.map((o) => (
-            <button key={o.value} type="button" role="checkbox" aria-checked={picked.includes(o.value)} disabled={o.disabled} onClick={() => pick(o.value)} className={ROW}>
-              <Tick on={picked.includes(o.value)} off={o.disabled} />
-              {o.color && <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: o.color }} />}
-              <span className="min-w-0 flex-1 truncate">{o.label}</span>
-              {o.hint != null && <span className="shrink-0 text-muted-foreground">{o.hint}</span>}
-            </button>
-          ))}
+      {groups.length > 1 && (
+        <div onPointerDown={(e) => (mouse.current = e.pointerType === "mouse")} onKeyDown={() => (mouse.current = false)}>
+          <SegmentedControl
+            aria-label="Filter by"
+            size="sm"
+            className={cn("mb-1 flex w-full", groups.length > 3 ? "*:flex-auto *:px-2" : "*:flex-1")}
+            items={groups.map((g) => ({ value: g.key, label: g.label, count: value[g.key]?.length || undefined }))}
+            value={group?.key}
+            onValueChange={setTab}
+          />
         </div>
       )}
+      {group && <FilterOptions key={group.key} group={group} picked={picked} onPick={(next) => onValueChange({ ...value, [group.key]: next })} search={search} />}
       {toggles?.length ? (
         <div className="-mx-1.5 mt-1.5 border-t border-border px-1.5 pt-1.5">
           {toggles.map((t) => (
@@ -265,6 +269,47 @@ export function FilterMenu({ groups, value, onValueChange, toggles, label = "Fil
         </div>
       ) : null}
     </Popover>
+  );
+}
+
+/** One group's lines. What is typed stays only while the group is on show. */
+function FilterOptions({ group, picked, onPick, search }: { group: FilterMenuGroup; picked: string[]; onPick: (next: string[]) => void; search: React.RefObject<HTMLInputElement | null> }) {
+  const [text, setText] = React.useState("");
+  const words = text.trim().toLowerCase();
+  const options = words ? group.options.filter((o) => o.label.toLowerCase().includes(words)) : group.options;
+  const pick = (option: string) => {
+    const on = picked.includes(option);
+    const next = on ? picked.filter((v) => v !== option) : group.single ? [option] : [...picked, option];
+    // Everything picked is the same as nothing picked: all there are, not all that the search left.
+    onPick(!group.single && next.length === group.options.length ? [] : next);
+  };
+  return (
+    <>
+      {group.search && (
+        <Input ref={search} type="search" aria-label={group.search} placeholder={group.search} value={text} onChange={(e) => setText(e.target.value)} className="mb-1 sm:h-8 [&::-webkit-search-cancel-button]:hidden" />
+      )}
+      <div role="group" aria-label={group.label} className="max-h-80 overflow-y-auto overscroll-contain">
+        {!words && (
+          <button type="button" role="checkbox" aria-checked={picked.length === 0} onClick={() => onPick([])} className={ROW}>
+            <Tick on={picked.length === 0} />
+            {group.all}
+          </button>
+        )}
+        {options.map((o) => (
+          <button key={o.value} type="button" role="checkbox" aria-checked={picked.includes(o.value)} disabled={o.disabled} onClick={() => pick(o.value)} className={ROW}>
+            <Tick on={picked.includes(o.value)} off={o.disabled} />
+            {o.color && <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: o.color }} />}
+            <span className="min-w-0 flex-1 truncate">{o.label}</span>
+            {o.hint != null && <span className="shrink-0 text-muted-foreground">{o.hint}</span>}
+          </button>
+        ))}
+      </div>
+      {group.search && (
+        <p role="status" className="m-0 px-2 py-6 text-center text-muted-foreground empty:hidden">
+          {words && options.length === 0 ? "No matches" : ""}
+        </p>
+      )}
+    </>
   );
 }
 

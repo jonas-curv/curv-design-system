@@ -104,3 +104,31 @@ export function NavControls() {
     />
   );
 }
+
+const named = (names: string) => names.split(", ").map((label) => ({ value: label.toLowerCase(), label }));
+const PRODUCTS = named("Berry Pop, Blue Raspberry, Cherry Cola, Citrus Mix, Coconut Lime, Cream Soda, Grape Fizz, Green Apple, Lemon Ice, Mango Chili, Orange Cream, Passion Fruit, Peach Tea, Pineapple Mint, Pink Lemonade, Sour Watermelon, Strawberry Kiwi, Tropical Punch");
+
+/** Four lists, two of them long: a field narrows them by name. */
+export function ListControls() {
+  const [period, setPeriod] = React.useState<DayPeriodValue>({ from: new Date(2026, 10, 29), to: new Date(2026, 11, 28), preset: "last30" });
+  const [filter, setFilter] = React.useState<Record<string, string[]>>({ product: ["cherry cola", "mango chili"] });
+  return (
+    <ControlRow
+      title="Creators"
+      period={<DayPeriodStepper value={period} onValueChange={setPeriod} max={new Date(2026, 11, 28)} />}
+      filter={
+        <FilterMenu
+          groups={[
+            { key: "product", label: "Product", all: "All products", search: "Search products", options: PRODUCTS },
+            { key: "manager", label: "Manager", all: "All managers", search: "Search managers", options: named("Ada Quill, Ben Foss, Cleo Marsh, Dana Holt, Eli Birk, Fay Lund, Gus Rowe") },
+            { key: "level", label: "Level", all: "All levels", options: named("Bronze, Silver, Gold") },
+            { key: "source", label: "Source", all: "All sources", options: named("Requests, Referrals, Outreach") },
+          ]}
+          value={filter}
+          onValueChange={setFilter}
+        />
+      }
+      status={<StatusNote caution={false}>Updated 9:40 AM</StatusNote>}
+    />
+  );
+}

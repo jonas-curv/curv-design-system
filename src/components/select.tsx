@@ -59,7 +59,7 @@ export function Select({
         </S.Icon>
       </S.Trigger>
       <S.Portal>
-        <S.Positioner side="bottom" align="start" sideOffset={6} alignItemWithTrigger={false} className="z-50">
+        <S.Positioner side="bottom" align="start" sideOffset={6} alignItemWithTrigger={false} className="z-50 transition-none">
           <S.Popup {...size} className="max-h-[min(24rem,var(--available-height)/var(--number-scale,1))] min-w-[calc(var(--anchor-width)/var(--number-scale,1))] overflow-y-auto rounded-lg border border-border bg-popover p-1 text-body text-popover-foreground shadow-lg outline-none">
             {items.map((it) => (
               <S.Item

@@ -33,6 +33,8 @@ export interface PopoverProps {
    * card). By default focus moves into the popup and returns on close.
    */
   keepFocus?: boolean;
+  /** What takes the focus when it opens, such as a search field. Default the first control. A finger opens no keyboard with it. */
+  initialFocus?: React.RefObject<HTMLElement | null>;
   /**
    * Extra classes on the popup panel. The panel ships opinionated padding
    * (`p-3`) and a `max-w` for the common small-form case; a menu-style content
@@ -43,17 +45,19 @@ export interface PopoverProps {
   "aria-label"?: string;
 }
 
-export function Popover({ trigger, anchor, children, side = "bottom", align = "center", sideOffset = 6, open, defaultOpen, onOpenChange, keepFocus, className, "aria-label": ariaLabel }: PopoverProps) {
+export function Popover({ trigger, anchor, children, side = "bottom", align = "center", sideOffset = 6, open, defaultOpen, onOpenChange, keepFocus, initialFocus, className, "aria-label": ariaLabel }: PopoverProps) {
   const size = usePopupSize();
+  const popup = React.useRef<HTMLDivElement>(null);
   return (
     <P.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       {trigger ? <P.Trigger render={trigger} /> : null}
       <P.Portal>
-        <P.Positioner side={side} align={align} sideOffset={sideOffset} anchor={anchor} className="z-50">
+        <P.Positioner side={side} align={align} sideOffset={sideOffset} anchor={anchor} className="z-50 transition-none">
           <P.Popup
             {...size}
+            ref={popup}
             aria-label={ariaLabel}
-            initialFocus={keepFocus ? false : undefined}
+            initialFocus={keepFocus ? false : initialFocus && ((by) => (by === "touch" ? popup.current : (initialFocus.current ?? true)))}
             finalFocus={keepFocus ? false : undefined}
             className={cn(
               "max-w-[min(24rem,var(--available-width)/var(--number-scale,1))] origin-[var(--transform-origin)] rounded-lg border border-border bg-popover p-3 text-body text-popover-foreground shadow-lg outline-none",
