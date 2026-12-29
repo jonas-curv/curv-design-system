@@ -33,6 +33,10 @@ export interface ChartCardProps {
   /** Hero value (tabular). */
   value?: React.ReactNode;
   delta?: StatDelta;
+  /** Beside the value: a `ChangeFigure`. Use it in place of `delta`. */
+  change?: React.ReactNode;
+  /** The figures that pick what the chart shows (`SelectorTiles`, `SummaryTiles`), edge to edge over it. */
+  tiles?: React.ReactNode;
   /** Right-aligned controls (metric dropdown, compare toggle, period, export). */
   controls?: React.ReactNode;
   legend?: ChartLegendItem[];
@@ -72,7 +76,7 @@ function LegendSwatch({ variant = "solid", className }: { variant?: ChartLegendI
   return <span className={cn("size-2 rounded-full border-[1.5px] border-current", className)} />;
 }
 
-export function ChartCard({ title, value, delta, controls, legend, loading, chartHeight = 240, children, className }: ChartCardProps) {
+export function ChartCard({ title, value, delta, change, tiles, controls, legend, loading, chartHeight = 240, children, className }: ChartCardProps) {
   const [hidden, setHidden] = React.useState<Set<string>>(new Set());
   const toggleable = typeof children === "function" && !!legend?.some((l) => l.key);
   const toggle = (key: string) =>
@@ -83,24 +87,26 @@ export function ChartCard({ title, value, delta, controls, legend, loading, char
       return next;
     });
 
-  return (
-    <Card className={cn("p-4", className)} aria-busy={loading || undefined}>
-      <div className="mb-4 flex items-start justify-between gap-4">
+  const hasHeader = title != null || value != null || delta != null || change != null || controls != null || !tiles;
+  const body = (
+    <>
+      {hasHeader && <div className={cn("flex items-start justify-between gap-4", tiles ? "mb-3" : "mb-4")}>
         <div className="min-w-0">
           {title && <div className="text-body text-muted-foreground">{title}</div>}
           {loading ? (
             <Skeleton width={128} height={26} className="mt-1" />
           ) : (
-            (value || delta) && (
+            (value || delta || change) && (
               <div className="mt-0.5 flex items-baseline gap-2">
                 {value && <span className="text-figure font-semibold leading-tight tracking-tight tabular-nums text-foreground">{value}</span>}
                 {delta && <DeltaTag delta={delta} />}
+                {change}
               </div>
             )
           )}
         </div>
         {controls && <div className="flex shrink-0 items-center gap-2">{controls}</div>}
-      </div>
+      </div>}
 
       {loading ? (
         <Skeleton height={chartHeight} className="w-full" />
@@ -138,6 +144,20 @@ export function ChartCard({ title, value, delta, controls, legend, loading, char
           })}
         </div>
       )}
+    </>
+  );
+
+  if (!tiles) {
+    return (
+      <Card className={cn("p-4", className)} aria-busy={loading || undefined}>
+        {body}
+      </Card>
+    );
+  }
+  return (
+    <Card className={className} aria-busy={loading || undefined}>
+      <div className="border-b border-border">{tiles}</div>
+      <div className="px-4 py-3">{body}</div>
     </Card>
   );
 }

@@ -1,0 +1,166 @@
+// The axes of a number chart and the line that runs through it. Pure and
+// dependency-free, so tests load it as-is with Node's type stripping: keep it
+// erasable syntax only, no runtime imports.
+
+export type ChartValues = readonly (number | null | undefined)[];
+
+const known = (n: number | null | undefined): n is number => typeof n === "number" && Number.isFinite(n);
+
+/** The most gridlines a chart ever draws. */
+export const MAX_GRIDLINES = 5;
+
+const STEPS = [1, 2, 2.5, 5, 10];
+// The second axis shares the first one's gridlines, so it needs more steps to fill them.
+const SECOND_STEPS = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+
+function niceStep(least: number, steps: readonly number[]): number {
+  if (!(least > 0)) return 1;
+  const power = 10 ** Math.floor(Math.log10(least));
+  const unit = steps.find((s) => s * power >= least * 0.9999) ?? 10;
+  return unit * power;
+}
+
+const SLIVER = 0.02;
+
+interface Range {
+  low: number;
+  high: number;
+}
+
+/** From zero to the largest and smallest figure: a column always starts at zero. */
+function rangeOf(values: ChartValues): Range {
+  let low = 0;
+  let high = 0;
+  for (const v of values) {
+    if (!known(v)) continue;
+    if (v < low) low = v;
+    if (v > high) high = v;
+  }
+  // A sliver on the other side of zero (one bad day of a small channel) does not earn a gridline of its own.
+  if (-low < high * SLIVER) low = 0;
+  if (high < -low * SLIVER) high = 0;
+  return { low, high };
+}
+
+export interface ChartAxis {
+  min: number;
+  max: number;
+  /** Bottom to top. */
+  ticks: number[];
+}
+
+const axisOf = (step: number, down: number, up: number): ChartAxis => ({
+  min: -down * step || 0,
+  max: up * step,
+  ticks: Array.from({ length: down + up + 1 }, (_, i) => Number(((i - down) * step).toPrecision(12)) || 0),
+});
+
+/**
+ * One axis, or two on the same gridlines with one shared zero. At most five
+ * lines, on round steps, filled as well as they can be. With no figures at all
+ * the lines stay and only zero is labelled (`empty`).
+ */
+export function chartScale(first: ChartValues, second?: ChartValues | null): { first: ChartAxis; second: ChartAxis | null; empty: boolean } {
+  const a = rangeOf(first);
+  const b = second ? rangeOf(second) : null;
+  const empty = a.low === a.high && (!b || b.low === b.high);
+  if (empty) return { first: axisOf(1, 0, 3), second: b ? axisOf(1, 0, 3) : null, empty };
+
+  const stepFor = (range: Range, down: number, up: number, steps: readonly number[]) => {
+    if ((range.high > 0 && up === 0) || (range.low < 0 && down === 0)) return null;
+    return niceStep(Math.max(up ? range.high / up : 0, down ? -range.low / down : 0), steps);
+  };
+  let best: { score: number; first: ChartAxis; second: ChartAxis | null } | null = null;
+  for (let down = 0; down < MAX_GRIDLINES; down++) {
+    for (let up = 0; down + up < MAX_GRIDLINES; up++) {
+      const lines = down + up;
+      if (lines < 2) continue;
+      const stepA = stepFor(a, down, up, STEPS);
+      const stepB = b ? stepFor(b, down, up, SECOND_STEPS) : null;
+      if (stepA == null || (b && stepB == null)) continue;
+      const fill = (range: Range, step: number) => (range.high - range.low) / (lines * step);
+      // How full the plot is, and a little for each line, so a full plot on two bare lines does not win.
+      const score = fill(a, stepA) + (b && stepB ? fill(b, stepB) * 0.5 : 0) + lines * 0.12;
+      if (!best || score > best.score) best = { score, first: axisOf(stepA, down, up), second: b && stepB ? axisOf(stepB, down, up) : null };
+    }
+  }
+  return { ...(best ?? { first: axisOf(1, 0, 3), second: null }), empty: false };
+}
+
+export interface ChartPoint {
+  index: number;
+  x: number;
+  y: number;
+}
+
+/** The runs between missing values: a gap is drawn as a gap, never as zero and never bridged. */
+export function lineRuns(values: ChartValues, x: (index: number) => number, y: (value: number) => number): ChartPoint[][] {
+  const runs: ChartPoint[][] = [];
+  let run: ChartPoint[] | null = null;
+  values.forEach((value, index) => {
+    if (!known(value)) {
+      run = null;
+      return;
+    }
+    if (!run) runs.push((run = []));
+    run.push({ index, x: x(index), y: y(value) });
+  });
+  return runs;
+}
+
+const n3 = (n: number) => String(Number(n.toFixed(3)));
+
+/**
+ * A rounded line through one run (monotone cubic): it bends at every point and
+ * never swings above a peak or below a dip, so it shows no figure that is not there.
+ * A point on its own is a zero-length line, which a round cap draws as a dot.
+ */
+export function roundedPath(points: readonly ChartPoint[]): string {
+  const n = points.length;
+  if (n === 0) return "";
+  const start = `M${n3(points[0].x)} ${n3(points[0].y)}`;
+  if (n === 1) return `${start}h0`;
+  const dx: number[] = [];
+  const slope: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    dx.push(points[i + 1].x - points[i].x);
+    slope.push((points[i + 1].y - points[i].y) / dx[i]);
+  }
+  const tangent = [slope[0]];
+  for (let i = 1; i < n - 1; i++) {
+    const [p, q] = [slope[i - 1], slope[i]];
+    tangent.push(p * q <= 0 ? 0 : (3 * (dx[i - 1] + dx[i])) / ((2 * dx[i] + dx[i - 1]) / p + (dx[i] + 2 * dx[i - 1]) / q));
+  }
+  tangent.push(slope[n - 2]);
+  let d = start;
+  for (let i = 0; i < n - 1; i++) {
+    const third = dx[i] / 3;
+    const [p, q] = [points[i], points[i + 1]];
+    d += `C${n3(p.x + third)} ${n3(p.y + tangent[i] * third)} ${n3(q.x - third)} ${n3(q.y - tangent[i + 1] * third)} ${n3(q.x)} ${n3(q.y)}`;
+  }
+  return d;
+}
+
+/**
+ * Which axis labels are drawn when they do not all fit: the first, every nth, and
+ * the last. A pointed-at column always shows its label, and the ones it would
+ * touch step aside.
+ */
+export function shownLabels(count: number, step: number, active: number | null = null): Set<number> {
+  const shown = new Set<number>();
+  if (count === 0) return shown;
+  const every = Math.max(1, Math.ceil(step));
+  for (let i = 0; i < count; i += every) shown.add(i);
+  const last = count - 1;
+  // Only when there is room for a second label at all.
+  if (!shown.has(last) && last >= every) {
+    shown.delete(last - (last % every));
+    shown.add(last);
+    shown.add(0);
+  }
+  if (active != null && active >= 0 && active < count) {
+    for (const i of [...shown]) if (Math.abs(i - active) < every) shown.delete(i);
+    shown.add(active);
+  }
+  return shown;
+}

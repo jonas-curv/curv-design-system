@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { FigureHover } from "../figure-hover";
 import { Select } from "../select";
 import { Skeleton } from "../skeleton";
 import type { CellValue } from "./export";
@@ -28,6 +29,9 @@ export function MobileRows<Row>({ columns, rows, getRowId, getRowHref, getRowLab
     if (c.format && v != null && v !== "") return c.format(v as CellValue);
     return c.type ? formatValue(c.type, v) : (v as React.ReactNode);
   };
+  // On a phone a tap on the figure opens its card.
+  const figure = (c: DataTableColumn<Row>, row: Row): React.ReactNode =>
+    c.card ? <FigureHover card={() => c.card!(row)} align="start"><span className="inline-block">{cell(c, row)}</span></FigureHover> : cell(c, row);
   const value = (c: DataTableColumn<Row>, row: Row) => c.value ? c.value(row) : (row as Record<string, unknown>)[c.key];
   return <div className="md:hidden" aria-busy={loading}>
     {sortableColumns.length > 0 && <div className="flex items-center gap-2 border-b border-border px-3 py-2">
@@ -44,8 +48,8 @@ export function MobileRows<Row>({ columns, rows, getRowId, getRowHref, getRowLab
             <div className="min-w-0 flex-1 space-y-1 break-words font-medium">{primary.map(c => <div key={c.key}>{cell(c, row)}</div>)}</div>
             {href ? <a href={href} aria-label={`Open ${label}`} className="flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2 font-medium text-foreground">Open <span aria-hidden>›</span></a> : onRowClick ? <button type="button" onClick={() => onRowClick(row)} aria-label={`Open ${label}`} className="min-h-11 shrink-0 rounded-md px-2 font-medium">Open <span aria-hidden>›</span></button> : null}
           </div>
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-2">{secondary.map(c => <div key={c.key} className="min-w-0"><dt className="text-caption text-muted-foreground">{c.header}</dt><dd className="m-0 break-words tabular-nums">{cell(c, row)}</dd></div>)}</dl>
-          {detail.length > 0 && <details><summary className="min-h-11 cursor-pointer py-3 text-muted-foreground">More details</summary><dl className="space-y-2">{detail.map(c => <div key={c.key} className="grid grid-cols-2 gap-3"><dt className="text-muted-foreground">{c.header}</dt><dd className="m-0 min-w-0 break-words">{cell(c, row)}</dd></div>)}</dl></details>}
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-2">{secondary.map(c => <div key={c.key} className="min-w-0"><dt className="text-caption text-muted-foreground">{c.header}</dt><dd className="m-0 break-words tabular-nums">{figure(c, row)}</dd></div>)}</dl>
+          {detail.length > 0 && <details><summary className="min-h-11 cursor-pointer py-3 text-muted-foreground">More details</summary><dl className="space-y-2">{detail.map(c => <div key={c.key} className="grid grid-cols-2 gap-3"><dt className="text-muted-foreground">{c.header}</dt><dd className="m-0 min-w-0 break-words">{figure(c, row)}</dd></div>)}</dl></details>}
         </li>;
       })}
     </ul>}

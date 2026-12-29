@@ -65,6 +65,14 @@ component's TSDoc for the full surface. **Style through tokens, never raw hex.**
 | A P&L / period matrix with drill-down (same header, rows 36) | `ReportTable` | `sections`, `periods`, `summaryColumns`, `view`, `formatValue` |
 | A single KPI (label + value + delta + sparkline) | `StatCard` (+ `StatGroup`, `BreakdownRow`) | `label`, `value`, `delta`, `sparkline`, `href`, `breakdown` |
 | KPI tiles that switch series on and off in a chart | `StatCard` in a `StatGroup` + `ChartCard` + `LineChart` | `selected`, `onSelectedChange` (makes the tile an `aria-pressed` button), `color` (series colour, e.g. `var(--chart-2)`; give the `LineChart` series the matching `text-chart-2` `className`) |
+| Columns, a line or stacked columns over time, with a second figure and a plan or last year | `NumberChart` (+ `ChartViewSwitch`) in a `ChartCard` | `label`, `periods`, `periodNames`, `previousPeriodNames` (two periods in the card), `metric` (`label`, `unit`, `good`, `values`, `previous`, `plan`, `expected`, `parts`, `shareOf`), `second` (`null` keeps its room), `view`, `open`, `names`, `selected` / `onSelect`, `notes`, `renderCard`, `loading` |
+| The figures that pick what that chart shows, one or two | `SelectorTiles` (in `ChartCard`'s `tiles`) | `items` (`key`, `label`, `value`, `unit`, `previous`, `good`, `reason`), `selected`, `onSelectedChange`, `max`, `loading` |
+| A statement's results over its chart, one picked | `SummaryTiles` (in `ChartCard`'s `tiles`) | `items` (`key`, `label`, `share`, `shareLabel`, `value`, `notes`, `reason`), `selected`, `onSelect` |
+| What a total is made of: table, bars, pie | `BreakdownCard` | `title`, `nameLabel`, `valueLabel`, `items` (`key`, `label`, `value`, `previous`, `color`, `other`, `icon`, `onOpen` / `href`), `unit`, `views`, `defaultView`, `loading` |
+| How much a figure moved | `ChangeFigure` | `current`, `previous`, `unit` (`percent` · `points`), `good` (`up` · `down` · `none`), `label`, `reason`, `mark` |
+| A review rating and where it is going | `RatingPill` | `value`, `previous` |
+| The card behind a figure | `FigureCard` + `FigureHover`, or `card` on a `DataTable` column (your own table: `FigureGrid` around it) | Card: `title`, `period` or `previousTitle`, `tag`, `rows`, `difference`, `notes` · Hover: `card`, `side`, `align` |
+| The color rule, and figures as text | `changeTone`, `figureChange`, `changeOf`, `formatFigure`, `formatDifference`, `formatCompact`, `CHANNEL_COLOR`, `seriesColor` | functions and tokens, no JSX |
 | A headline total broken into shares with a bar | `SummaryStrip` | `label`, `total`, `caption`, `items`, `hideBar` |
 | A ranked list of values as horizontal bars | `BarBreakdown` | `items`, `formatValue`, `showPercent`, `max` |
 | A trend line (comparison / projected / gaps) | `LineChart` | `series`, `xLabels`, `area`, `yBaseline`, `tooltipTitle`, `formatY` |

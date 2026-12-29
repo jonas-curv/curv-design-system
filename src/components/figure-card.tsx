@@ -1,0 +1,160 @@
+import * as React from "react";
+import { cn } from "../lib/cn";
+import { CHANGE_TONE_CLASS, type ChangeTone, type FigureChange } from "../lib/change";
+import { hatch, type SeriesColor } from "../lib/series";
+import { ChangeFigure } from "./change-figure";
+
+/** How a row's figure is drawn in the chart. */
+export interface FigureMark {
+  /**
+   * `"column"` a square, `"line"` a short line, `"previous"` the lighter square of
+   * the earlier period, `"dash"` its dashed line, `"plan"` the plan's mark,
+   * `"open"` the hatch of a period that is not over.
+   */
+  kind: "column" | "line" | "previous" | "dash" | "plan" | "open";
+  /** Default `var(--series-1)`. A plan is always ink. */
+  color?: SeriesColor;
+}
+
+/** The color mark of a series, as the hover card and the breakdown draw it. Decorative: the name is beside it. */
+export function SeriesMark({ kind, color = "var(--series-1)", className }: FigureMark & { className?: string }) {
+  const style: React.CSSProperties =
+    kind === "previous"
+      ? { background: "var(--series-prev)", boxShadow: "inset 0 0 0 1px var(--series-prev-edge)" }
+      : kind === "dash"
+        ? { background: "repeating-linear-gradient(90deg, var(--series-prev-edge) 0 3px, transparent 3px 5px)" }
+        : kind === "open"
+          ? { background: hatch(color), boxShadow: `inset 0 0 0 1.5px ${color}` }
+          : { background: kind === "plan" ? "var(--foreground)" : color };
+  const line = kind === "line" || kind === "dash" || kind === "plan";
+  return <span aria-hidden className={cn("inline-block shrink-0", line ? "h-0.5 w-3.5 rounded-full" : "size-2 rounded-xs", className)} style={style} />;
+}
+
+export interface FigureCardRow {
+  key?: string;
+  label: React.ReactNode;
+  mark?: FigureMark;
+  /** The figure, as printed. */
+  value: React.ReactNode;
+  /** Beside two periods: the earlier figure, muted. */
+  previous?: React.ReactNode;
+  /** Beside two periods: how much it moved. Null leaves it blank. */
+  change?: FigureChange | null;
+  /** For one figure: its share of revenue, muted. */
+  share?: React.ReactNode;
+  /** The figure itself, not one of its parts: ink label, semibold value. */
+  strong?: boolean;
+  /** A hairline above: a second figure starts here. */
+  divided?: boolean;
+}
+
+export interface FigureCardDifference {
+  /** "Difference", "Change". */
+  label: React.ReactNode;
+  value: React.ReactNode;
+  percent?: React.ReactNode;
+  tone?: ChangeTone;
+}
+
+/**
+ * FigureCard: what stands behind a figure, the same card on a chart and on a table
+ * cell. Two shapes:
+ *
+ * - Two periods side by side: `title` and `previousTitle` head the columns, and each
+ *   row has a value, the earlier value and the change.
+ * - One figure: its name and `period`, a row each for this year and the plan or last
+ *   year with their share, then `difference`.
+ *
+ * Put it on a table cell with `FigureHover`; `NumberChart` opens its own.
+ */
+export interface FigureCardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
+  title: React.ReactNode;
+  /** One figure: the period, beside the name. */
+  period?: React.ReactNode;
+  /** Two periods: the name of the earlier one, over its figures. */
+  previousTitle?: React.ReactNode;
+  /** How the chart draws the earlier period. */
+  previousMark?: FigureMark;
+  /** A small tag at the right of the title, e.g. "Estimate". */
+  tag?: React.ReactNode;
+  rows: FigureCardRow[];
+  /** One, or one for each thing the figure stands beside. */
+  difference?: FigureCardDifference | FigureCardDifference[];
+  /** A line each, muted: "Jan to Nov, not yet closed". */
+  notes?: React.ReactNode[];
+}
+
+export const FigureCard = React.forwardRef<HTMLDivElement, FigureCardProps>(
+  ({ title, period, previousTitle, previousMark, tag, rows, difference, notes, className, ...props }, ref) => {
+    const twoPeriods = previousTitle != null || rows.some((r) => r.previous !== undefined || r.change !== undefined);
+    const differences = difference == null ? [] : Array.isArray(difference) ? difference : [difference];
+    return (
+      <div
+        ref={ref}
+        className={cn(
+          // eslint-disable-next-line curv/no-odd-spacing -- 14 at the sides: the approved card, so two columns of figures fit beside a column on a phone
+          "grid w-max items-center gap-x-4 gap-y-1 whitespace-nowrap rounded-md border border-border bg-popover px-3.5 py-3 text-left text-body font-normal tabular-nums text-popover-foreground shadow-lg",
+          twoPeriods ? "grid-cols-[1fr_auto_auto_auto]" : "min-w-[216px] grid-cols-[1fr_auto_auto]",
+          className,
+        )}
+        {...props}
+      >
+        {twoPeriods ? (
+          <>
+            <span className="col-span-2 mb-1 font-semibold">{title}</span>
+            <span className="mb-1 inline-flex items-center justify-end gap-1.5 text-muted-foreground">
+              {previousTitle != null && previousMark && <SeriesMark {...previousMark} />}
+              {previousTitle}
+            </span>
+            <span className="text-right">{tag != null && <FigureTag>{tag}</FigureTag>}</span>
+          </>
+        ) : (
+          <span className="col-span-full mb-1 flex items-center gap-2">
+            <span className="font-semibold">{title}</span>
+            {period != null && <span className="text-muted-foreground">{period}</span>}
+            {tag != null && <FigureTag className="ml-auto">{tag}</FigureTag>}
+          </span>
+        )}
+        {rows.map((row, i) => (
+          <React.Fragment key={row.key ?? i}>
+            {row.divided && i > 0 && <span aria-hidden className="col-span-full my-1 h-px bg-border" />}
+            <span className={cn("flex items-center gap-2", row.strong ? "font-medium" : "text-muted-foreground")}>
+              {row.mark && <SeriesMark {...row.mark} />}
+              {row.label}
+            </span>
+            <span className={cn("text-right", row.strong ? "font-semibold" : !twoPeriods && "font-medium")}>{row.value}</span>
+            {twoPeriods ? (
+              <>
+                <span className="text-right text-muted-foreground">{row.previous}</span>
+                <span className="flex justify-end">{row.change && <ChangeFigure change={row.change} />}</span>
+              </>
+            ) : (
+              <span className="text-right text-muted-foreground">{row.share}</span>
+            )}
+          </React.Fragment>
+        ))}
+        {differences.map((d, i) => {
+          const tone = d.tone && d.tone !== "neutral" ? CHANGE_TONE_CLASS[d.tone] : undefined;
+          const space = i === 0 && "mt-2";
+          return (
+            <React.Fragment key={i}>
+              <span className={cn(space)}>{d.label}</span>
+              <span className={cn("text-right font-medium", tone, space)}>{d.value}</span>
+              <span className={cn("text-right", twoPeriods && "col-span-2", tone ?? "text-muted-foreground", space)}>{d.percent}</span>
+            </React.Fragment>
+          );
+        })}
+        {notes?.map((note, i) => (
+          <span key={i} className={cn("col-span-full max-w-[280px] whitespace-normal text-caption text-muted-foreground", i === 0 && "mt-1")}>
+            {note}
+          </span>
+        ))}
+      </div>
+    );
+  },
+);
+FigureCard.displayName = "FigureCard";
+
+function FigureTag({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <span className={cn("rounded-xs bg-verdict-amber-soft px-1.5 text-micro font-normal text-verdict-amber", className)}>{children}</span>;
+}

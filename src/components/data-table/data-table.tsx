@@ -4,6 +4,7 @@ import * as React from "react";
 import { defaultRangeExtractor, useVirtualizer, type Range } from "@tanstack/react-virtual";
 import { cn } from "../../lib/cn";
 import { EmptyState } from "../empty-state";
+import { FigureGridProvider, FigureHover, useFigureGrid } from "../figure-hover";
 import { Skeleton } from "../skeleton";
 import { Tooltip } from "../tooltip";
 import { ActiveFilterBar } from "./filter-bar";
@@ -242,6 +243,9 @@ function DataTableCard<Row>({
     if (!rootRef.current?.contains(e.target as Node)) return;
     m.clearSelection();
   };
+
+  const hasCards = visible.some((rc) => rc.col.card);
+  const figureKeys = useFigureGrid(tableRef, hasCards);
 
   // Shift on the click that toggles a row's checkbox (the Checkbox reports only on/off).
   const shiftRef = React.useRef(false);
@@ -568,6 +572,22 @@ function DataTableCard<Row>({
               </div>
             );
           }
+          if (c.card) {
+            // The whole cell opens the card, so it fills the row's height. Over a
+            // row link it carries its own copy of the link, like a sticky cell.
+            return (
+              <FigureHover key={c.key} card={() => c.card!(row)} highlight>
+                <div
+                  role="cell"
+                  data-dt-grow={m.growable.has(rc.key) ? rc.key : undefined}
+                  className={cn("relative flex min-w-0 items-center self-stretch overflow-hidden", href && "z-[2]", pad(cell), indent, j === 0 && "font-medium", right && "justify-end tabular-nums", c.className)}
+                >
+                  {href && <a href={href} tabIndex={-1} aria-hidden className="absolute inset-0" />}
+                  <span className={cn("min-w-0", right ? "whitespace-nowrap" : "truncate")}>{content}</span>
+                </div>
+              </FigureHover>
+            );
+          }
           return (
             <div
               key={c.key}
@@ -662,8 +682,10 @@ function DataTableCard<Row>({
                 </button>
               </div>
             )}
+            <FigureGridProvider value={hasCards}>
             <div
               ref={tableRef}
+              {...figureKeys}
               role="table"
               aria-label={p["aria-label"]}
               aria-rowcount={loading ? -1 : 1 + count + (showTotals ? 1 : 0)}
@@ -760,6 +782,7 @@ function DataTableCard<Row>({
                 </div>
               )}
             </div>
+            </FigureGridProvider>
           </div>
         </div>
         {/* Horizontal-overflow fades (Linear pattern), below the header and

@@ -1,0 +1,54 @@
+// How a figure prints on a number page, by what it counts: in full, and short for
+// an axis or a note. The table formats (formatMoney, formatNumber, formatPercent)
+// stay the base; nothing on a page formats a figure by hand.
+import { formatMoney, formatNumber, formatPercent, EMPTY, MINUS } from "../components/data-table/format";
+
+/** What a figure counts: dollars, a plain count, a percentage (12.5 is 12.5%) or a multiple (3.64x). */
+export type FigureUnit = "money" | "number" | "percent" | "ratio";
+
+type Figure = number | null | undefined;
+
+const known = (n: Figure): n is number => typeof n === "number" && Number.isFinite(n);
+
+/** `3.642` → "3.64x" · `null` → "—". */
+export function formatRatio(value: Figure): string {
+  return known(value) ? `${formatNumber(value, { decimals: 2 })}x` : EMPTY;
+}
+
+/** The exact figure: "$962,232", "181,108", "20.7%", "3.64x". */
+export function formatFigure(value: Figure, unit: FigureUnit = "money"): string {
+  if (unit === "percent") return formatPercent(value);
+  if (unit === "ratio") return formatRatio(value);
+  return unit === "number" ? formatNumber(value) : formatMoney(value);
+}
+
+/** A difference with its sign: "+$57,729", "−$26,413", "+3.7 pts". */
+export function formatDifference(value: Figure, unit: FigureUnit = "money"): string {
+  if (!known(value)) return EMPTY;
+  const text = unit === "percent" ? `${formatNumber(value, { decimals: 1 })} pts` : formatFigure(value, unit);
+  return value > 0 && /[1-9]/.test(text) ? `+${text}` : text;
+}
+
+const trimmed = (value: number, digits: number) => String(Number(value.toFixed(digits)));
+
+/** Short, for a note: "$517K", "$15.63M", "$950". Percentages and multiples stay as they are. */
+export function formatCompact(value: Figure, unit: FigureUnit = "money"): string {
+  if (!known(value) || unit === "percent" || unit === "ratio") return formatFigure(value, unit);
+  const size = Math.abs(value);
+  // 999,500 and up would round to "1000K".
+  if (size < 999.5) return formatFigure(value, unit);
+  const short = size >= 999_500 ? `${(size / 1e6).toFixed(2)}M` : `${Math.round(size / 1e3)}K`;
+  return `${value < 0 ? MINUS : ""}${unit === "money" ? "$" : ""}${short}`;
+}
+
+/** An axis label: as short as the step allows ("$60K", "$2.5M", "12K", "20%", "4x"). */
+export function formatAxis(value: number, unit: FigureUnit = "money"): string {
+  const size = Math.abs(value);
+  const sign = value < 0 ? MINUS : "";
+  if (unit === "percent") return `${sign}${trimmed(size, 2)}%`;
+  if (unit === "ratio") return `${sign}${trimmed(size, 2)}x`;
+  const symbol = unit === "money" ? "$" : "";
+  if (size >= 1e6) return `${sign}${symbol}${trimmed(size / 1e6, 2)}M`;
+  if (size >= 1e3) return `${sign}${symbol}${trimmed(size / 1e3, 2)}K`;
+  return `${sign}${symbol}${trimmed(size, 2)}`;
+}
