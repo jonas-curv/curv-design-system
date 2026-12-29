@@ -99,13 +99,30 @@ Three presets, one rule set:
 
 | Preset | Import | Severity |
 | --- | --- | --- |
-| default | `import curv from "@curvgroup/design-system/eslint"` | `no-uppercase-utility`, `no-raw-hex`, `no-palette-utility` error; `no-arbitrary-text-size` (`text-[13px]` → `text-body`), `no-wide-tracking` and the four 0.9.0 rules warn |
+| default | `import curv from "@curvgroup/design-system/eslint"` | `no-uppercase-utility`, `no-raw-hex`, `no-palette-utility` error; `no-arbitrary-text-size` (`text-[13px]` → `text-body`), `no-wide-tracking`, the four 0.9.0 rules, `no-hyphen-minus` and the two number rules warn |
 | migration | `import { migration } from "@curvgroup/design-system/eslint"` | every rule warns — for an app still clearing the older rules |
 | strict | `import { strict } from "@curvgroup/design-system/eslint"` | every rule errors — the target once the warnings are gone |
 
 New rules always arrive as warnings in the default preset, so upgrading never
 turns CI red; move to `strict` when `npm run lint` shows no `curv/` warnings.
 Each warning names the fix (`"text-[12px]": use text-caption`).
+
+**`no-raw-recharts` and `no-hand-made-number` are about what is new.** An app
+has hundreds of files from before them, and a warning on each would hide the one
+that matters. Keep those files on a list; every other file is held to the rule:
+
+```js
+import { readFileSync } from "node:fs";
+import { existing, migration } from "@curvgroup/design-system/eslint";
+
+const before = JSON.parse(readFileSync(new URL("./eslint-rules/number-parts-existing.json", import.meta.url), "utf8"));
+
+export default [...migration, ...existing(before)];
+// { "curv/no-raw-recharts": ["components/OldChart.tsx"], "curv/no-hand-made-number": ["lib/money.ts"] }
+```
+
+Put it after the preset. Take a file off when its page moves to the shared parts,
+and never add one.
 
 **If the app has its own `cn()`** (a `lib/utils.ts` around tailwind-merge),
 teach it the type tokens, or it drops `text-body` next to `text-foreground`:
@@ -264,6 +281,33 @@ change). *Applying a new rule to a page you already built* — setting a new pro
 restoring a dropped element, moving tabs — is a code change Claude Code makes. The
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
+
+## Upgrading to 0.12.0
+
+The [guide](design-system.md#number-pages) describes number pages and statements as
+they are now. Nothing looks different after vendoring.
+
+**New:** two lint rules, `curv/no-raw-recharts` and `curv/no-hand-made-number`
+(warnings in the default and migration presets, errors in `strict`), with
+`existing()` for the files an app already had. An app that runs
+`eslint --max-warnings 0` needs its list in the same change. The figure formats and
+the color rule also come from `@curvgroup/design-system/table`, for server code.
+
+## Upgrading to 0.11.0
+
+**Looks different after vendoring, with no code change:** nothing on a page. A CSV
+from `DataTable` now holds a negative number as a number; it had an apostrophe in
+front, so a spreadsheet could not add it up.
+
+**New:** `ControlRow` and its pieces, `StatementTable`, `FigurePanel` and
+`statementExport`.
+
+## Upgrading to 0.10.1
+
+**New:** `NumberChart`, `SelectorTiles`, `SummaryTiles`, `BreakdownCard`,
+`FigureCard`, `FigureHover`, `ChangeFigure`, `RatingPill`, and the tokens `--data-1`
+to `--data-5`, `--data-other`, `--data-prev`. They were `--series-*` in 0.10.0,
+which clashed with colors two apps already had; no app ever took 0.10.0.
 
 ## Upgrading to 0.6.0
 

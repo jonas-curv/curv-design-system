@@ -130,9 +130,12 @@ off-colour, or with a hand-rolled `bg-neutral-100` shell.*
      API; sortable heads with `useTableSort`, a head's definition with
      `description`, a head control with `suffix`; server components import
      `@curvgroup/design-system/table`) — never a bare `<table>`. The
-     **reporting engine** — `StatCard`/`StatGroup`, `Sparkline`, `LineChart`,
-     `BarChart`, `BarBreakdown`, `ChartCard` (the shell that hosts chart
-     controls; chart stays a dumb primitive), `ReportTable` (P&L/matrix grid),
+     **number page**: `ControlRow` (period, filter, compare, view, `$`/`%`,
+     export), `SelectorTiles` / `SummaryTiles` over a `NumberChart` in a
+     `ChartCard`, `BreakdownCard` (table, bars, pie), `StatementTable` (P&L,
+     month grid), `FigureCard` / `FigurePanel` (what is behind a figure),
+     `ChangeFigure`, `RatingPill` (guide: *Number pages*). Around them
+     `StatCard`/`StatGroup`, `Sparkline`, `BarBreakdown`,
      `SummaryStrip` (the full-width breakdown above a list — total + horizontal
      stats + proportional bar; never a corner card) —
      plus `StatusPill` (every status: five tones; `Badge` is for labels),
@@ -146,10 +149,11 @@ off-colour, or with a hand-rolled `bg-neutral-100` shell.*
      base-ui — **never re-implement overlay behavior by hand**, never use the
      native `title` attribute or `<select>`.
    - `cn` — class merging.
-   Charts cap the y-axis at **≤5 nice-number gridlines**; the chart is a dumb
-   primitive and controls (metric dropdown, compare, period) compose *around* it
-   via `ChartCard` + `Select`/`SegmentedControl`/`DateRangePicker`. **A chart-sized
-   surface must be interactive** (hover → values) — if a trend only needs its
+   **Any page where people read figures is a number page**: build it from those
+   parts, never from recharts or a hand-made format (lint warns on both). The
+   page says which way is better (`good`); only then is a change green or red.
+   Tiles pick what the chart shows, and controls for the whole page stand in its
+   one `ControlRow`. **A chart-sized surface must be interactive** (hover → values): if a trend only needs its
    shape at a glance, use a `Sparkline` at sparkline size beside the number, never
    a full static chart frame that can't be hovered.
    If a shared component *almost* fits, **improve the shared component** — don't
