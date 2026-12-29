@@ -119,8 +119,9 @@ other — content clips with `…`. Per column:
   filler. It stretches to fill the row and truncates down to `minWidth`
   (default 120px). See the wide-screen rule below for which one.
 - **On wide screens, cap the identity column**: give it `minWidth` and
-  `maxWidth: 360`, and give the other text columns no `width` and no
-  `maxWidth`. It grows to 360 first, then they share the spare, so a name stays
+  `maxWidth: 360` (campaign and ticket names up to 600, video titles 500, and
+  never cut a name that was whole before), and give the other text columns no
+  `width` and no `maxWidth`. It grows to its cap first, then they share the spare, so a name stays
   near its status. Give the others a `minWidth` they can be read at. A table
   whose identity is its only text column leaves it uncapped.
 - **A column is never narrower than its header label**; a smaller `width` is

@@ -1118,26 +1118,19 @@ const hslToRgb = (h, s, l) => {
 const luminance = rgb => { const [r, g, b] = rgb.map(value => { const c = value / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const whiteContrast = rgb => 1.05 / (luminance(rgb) + 0.05);
 
-test('the avatar colour is the desktop avatar\'s hue for the same name, drawn at a lightness where white initials pass 4.5:1 for all eight hues', () => {
-  const desktop = read('src/components/avatar.tsx');
-  const hues = JSON.parse(desktop.match(/const HUES = (\[[^\]]+\]);/)[1]);
-  assert.equal(hues.length, 8);
-  assert.match(desktop, /h = \(h \* 31 \+ name\.charCodeAt\(i\)\) >>> 0;[\s\S]*HUES\[h % HUES\.length\]/, 'the hash this mirrors');
-  const hueFor = name => { let hash = 0; for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0; return hues[hash % hues.length]; };
+test('the phone avatar colour is a stable hue from the name, at a lightness where white initials pass 4.5:1 on all eight', () => {
+  const hues = [212, 158, 24, 280, 340, 42, 190, 262];
   const seen = new Set();
-  for (const name of ['Jonas Johansson', 'Sam Lee', 'Alan', 'Priya N.', 'Åse Øvrebø', '', 'x', ...Array.from({ length: 60 }, (_, i) => `Person ${i}`)]) {
+  for (const name of ['Sam Lee', 'Alan', 'Priya N.', 'Åse Øvrebø', '', 'x', ...Array.from({ length: 60 }, (_, i) => `Person ${i}`)]) {
     const color = mobile.mobileAvatarColor(name);
     const [, hue, saturation, lightness] = color.match(/^hsl\((\d+) (\d+)% (\d+)%\)$/);
-    assert.equal(Number(hue), hueFor(name), `${name}: the desktop's hue`);
+    assert.ok(hues.includes(Number(hue)), `${name}: ${hue}`);
     assert.equal(color, mobile.mobileAvatarColor(name), 'stable');
     seen.add(Number(hue));
     const contrast = whiteContrast(hslToRgb(Number(hue), Number(saturation), Number(lightness)));
     assert.ok(contrast >= 4.5, `${name}: ${color} is ${contrast.toFixed(2)}:1 under white initials`);
   }
   assert.deepEqual([...seen].sort((a, b) => a - b), [...hues].sort((a, b) => a - b), 'all eight hues were exercised');
-  // The desktop avatar is not changed: its 46% lightness is the one that fails for some hues, which is why the phone has its own.
-  assert.match(desktop, /hsl\(\$\{hueFor\(name\)\} 42% 46%\)/);
-  assert.ok(hues.filter(hue => whiteContrast(hslToRgb(hue, 42, 46)) < 4.5).length >= 3);
 });
 
 test('a board card avatar takes its colour from the name when the app gives none, and keeps the one it is given', () => {
@@ -1374,21 +1367,21 @@ test('in a dark sheet an error and a plain button are inked from the theme and c
 
 test('a stage card avatar colours from the bare name when it has one, and from the label when it does not', () => {
   const board = avatar => render(h(mobile.MobileStageBoard, { label: 'Board', activeColumnId: 'todo', columns: [{ id: 'todo', label: 'To do', count: 1, cards: [{ id: 'a', title: 'A', href: '/a', avatar }] }] }));
-  const named = board({ initials: 'JS', label: 'Owner Justin Shook', name: 'Justin Shook' });
-  assert.ok(named.includes(`aria-label="Owner Justin Shook" style="background:${mobile.mobileAvatarColor('Justin Shook')}"`), named);
+  const named = board({ initials: 'JS', label: 'Owner Jamie Stone', name: 'Jamie Stone' });
+  assert.ok(named.includes(`aria-label="Owner Jamie Stone" style="background:${mobile.mobileAvatarColor('Jamie Stone')}"`), named);
   // Pick a label whose hash differs from the bare name's, so the test fails if the label is what is hashed.
-  const labels = ['Owner Justin Shook', 'Owned by Justin Shook', 'Assigned to Justin Shook'];
-  assert.ok(labels.some(label => mobile.mobileAvatarColor(label) !== mobile.mobileAvatarColor('Justin Shook')), 'sanity');
-  for (const label of labels) assert.ok(board({ initials: 'JS', label, name: 'Justin Shook' }).includes(`style="background:${mobile.mobileAvatarColor('Justin Shook')}"`), label);
-  assert.ok(board({ initials: 'JS', label: 'Justin Shook' }).includes(`style="background:${mobile.mobileAvatarColor('Justin Shook')}"`), 'no name: the label');
-  assert.ok(board({ initials: 'JS', label: 'Owner Justin Shook', name: 'Justin Shook', color: '#7a5af8' }).includes('style="background:#7a5af8"'), 'a colour the app gives still wins');
+  const labels = ['Owner Jamie Stone', 'Owned by Jamie Stone', 'Assigned to Jamie Stone'];
+  assert.ok(labels.some(label => mobile.mobileAvatarColor(label) !== mobile.mobileAvatarColor('Jamie Stone')), 'sanity');
+  for (const label of labels) assert.ok(board({ initials: 'JS', label, name: 'Jamie Stone' }).includes(`style="background:${mobile.mobileAvatarColor('Jamie Stone')}"`), label);
+  assert.ok(board({ initials: 'JS', label: 'Jamie Stone' }).includes(`style="background:${mobile.mobileAvatarColor('Jamie Stone')}"`), 'no name: the label');
+  assert.ok(board({ initials: 'JS', label: 'Owner Jamie Stone', name: 'Jamie Stone', color: '#7a5af8' }).includes('style="background:#7a5af8"'), 'a colour the app gives still wins');
 });
 
 test('the pure phone helpers are in the main entry too, for server components, and the files that define them have no React and no directive', async () => {
   const main = await import('../dist/index.js');
   assert.equal(typeof main.mobileAvatarColor, 'function');
   assert.equal(typeof main.mobileButtonClassName, 'function');
-  assert.equal(main.mobileAvatarColor('Justin Shook'), mobile.mobileAvatarColor('Justin Shook'));
+  assert.equal(main.mobileAvatarColor('Jamie Stone'), mobile.mobileAvatarColor('Jamie Stone'));
   assert.equal(main.mobileButtonClassName({ variant: 'plain', block: true, className: 'x' }), mobile.mobileButtonClassName({ variant: 'plain', block: true, className: 'x' }));
   assert.doesNotMatch(read('dist/index.js').slice(0, 40), /use client/, 'the main entry is not a client module');
   assert.match(read('dist/mobile.js').slice(0, 14), /^"use client";/, 'the mobile entry is');
@@ -1695,12 +1688,12 @@ test('a text area does not resize: iOS draws no grip and a desktop one looked wr
 
 // ── 0.3.4: version and docs ─────────────────────────────────────────────────
 
-test('the package is 0.9.0 in package.json and in the lockfile, twice there', () => {
+test('the package is 0.9.4 in package.json and in the lockfile, twice there', () => {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version, '0.9.3');
-  assert.equal(lock.version, '0.9.3');
-  assert.equal(lock.packages[''].version, '0.9.3');
+  assert.equal(pkg.version, '0.9.4');
+  assert.equal(lock.version, '0.9.4');
+  assert.equal(lock.packages[''].version, '0.9.4');
 });
 
 test('the docs and the skill say what 0.3.4 changed: one gutter, type sizes, touch scrubbing, the board, the switcher and the search field', () => {

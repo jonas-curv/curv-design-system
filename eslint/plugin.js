@@ -231,7 +231,46 @@ const FULL_BORDER = /^border(?:-(?:[1-9]\d*|\[\d*\.?\d+(?:px|rem)\]))?$/;
 const CARD_SHADOW = /^shadow-(?:card|card-hover|sm|xs)$/;
 const SOFT_FILL = new RegExp(`^bg-(?:[a-z0-9-]+-soft(?:\\/\\d{1,3})?|(?:${PALETTE_SCALE})-500\\/\\d{1,3})$`);
 
+// A hyphen typed as a minus in front of "$" in a template string. It has to open the
+// string or follow a space or "(": `$${low}-$${high}` is a range, not a minus.
+const HYPHEN_BEFORE_DOLLAR = /[\s(]-\$$/;
+const isText = (node, ...values) => node.type === "Literal" && values.includes(node.value);
+
+/** `negative ? "-" : ""` (either way round, "+" also counts as the other side). */
+function isHyphenSign(node) {
+  if (node.type !== "ConditionalExpression") return false;
+  const { consequent: a, alternate: b } = node;
+  return (isText(a, "-") && isText(b, "", "+")) || (isText(b, "-") && isText(a, "", "+"));
+}
+
+const noHyphenMinus = {
+  meta: {
+    type: "problem",
+    docs: { description: 'Disallow a hyphen used as a minus sign before "$" in a template string.' },
+    schema: [],
+    messages: {
+      noHyphenMinus:
+        'A hyphen used as a minus before "$": on screen, use the shared money formatter (formatMoney writes "−"). An export or text that is read back keeps the hyphen: disable this line there.',
+    },
+  },
+  create(context) {
+    return {
+      TemplateLiteral(template) {
+        const { quasis, expressions } = template;
+        const text = (i) => quasis[i].value.cooked ?? "";
+        const found =
+          // `-$${amount}`: the "$" is followed by a value.
+          expressions.some((_, i) => (i === 0 && text(i) === "-$") || HYPHEN_BEFORE_DOLLAR.test(text(i))) ||
+          // `${negative ? "-" : ""}$${amount}`
+          expressions.some((e, i) => isHyphenSign(e) && text(i + 1) === "$" && i + 1 < expressions.length);
+        if (found) context.report({ node: template, messageId: "noHyphenMinus" });
+      },
+    };
+  },
+};
+
 const rules = {
+  "no-hyphen-minus": noHyphenMinus,
   "no-arbitrary-text-size": makeClassRule({
     description:
       "Disallow arbitrary font sizes (text-[13px]); use the seven type-scale tokens.",

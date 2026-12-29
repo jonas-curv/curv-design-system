@@ -14,7 +14,7 @@ description: >-
 
 **Read the house rules first:** `docs/house-rules.md` in
 `@curvgroup/design-system`. The brief decides what is on the page; the house
-rules decide how it looks, at 1512 x 860 and 2560 x 1300.
+rules decide how it looks, at every desktop width they list (1280 to 2560).
 
 Most page redesigns fail the same way: they take the existing page and *move the
 boxes around*. The giveaway sentence is **"same information, reorganized."** That

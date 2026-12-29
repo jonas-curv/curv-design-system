@@ -2,26 +2,16 @@ import * as React from "react";
 import { cn } from "../lib/cn";
 
 /**
- * A person, rendered identically everywhere: initials on a colour derived
- * deterministically from the name (so the same person is always the same
- * colour), or an image when `src` is given. Use it in table cells, menus,
- * comments — anywhere a person appears — so people never look hand-rolled.
+ * A person, rendered identically everywhere: a round photo when `src` is given,
+ * otherwise initials on plain grey. The thin inside edge keeps the grey disc
+ * visible on a grey picked row in dark mode. Use it in table cells, menus,
+ * comments, anywhere a person appears, so people never look hand-rolled.
  */
 const SIZES = {
   sm: "size-5 text-micro",
   md: "size-7 text-caption",
   lg: "size-9 text-body",
 } as const;
-
-// A small, muted, tasteful palette. Deterministic pick keeps a person's colour
-// stable across sessions and surfaces.
-const HUES = [212, 158, 24, 280, 340, 42, 190, 262];
-
-function hueFor(name: string): number {
-  let h = 0;
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
-  return HUES[h % HUES.length];
-}
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -46,11 +36,11 @@ export function Avatar({ name, src, size = "md", className }: AvatarProps) {
     <span
       title={name}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-medium text-white",
+        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-medium",
+        !showImage && "bg-secondary text-secondary-foreground outline-1 -outline-offset-1 outline-border",
         SIZES[size],
         className,
       )}
-      style={showImage ? undefined : { backgroundColor: `hsl(${hueFor(name)} 42% 46%)` }}
     >
       {showImage ? (
         <img

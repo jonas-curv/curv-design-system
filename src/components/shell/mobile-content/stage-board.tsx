@@ -14,9 +14,9 @@ export interface MobileStageCard {
   href: string;
   /** Only when the record has a photo. */
   cover?: { src: string; alt?: string };
-  /** `label` is the owner's name for screen readers, and may say more than the name ("Owner Justin Shook"). `color` is any CSS color;
-   *  without it the avatar takes `mobileAvatarColor(name ?? label)`, one of the desktop avatar's eight hues at a lightness where the
-   *  white initials pass 4.5:1. Pass the bare `name` ("Justin Shook") so the colour matches the same person's desktop avatar. */
+  /** `label` is the owner's name for screen readers, and may say more than the name ("Owner Jamie Stone"). `color` is any CSS color;
+   *  without it the avatar takes `mobileAvatarColor(name ?? label)`, one of eight hues at a lightness where the
+   *  white initials pass 4.5:1. Pass the bare `name` ("Jamie Stone") so the colour matches the same person on other phone screens. */
   avatar?: { initials: string; color?: string; label: string; name?: string };
   date?: { label: string; late?: boolean };
   /** Only when the record is not on track. */

@@ -35,7 +35,7 @@ Things that are easy to get wrong:
 - A server component cannot call anything imported from `@curvgroup/design-system/mobile` (a client module). `mobileAvatarColor` and `mobileButtonClassName` are pure and are also exported from the main entry `@curvgroup/design-system`: import them from there on the server.
 - `count` on chips, stage columns and move options is `number | string` now (`"12+"` for a list that is not fully loaded); code that sums or compares them must narrow.
 - Filter sheet: pass `resetVisible` (true only while a filter is on) with `onReset`; `showDisabled` and `showPending` act on the footer button.
-- Avatars: pass the bare `name` beside the screen-reader `label` of a stage card avatar; the colour is `mobileAvatarColor(name)` (the desktop hues, dark enough for white initials at 4.5:1); stage cards use it by default; a header text action ("Mark all read") is `MobileTopBarTextAction`.
+- Avatars: pass the bare `name` beside the screen-reader `label` of a stage card avatar; the colour is `mobileAvatarColor(name)` (dark enough for white initials at 4.5:1); stage cards use it by default; a header text action ("Mark all read") is `MobileTopBarTextAction`.
 - Buttons and form submits on a phone are `MobileButton` (a link styled as one: `mobileButtonClassName`), never the desktop `Button`.
 - Saved-view chips and board stage chips are one 44px chip (grey, chosen = dark with white text). A hero KPI with no series sets `selectable: false`.
 - One 16px gutter for everything drawn on the page (titles, chips, notices, cards, rows and their headings, the Home panel's text); never pad to 12, 20 or 24 to "line up". Warnings and empty states (`MobileNotice`) are 15px, small print 13px.
