@@ -1,0 +1,69 @@
+import { addDays, addMonths, differenceInCalendarDays, differenceInCalendarMonths, endOfMonth, format, isSameDay, startOfMonth, startOfQuarter, startOfYear, subDays, subMonths } from "date-fns";
+
+// Days as a page with figures picks them: the presets, one step back or forward,
+// and the one way each is written.
+
+export interface DayPeriod {
+  from: Date;
+  to: Date;
+}
+
+export interface DayPreset extends DayPeriod {
+  key: string;
+  label: string;
+}
+
+/** Month, quarter and year to date, then the last 7 to 90 days, all ending on `last`, the newest day with figures. */
+export function dayPresets(last: Date): DayPreset[] {
+  return [
+    { key: "mtd", label: "Month to date", from: startOfMonth(last), to: last },
+    { key: "qtd", label: "Quarter to date", from: startOfQuarter(last), to: last },
+    { key: "ytd", label: "Year to date", from: startOfYear(last), to: last },
+    ...[7, 14, 30, 60, 90].map((days) => ({ key: `last${days}`, label: `Last ${days} days`, from: subDays(last, days - 1), to: last })),
+  ];
+}
+
+export const daysIn = ({ from, to }: DayPeriod): number => differenceInCalendarDays(to, from) + 1;
+
+const wholeMonths = ({ from, to }: DayPeriod) => isSameDay(from, startOfMonth(from)) && isSameDay(to, endOfMonth(to));
+
+/** The period right before it, as long as it is: whole months before whole months. */
+export function periodBefore(period: DayPeriod): DayPeriod {
+  if (!wholeMonths(period)) return { from: subDays(period.from, daysIn(period)), to: subDays(period.from, 1) };
+  const months = differenceInCalendarMonths(period.to, period.from) + 1;
+  return { from: subMonths(period.from, months), to: endOfMonth(subDays(period.from, 1)) };
+}
+
+/**
+ * One step earlier or later. Days step by their number, whole months by months.
+ * A month, quarter or year to date (`preset`) steps back to the whole one before.
+ * Null when there is nothing past `max` or before `min`.
+ */
+export function stepDays(period: DayPeriod, by: -1 | 1, { min, max, preset }: { min?: Date; max?: Date; preset?: string } = {}): DayPeriod | null {
+  let next: DayPeriod;
+  const toDate = { mtd: 1, qtd: 3, ytd: 12 }[preset ?? ""];
+  if (wholeMonths(period) || toDate) {
+    const months = toDate ?? differenceInCalendarMonths(period.to, period.from) + 1;
+    const from = addMonths(period.from, by * months);
+    next = { from, to: endOfMonth(addMonths(from, months - 1)) };
+  } else {
+    const days = daysIn(period) * by;
+    next = { from: addDays(period.from, days), to: addDays(period.to, days) };
+  }
+  if (max && next.from > max) return null;
+  if (min && next.to < min) return null;
+  if (max && next.to > max) next = { from: next.from, to: max };
+  return next;
+}
+
+/** "Dec 4", "Dec 1 to 5", "Nov 28 to Dec 3"; the year only when it is not `now`'s. */
+export function dayPeriodLabel({ from, to }: DayPeriod, now: Date): string {
+  const year = (d: Date) => (d.getFullYear() === now.getFullYear() ? "" : `, ${d.getFullYear()}`);
+  if (isSameDay(from, to)) return `${format(from, "MMM d")}${year(from)}`;
+  if (wholeMonths({ from, to })) {
+    const same = differenceInCalendarMonths(to, from) === 0;
+    if (same) return format(from, "MMM yyyy");
+  }
+  if (from.getFullYear() !== to.getFullYear()) return `${format(from, "MMM d, yyyy")} to ${format(to, "MMM d, yyyy")}`;
+  return `${format(from, "MMM d")} to ${format(to, from.getMonth() === to.getMonth() ? "d" : "MMM d")}${year(to)}`;
+}

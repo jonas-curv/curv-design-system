@@ -139,7 +139,7 @@ export interface StatementTableProps {
   rows: StatementRow[];
   /** Default `"usd"`. */
   display?: StatementDisplay;
-  /** Default `"thousands"`. With `onUnitsChange` it is the page's to keep, else the table keeps it. */
+  /** Default `"thousands"`, or `"full"` without a units menu. With `onUnitsChange` it is the page's to keep, else the table keeps it. */
   units?: StatementUnits;
   onUnitsChange?: (units: StatementUnits) => void;
   /** Without a units menu: a table of counts, or one that always prints in full. */
@@ -188,6 +188,7 @@ interface Printed {
 const known = (n: number | null | undefined): n is number => typeof n === "number" && Number.isFinite(n);
 const STRONG = new Set(["result", "headline", "subtotal", "total"]);
 const RESULT = new Set(["result", "headline"]);
+// The names' least width: short ones leave the room to another month.
 const LABEL_WIDE = 176;
 const LABEL_NARROW = 128;
 
@@ -321,7 +322,8 @@ export function StatementTable({
   className,
 }: StatementTableProps) {
   const [ownUnits, setOwnUnits] = React.useState<StatementUnits>(givenUnits ?? "thousands");
-  const units = !unitsMenu && givenUnits === undefined ? "full" : onUnitsChange ? (givenUnits ?? "thousands") : ownUnits;
+  // Without a menu the page says which, whenever it changes.
+  const units = !unitsMenu ? (givenUnits ?? "full") : onUnitsChange ? (givenUnits ?? "thousands") : ownUnits;
   const setUnits = (next: StatementUnits) => {
     setOwnUnits(next);
     onUnitsChange?.(next);
@@ -336,19 +338,22 @@ export function StatementTable({
   };
 
   const both = display === "both";
+  // Every percent has a column of its own where the table is wide: its lines are single there.
+  const split = both && !columns.some((c) => c.group) && columns.every((c) => c.beside);
   const shown: { row: StatementRow; depth: number; open: boolean }[] =
     loading && rows.length === 0 ? Array.from({ length: loadingRows }, (_, i) => ({ row: { key: `loading-${i}`, label: "" }, depth: 0, open: false })) : openRows(rows, expanded);
   const nothing = !loading && rows.length === 0;
 
   const grouped = columns.some((c) => c.group);
+  const months = columns.filter((c) => !c.pinned && !c.change).length;
   const drawn: Drawn[] = columns.flatMap((column) => [
-    { key: column.key, column, part: "main" as const, wide: !!column.wideOnly },
+    // On a phone the months need the room more than the change of their total does.
+    { key: column.key, column, part: "main" as const, wide: column.wideOnly ?? (!!column.pinned && !!column.change && months > 3) },
     ...(both && column.beside && !grouped ? [{ key: `${column.key}:beside`, column, part: "beside" as const, wide: true }] : []),
   ]);
   const printed = shown.map(({ row }) => columns.map((column) => (row.kind === "section" || loading ? { main: "" } : print(row, column, display, units))));
 
   // Columns of the same kind are as wide as the widest figure in any of them, so a month never shifts against its neighbor.
-  const months = columns.filter((c) => !c.pinned && !c.change).length;
   const role = (d: Drawn) => (d.column.pinned || d.column.tone === "muted" ? d.key : d.part === "beside" ? "beside" : d.column.change ? "change" : "figure");
   const least = new Map<string, number>();
   drawn.forEach((d) => {
@@ -362,18 +367,33 @@ export function StatementTable({
       if (under) width = Math.max(width, textWidth(under, 12));
     });
     const key = role(d);
-    least.set(key, Math.max(least.get(key) ?? 0, Math.ceil(width) + 12));
+    least.set(key, Math.max(least.get(key) ?? 0, Math.ceil(width) + (d.column.pinned ? 16 : 12)));
   });
+  const narrowAt = drawn.flatMap((d, i) => (d.wide ? [] : [i]));
+  const lastNarrow = narrowAt[narrowAt.length - 1];
+  // A year of full dollars needs the room the totals would spare, or its last month is out of view.
+  const tight = months > 8 && (least.get("figure") ?? 0) > 72;
   const sizes: ColumnSize[] = drawn.map((d, i) => {
     const last = i === drawn.length - 1 ? 8 : 0;
     const min = least.get(role(d))! + last;
+    if (tight && d.column.pinned && !d.column.width) return { min, roomy: min, pinned: true };
     const usual =
       d.column.width ?? (d.part === "beside" ? 104 : d.column.change ? (d.column.change.as === "amount" ? 136 : 84) : d.column.pinned && months > 6 ? 92 : months > 8 ? 72 : months > 6 ? 96 : 144);
-    return { min, roomy: Math.max(min, usual + last), pinned: !!d.column.pinned };
+    return { min, roomy: Math.max(min + (tight ? 20 : 0), usual + last), pinned: !!d.column.pinned };
   });
-  const wide = statementWidths(sizes, LABEL_WIDE);
-  const narrowAt = drawn.flatMap((d, i) => (d.wide ? [] : [i]));
-  const narrow = statementWidths(narrowAt.map((i) => sizes[i]), LABEL_NARROW, true);
+  const names = Math.max(0, ...shown.map(({ row, depth }) => textWidth(row.label) + depth * 16 + (row.children || row.chart || row.lock ? 24 : 0) + 24));
+  const wide = statementWidths(sizes, loading && !rows.length ? LABEL_WIDE : Math.min(LABEL_WIDE, Math.max(LABEL_NARROW, Math.ceil(names), unitsMenu ? 144 : 0)));
+  // A phone keeps every figure tight, so the names have the most room.
+  const narrow = statementWidths(
+    narrowAt.map((i) => {
+      const min = least.get(role(drawn[i]))! + (i === lastNarrow ? 8 : 0);
+      return { min, roomy: min, pinned: !!drawn[i].column.pinned };
+    }),
+    LABEL_NARROW,
+  );
+  const edge = (i: number) => cn("pr-2", i === lastNarrow && "pr-4", i === lastNarrow && i !== drawn.length - 1 && "@min-[700px]:pr-2", i === drawn.length - 1 && "@min-[700px]:pr-4");
+  // Where a figure sits in its cell: on the first of two lines, or in the middle of one.
+  const seat = (gap: boolean) => (both ? cn("justify-start pt-2", gap && "pt-4", split && cn("@min-[700px]:justify-center @min-[700px]:pt-0", gap && "@min-[700px]:pt-2")) : cn("justify-center", gap && "pt-2"));
 
   const root = React.useRef<HTMLTableElement>(null);
   const scroller = React.useRef<HTMLDivElement>(null);
@@ -418,7 +438,7 @@ export function StatementTable({
     return figureCard(row, column, cell, against, columns.find((c) => c.key === change?.against)?.label, cardLabel, units === "full" && display !== "pct");
   };
 
-  const figure = (row: StatementRow, column: StatementColumn, text: Printed, gap: boolean) => {
+  const figure = (row: StatementRow, column: StatementColumn, text: Printed, gap: boolean, i: number) => {
     const kind = row.kind ?? "line";
     const cell = row.cells?.[column.key];
     if (!text.main) return null;
@@ -448,8 +468,9 @@ export function StatementTable({
       </>
     );
     const box = cn(
-      "absolute inset-0 flex flex-col items-end whitespace-nowrap pr-2 outline-none group-data-last/cell:pr-4",
-      both ? cn("justify-start pt-2", gap && "pt-4") : cn("justify-center", gap && "pt-2"),
+      "absolute inset-0 flex flex-col items-end whitespace-nowrap outline-none",
+      edge(i),
+      seat(gap),
       cell?.picked && "rounded-sm bg-data-soft shadow-[inset_0_0_0_2px_var(--data-1)]",
     );
     const name = cell?.openLabel ?? `${row.label}, ${column.fullLabel ?? column.label}: ${text.main}. Open details`;
@@ -512,7 +533,7 @@ export function StatementTable({
           >
             <thead>
               {grouped && (
-                <tr>
+                <tr className="bg-muted">
                   <th className={cn(headCell, "sticky left-0 z-10 h-8 border-b-0", !fits && "border-r")} />
                   {groups.map((g, i) => (
                     <th key={i} colSpan={g.span} scope="colgroup" className={cn(headCell, "h-8 border-b-0 px-2 text-center text-foreground", i > 0 && "border-l")}>
@@ -521,7 +542,7 @@ export function StatementTable({
                   ))}
                 </tr>
               )}
-              <tr>
+              <tr className="bg-muted">
                 <th scope="col" className={cn(headCell, stuck, "sticky left-0 z-30 pl-4 pr-2 text-left", !fits && "border-r")}>
                   <span className="flex items-center gap-2 whitespace-nowrap">
                     {display === "pct" ? (
@@ -559,8 +580,8 @@ export function StatementTable({
                       aria-label={d.part === "main" && column.fullLabel && column.fullLabel !== column.label && !column.onOpen ? column.fullLabel : undefined}
                       className={cn(
                         headCell,
-                        "w-(--width-narrow) whitespace-nowrap pr-2 text-right @min-[700px]:w-(--width-wide)",
-                        i === drawn.length - 1 && "pr-4",
+                        "w-(--width-narrow) whitespace-nowrap text-right @min-[700px]:w-(--width-wide)",
+                        edge(i),
                         !column.pinned && !fits && "snap-start",
                         stuck,
                         column.pinned && cn(pinned, fits ? "z-20" : "z-10"),
@@ -602,7 +623,7 @@ export function StatementTable({
                 const kind = row.kind ?? "line";
                 const before = shown[r - 1]?.row.kind ?? "line";
                 const result = RESULT.has(kind);
-                const rule = r > 0 && (result ? "border-t border-t-[color-mix(in_srgb,var(--foreground)_22%,var(--card))]" : kind === "section" || kind === "total" ? "border-t border-t-border" : "");
+                const rule = r > 0 && before !== "section" && (result ? "border-t border-t-[color-mix(in_srgb,var(--foreground)_22%,var(--card))]" : kind === "section" || kind === "total" ? "border-t border-t-border" : "");
                 if (kind === "section") {
                   return (
                     <tr key={row.key}>
@@ -615,17 +636,18 @@ export function StatementTable({
                 }
                 // A little air after a result, before the lines that lead to the next one.
                 const gap = RESULT.has(before) && !result && r > 0;
-                const height = both ? (gap ? "h-15 @min-[700px]:h-14" : "h-13 @min-[700px]:h-12") : gap ? "h-13 @min-[700px]:h-11" : "h-11 @min-[700px]:h-9";
+                const height = both ? cn(gap ? "h-15" : "h-13", split ? (gap ? "@min-[700px]:h-11" : "@min-[700px]:h-9") : gap ? "@min-[700px]:h-14" : "@min-[700px]:h-12") : gap ? "h-13 @min-[700px]:h-11" : "h-11 @min-[700px]:h-9";
                 return (
                   <React.Fragment key={row.key}>
                     <tr
                       data-kind={kind}
                       className={cn(
-                        "group/row",
+                        // The row has its color too: columns can end between two pixels, and the card would show there.
+                        "group/row bg-(--row)",
                         kind === "headline" ? "[--row:var(--data-soft)]" : !loading && "hover:[--row:color-mix(in_srgb,var(--muted)_55%,var(--card))]",
                       )}
                     >
-                      <th scope="row" className={cn(labelCell, height, both ? "align-top" : "align-middle", both ? (gap ? "pt-4" : "pt-2") : gap && "pt-2", "font-normal", rule)} style={depth ? { paddingLeft: 16 + depth * 16 } : undefined}>
+                      <th scope="row" className={cn(labelCell, height, both ? cn("align-top", gap ? "pt-4" : "pt-2", split && cn("@min-[700px]:align-middle", gap ? "@min-[700px]:pt-2" : "@min-[700px]:pt-0")) : cn("align-middle", gap && "pt-2"), "font-normal", rule)} style={depth ? { paddingLeft: 16 + depth * 16 } : undefined}>
                         {row.label === "" && loading ? <Skeleton height={12} width={`${[62, 48, 70, 54][r % 4]}%`} className="mt-1" /> : <RowName row={row} kind={kind} open={open} onToggle={() => toggle(row.key)} />}
                       </th>
                       {drawn.map((d, i) => {
@@ -635,21 +657,20 @@ export function StatementTable({
                         return (
                           <td
                             key={d.key}
-                            data-last={i === drawn.length - 1 || undefined}
-                            className={cn("group/cell bg-(--row) p-0", !d.column.pinned && "relative", d.column.pinned && cn(pinned, "z-10"), d.wide && hidden, line(d, i) && "border-l border-l-border", rule)}
+                            className={cn("bg-(--row) p-0", !d.column.pinned && "relative", d.column.pinned && cn(pinned, "z-10"), d.wide && hidden, line(d, i) && "border-l border-l-border", rule)}
                             style={place(d, i)}
                           >
                             {blank ? (
-                              <span className={cn("absolute inset-0 flex flex-col items-end pr-2 group-data-last/cell:pr-4", both ? cn("pt-3", gap && "pt-6") : cn("justify-center", gap && "pt-2"))}>
-                                <Skeleton height={10} width={d.column.change || d.part === "beside" ? 36 : 44} />
-                                {both && d.part === "main" && !d.column.change && !d.column.beside && <Skeleton height={8} width={30} className="mt-2" />}
+                              <span className={cn("absolute inset-0 flex flex-col items-end", edge(i), seat(gap))}>
+                                <Skeleton height={10} width={d.column.change || d.part === "beside" ? 36 : 44} className={cn(both && "mt-1", kind === "headline" && "bg-foreground/8")} />
+                                {both && d.part === "main" && !d.column.change && <Skeleton height={8} width={30} className={cn("mt-2", d.column.beside && "@min-[700px]:hidden", kind === "headline" && "bg-foreground/8")} />}
                               </span>
                             ) : d.part === "beside" ? (
                               text.under && (
-                                <span className={cn("absolute inset-0 flex flex-col items-end whitespace-nowrap pr-2 leading-4.5 group-data-last/cell:pr-4", both ? cn("pt-2", gap && "pt-4") : "justify-center", text.underTone ? CHANGE_TONE_CLASS[text.underTone] : "text-muted-foreground")}>{text.under}</span>
+                                <span className={cn("absolute inset-0 flex flex-col items-end whitespace-nowrap leading-4.5", edge(i), seat(gap), text.underTone ? CHANGE_TONE_CLASS[text.underTone] : "text-muted-foreground", RESULT.has(kind) && text.underTone && text.underTone !== "neutral" && "font-medium")}>{text.under}</span>
                               )
                             ) : (
-                              figure(row, d.column, text, gap)
+                              figure(row, d.column, text, gap, i)
                             )}
                           </td>
                         );
@@ -676,16 +697,46 @@ export function StatementTable({
   );
 }
 
+/** The name with its mark after the last word, so a mark never stands alone on a line or far from a name of two lines. */
+function Named({ label, after }: { label: string; after?: React.ReactNode }) {
+  if (!after) return <>{label}</>;
+  const at = label.lastIndexOf(" ") + 1;
+  return (
+    <>
+      {label.slice(0, at)}
+      <span className="whitespace-nowrap">
+        {label.slice(at)}
+        {after}
+      </span>
+    </>
+  );
+}
+
 /** A line's name: it opens the lines under it, or puts the line in the chart, or both. */
 function RowName({ row, kind, open, onToggle }: { row: StatementRow; kind: string; open: boolean; onToggle: () => void }) {
   const { chart, children, hint, lock } = row;
-  const strong = RESULT.has(kind);
-  const text = (
-    <span className={cn("min-w-0 text-left leading-4.5", strong ? "font-semibold" : kind === "total" ? "font-medium" : kind === "subtotal" && "text-muted-foreground", chart?.active && "text-data-1", hint && "underline decoration-muted-foreground/50 decoration-dotted underline-offset-4")}>
-      {row.label}
+  const text = (after?: React.ReactNode) => (
+    <span className={cn("min-w-0 text-left leading-4.5", RESULT.has(kind) ? "font-semibold" : kind === "total" ? "font-medium" : kind === "subtotal" && "text-muted-foreground", chart?.active && "text-data-1")}>
+      <span className={cn(hint && "underline decoration-muted-foreground/50 decoration-dotted underline-offset-4")}>
+        <Named label={row.label} after={after} />
+      </span>
     </span>
   );
   const dot = row.swatch && <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full" style={{ background: row.swatch }} />;
+  const mark = "ml-2 inline-block align-[-2px]";
+  const lockGlyph = <Glyph name="lock" className={cn(mark, "text-muted-foreground")} />;
+  const locked =
+    typeof lock === "string" ? (
+      <Tooltip content={lock}>
+        <span tabIndex={0} role="img" aria-label={`Locked: ${lock}`} className="relative z-1 rounded-xs outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          {lockGlyph}
+        </span>
+      </Tooltip>
+    ) : lock ? (
+      <span role="img" aria-label="Locked">
+        {lockGlyph}
+      </span>
+    ) : null;
   // The whole name cell takes the press.
   const press = "flex min-w-0 items-start gap-2 rounded-xs outline-none after:absolute after:inset-0 focus-visible:after:rounded-sm focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring";
   let name: React.ReactElement;
@@ -693,44 +744,31 @@ function RowName({ row, kind, open, onToggle }: { row: StatementRow; kind: strin
     name = (
       <button type="button" aria-expanded={open} onClick={onToggle} className={press}>
         {dot}
-        {text}
-        <Glyph name="right" size={12} className={cn("mt-1 text-muted-foreground transition-transform motion-reduce:transition-none", open && "rotate-90")} />
+        {text(<Glyph name="right" size={12} className={cn(mark, "align-[-1px] text-muted-foreground transition-transform motion-reduce:transition-none", open && "rotate-90")} />)}
       </button>
     );
   } else if (chart) {
     name = (
       <button type="button" aria-pressed={chart.active} onClick={chart.onSelect} className={press}>
         {dot}
-        {text}
-        <Glyph name="columns" className={cn("mt-0.5 text-muted-foreground opacity-0 transition-opacity group-hover/row:opacity-100", chart.active && "text-data-1 opacity-100")} />
+        {text(<Glyph name="columns" className={cn(mark, "text-muted-foreground opacity-0 transition-opacity group-hover/row:opacity-100", chart.active && "text-data-1 opacity-100")} />)}
       </button>
     );
   } else {
     name = (
       <span tabIndex={hint ? 0 : undefined} className="flex min-w-0 items-start gap-2 rounded-xs outline-none focus-visible:ring-2 focus-visible:ring-ring">
         {dot}
-        {text}
+        {text(locked)}
       </span>
     );
   }
   return (
     <span className="flex min-w-0 flex-col">
-      <span className="flex min-w-0 items-start gap-2">
+      <span className="flex min-w-0 items-start">
         {hint ? <Tooltip content={hint}>{name}</Tooltip> : name}
-        {lock &&
-          (typeof lock === "string" ? (
-            <Tooltip content={lock}>
-              <span tabIndex={0} role="img" aria-label={`Locked: ${lock}`} className="relative z-1 mt-0.5 rounded-xs text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <Glyph name="lock" />
-              </span>
-            </Tooltip>
-          ) : (
-            <span role="img" aria-label="Locked" className="mt-0.5 text-muted-foreground">
-              <Glyph name="lock" />
-            </span>
-          ))}
+        {(children?.length || chart) && locked}
         {children?.length && chart ? (
-          <button type="button" aria-pressed={chart.active} aria-label={`Show ${row.label} in the chart`} onClick={chart.onSelect} className={cn("relative z-1 mt-0.5 rounded-xs text-muted-foreground opacity-0 outline-none transition-opacity focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/row:opacity-100", chart.active && "text-data-1 opacity-100")}>
+          <button type="button" aria-pressed={chart.active} aria-label={`Show ${row.label} in the chart`} onClick={chart.onSelect} className={cn("relative z-1 ml-2 mt-0.5 rounded-xs text-muted-foreground opacity-0 outline-none transition-opacity after:absolute after:-inset-1.5 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/row:opacity-100", chart.active && "text-data-1 opacity-100")}>
             <Glyph name="columns" />
           </button>
         ) : null}

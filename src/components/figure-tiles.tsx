@@ -207,7 +207,8 @@ export function SummaryTiles({ items, selected, onSelect, loading, className, "a
                 <span className={cn("truncate", on && "text-data-1")}>{item.label}</span>
                 {!busy && item.share != null && <span className="hidden shrink-0 tabular-nums @min-[540px]:inline">{item.shareLabel ? `${item.share} ${item.shareLabel}` : item.share}</span>}
               </span>
-              <span className="mt-1 flex h-8 items-center justify-between gap-2">
+              {/* One line high: a share that does not fit beside its figure drops out of view, whole. */}
+              <span className="mt-1 flex h-8 flex-wrap items-center justify-between gap-x-2 overflow-hidden">
                 {busy ? (
                   <Skeleton width={120} height={22} />
                 ) : (

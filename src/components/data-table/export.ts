@@ -4,8 +4,9 @@
 
 function csvCell(value: unknown): string {
   let s = value == null ? "" : String(value);
-  // Neutralize CSV/formula injection (=, +, -, @ at the start of a cell).
-  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  // Neutralize CSV/formula injection (=, +, -, @ at the start of a cell). A number
+  // cannot be a formula, and a loss must stay a number a spreadsheet can add up.
+  if (typeof value !== "number" && /^[=+\-@]/.test(s)) s = "'" + s;
   if (/["\n\r,]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
   return s;
 }

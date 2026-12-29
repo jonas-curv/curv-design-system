@@ -17,7 +17,7 @@ export interface PopoverProps {
    * (a controlled, externally-anchored popover, e.g. the StatCard hover card).
    */
   trigger?: React.ReactElement;
-  /** Anchor the popup to an element instead of a trigger (controlled use). */
+  /** Where it opens: an element in place of the trigger (controlled use), or around it (a trigger inside a wider control). */
   anchor?: React.RefObject<Element | null>;
   children: React.ReactNode;
   side?: "top" | "bottom" | "left" | "right";
@@ -38,15 +38,18 @@ export interface PopoverProps {
    * that brings its own padding can neutralize them (`p-0 max-w-none w-auto`).
    */
   className?: string;
+  /** What the panel is, for a screen reader: "Filter". */
+  "aria-label"?: string;
 }
 
-export function Popover({ trigger, anchor, children, side = "bottom", align = "center", sideOffset = 6, open, defaultOpen, onOpenChange, keepFocus, className }: PopoverProps) {
+export function Popover({ trigger, anchor, children, side = "bottom", align = "center", sideOffset = 6, open, defaultOpen, onOpenChange, keepFocus, className, "aria-label": ariaLabel }: PopoverProps) {
   return (
     <P.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       {trigger ? <P.Trigger render={trigger} /> : null}
       <P.Portal>
         <P.Positioner side={side} align={align} sideOffset={sideOffset} anchor={anchor} className="z-50">
           <P.Popup
+            aria-label={ariaLabel}
             initialFocus={keepFocus ? false : undefined}
             finalFocus={keepFocus ? false : undefined}
             className={cn(

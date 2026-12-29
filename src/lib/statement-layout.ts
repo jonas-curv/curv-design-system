@@ -37,8 +37,8 @@ export function repeating(sizes: readonly number[]): number {
  * number of them, because half a figure reads as another figure. With room to
  * spare they grow to their roomy width and the names take the rest.
  */
-export function statementWidths(columns: readonly ColumnSize[], label: number, tight = false): StatementWidths {
-  const pinned = columns.reduce((sum, c) => sum + (c.pinned ? (tight ? c.min : c.roomy) : 0), 0);
+export function statementWidths(columns: readonly ColumnSize[], label: number): StatementWidths {
+  const pinned = columns.reduce((sum, c) => sum + (c.pinned ? c.roomy : 0), 0);
   const moving = columns.filter((c) => !c.pinned);
   const least = moving.reduce((sum, c) => sum + c.min, 0);
   const spare = moving.reduce((sum, c) => sum + c.roomy - c.min, 0);
@@ -49,13 +49,13 @@ export function statementWidths(columns: readonly ColumnSize[], label: number, t
   return {
     pinned,
     columns: columns.map((c) => {
-      if (c.pinned) return `${tight ? c.min : c.roomy}px`;
+      if (c.pinned) return `${c.roomy}px`;
       if (spare === 0 || c.roomy === c.min) return `${c.min}px`;
       return `clamp(${c.min}px, calc(${c.min}px + (100cqw - ${label + pinned + least}px) * ${((c.roomy - c.min) / spare).toFixed(4)}), ${c.roomy}px)`;
     }),
     offsets: columns.map((c) => {
       if (!c.pinned) return 0;
-      right -= tight ? c.min : c.roomy;
+      right -= c.roomy;
       return right;
     }),
     table: `calc(100cqw - (${fitted}) + ${least}px)`,
