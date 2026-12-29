@@ -1,6 +1,7 @@
 import * as React from "react";
 import {
   BreakdownDemo,
+  BreakdownListDemo,
   ChangeDemo,
   FigureCardDemo,
   NumberChartStatesDemo,
@@ -1974,6 +1975,7 @@ const byPo = (line) => line.po;
 />`,
     demos: [
       { title: "Pie and bars", canvas: "plain", render: () => <BreakdownDemo /> },
+      { title: "Long names, with the change", canvas: "plain", render: () => <BreakdownListDemo /> },
       { title: "Loading", canvas: "plain", render: () => <BreakdownDemo loading /> },
     ],
   },

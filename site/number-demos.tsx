@@ -194,6 +194,29 @@ const FAMILIES: BreakdownCardItem[] = [
   { key: "returns", label: "Bundles", value: -6_897, previous: 12_406 },
 ];
 
+/** Long names, the change at the end of each bar, and rows with room. */
+export function BreakdownListDemo() {
+  return (
+    <BreakdownCard
+      title="Top accounts"
+      nameLabel="Account"
+      valueLabel="Revenue"
+      views={["bars", "table"]}
+      defaultView="bars"
+      changeInBars
+      tall
+      items={[
+        { key: "harbor", label: "Harbor and Pine Outfitters", value: 412_300, previous: 305_100 },
+        { key: "lake", label: "Lakeside Supply", value: 268_940, previous: 291_200 },
+        { key: "north", label: "Northfield", value: 143_200, previous: 0 },
+        { key: "ridge", label: "Ridge", value: 61_050, changeLabel: "n/m" },
+        { key: "returns", label: "Returns after closing", value: -12_400, previous: -9_100 },
+        { key: "other", label: "Other", value: 98_700, previous: 97_950, other: true },
+      ]}
+    />
+  );
+}
+
 export function BreakdownDemo({ loading }: { loading?: boolean }) {
   return (
     <div className="grid w-full gap-3 lg:grid-cols-2">

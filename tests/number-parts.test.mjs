@@ -552,3 +552,15 @@ test('a card with something to press stays while the pointer or the focus is in 
   assert.equal(document.activeElement, b);
   assert.deepEqual(cards(), []);
 });
+
+test('bars can carry the change, or a word for it, and rows can be 44 high in every view', async () => {
+  const items = [{ key: 'a', label: 'Harbor and Pine Outfitters', value: 120, previous: 100 }, { key: 'b', label: 'Ridge', value: 80, changeLabel: 'n/m' }];
+  const card = (props) => h(ds.BreakdownCard, { title: 'Accounts', nameLabel: 'Account', valueLabel: 'Revenue', items, ...props });
+  const lines = async (props) => [...(await mount(card(props))).querySelectorAll('li, tbody tr')];
+  assert.doesNotMatch(text((await lines({ view: 'bars' }))[0]), /20\.0%/, 'only when the page asks for it');
+  const bars = await lines({ view: 'bars', changeInBars: true, tall: true });
+  assert.match(text(bars[0]), /\$120.*60\.0%.*20\.0%/);
+  assert.match(text(bars[1]), /n\/m/);
+  for (const view of ['bars', 'table', 'pie']) assert.ok((await lines({ view, tall: true })).every((l) => /\bh-11\b/.test(l.className)), view);
+  assert.match(text((await lines({ view: 'table' }))[1]), /n\/m/);
+});
