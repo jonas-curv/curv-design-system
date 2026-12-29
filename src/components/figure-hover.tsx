@@ -137,9 +137,10 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
     (delay: number) => {
       clearTimeout(timer.current);
       const up = () => {
-        // An open figure panel says it all, and Escape is the panel's.
+        // For the page under it, an open figure panel says it all, and Escape is the panel's.
+        // What opened over the panel, such as a drawer, is drawn after it and has its cards.
         const panel = anchor?.ownerDocument.querySelector("[data-figure-panel][data-open]");
-        if (panel && !panel.contains(anchor)) return;
+        if (anchor && panel && panel.compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_PRECEDING) return;
         if (waiting && waiting !== hide) waiting();
         setOpen(true);
       };

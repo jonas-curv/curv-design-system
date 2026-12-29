@@ -301,7 +301,7 @@ function figureCard(row: StatementRow, column: StatementColumn, cell: StatementC
         ]}
         difference={
           difference
-            ? { label: "Difference", value: unit === "percent" ? difference.text : formatDifference(amount, unit), percent: unit === "percent" ? undefined : (cell.percentText ?? (difference.text || undefined)), percentTone: cell.percentText != null && cell.percentTone !== "change" ? "neutral" : undefined, tone: unit === "percent" ? difference.tone : tone }
+            ? { label: "Difference", value: unit === "percent" ? difference.text : formatDifference(amount, unit), percent: unit === "percent" ? undefined : (cell.percentText ?? (difference.text || undefined)), percentTone: cell.percentText != null && (cell.percentTone !== "change" || cell.percentText.includes("<")) ? "neutral" : undefined, tone: unit === "percent" ? difference.tone : tone }
             : undefined
         }
         notes={notes.length ? notes : undefined}

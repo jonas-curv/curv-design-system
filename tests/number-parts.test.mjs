@@ -1097,6 +1097,15 @@ test('a rare count stands in a band under the chart, on the card and in the tabl
   assert.deepEqual([...c.querySelectorAll('tbody tr')].map((tr) => tr.lastChild.textContent), ['0', '2', '0.5', 'not known']);
 });
 
+test('counts close together stay apart: a small dot, its number only on the card', async () => {
+  const days = Array.from({ length: 100 }, (_, i) => `D${i}`);
+  const c = await mount(h(ds.NumberChart, { label: 'Cost by day', periods: days, metric: { label: 'Cost', values: days.map(() => 100) }, strip: { label: 'New Silver+', short: 'Silver+', values: days.map(() => 1) } }));
+  const band = [...c.querySelectorAll('[aria-hidden]')].find((el) => /^Silver\+/.test(el.textContent) && el.style.height === '54px');
+  const dots = [...band.querySelectorAll('.rounded-full')];
+  assert.equal(dots.length, 100);
+  assert.ok(dots.every((el) => parseFloat(el.style.width) < 6.4 && el.textContent === ''), 'no dot is wider than its day');
+});
+
 test('without a strip the chart is what it was, and a compared one has the count of both periods', async () => {
   const props = { label: 'Cost', periods: ['W1', 'W2'], metric: { label: 'Cost', values: [100, 200], previous: [90, 210] }, previousPeriodNames: ['P1', 'P2'] };
   assert.equal(renderToString(h(ds.NumberChart, { ...props, strip: null })), renderToString(h(ds.NumberChart, props)));

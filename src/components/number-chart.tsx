@@ -171,7 +171,7 @@ const formatCount = (v: number | null) => formatFigure(v, "number", known(v) && 
 const STRIP = 54;
 const STRIP_GAP = 10;
 /** A dot grows a little with its count, inside its band and its own period. */
-const dotSize = (value: number, room: number) => 2 * Math.min(Math.max(11, 9 + value * 2), STRIP / 2 - 4, Math.max(6, room / 2 - 1));
+const dotSize = (value: number, room: number) => 2 * Math.min(Math.max(11, 9 + value * 2), STRIP / 2 - 4, Math.max(2, room / 2 - 1));
 
 export const USUAL_HEIGHT = 176;
 const INK: SeriesColor = "var(--foreground)";
@@ -539,6 +539,8 @@ export function NumberChart({
     return known(part) && known(whole) && whole > 0 ? formatFigure((part / whole) * 100, "percent") : undefined;
   }
 
+  // Left of the plot: the scale, and the band's name where that is wider.
+  const margin = own && !strip?.short ? undefined : `max(var(--gutter), ${widest([...ticks.map((t) => t.left), strip?.short ?? ""])}px)`;
   // What comes under the plot makes room for a loss that reaches below it.
   const below = (room: number) => (dip > 2 ? { marginTop: `calc(${under} * max(${height}px, ${least ?? "0px"}) + ${room}px)` } : undefined);
   const pair = columns && some(metric.previous);
@@ -573,7 +575,7 @@ export function NumberChart({
             onSelect && interactive && "cursor-pointer",
           )}
           style={{
-            marginLeft: own && !strip?.short ? undefined : `max(var(--gutter), ${widest([...ticks.map((t) => t.left), strip?.short ?? ""])}px)`,
+            marginLeft: margin,
             marginRight: hasRight ? `max(var(--right), ${widest(ticks.map((t) => t.right))}px)` : named ? "var(--names)" : undefined,
           }}
         >
@@ -617,7 +619,7 @@ export function NumberChart({
             {named && !loading && drawNames()}
 
             {card != null && active != null && (
-              <ChartFloat id={cardId} index={active} count={count} width={width} left={own ? "0px" : "calc(var(--gutter) * -1)"} right={hasRight ? "calc(var(--right) * -1)" : named ? "calc(var(--names) * -1)" : "0px"}>
+              <ChartFloat id={cardId} index={active} count={count} width={width} left={strip?.short ? `calc(${margin} * -1)` : own ? "0px" : "calc(var(--gutter) * -1)"} right={hasRight ? "calc(var(--right) * -1)" : named ? "calc(var(--names) * -1)" : "0px"}>
                 {card}
               </ChartFloat>
             )}
@@ -644,13 +646,14 @@ export function NumberChart({
 
   function drawStrip(strip: NumberChartStrip) {
     const room = (width || 640) / Math.max(1, count);
+    const gap = below(STRIP_GAP - 2)?.marginTop ?? `${STRIP_GAP}px`;
     return (
-      <div className="relative rounded-sm bg-muted/60" style={{ height: STRIP, marginTop: STRIP_GAP, ...below(STRIP_GAP) }} aria-hidden>
+      <div className="relative rounded-sm bg-muted/60" style={{ height: STRIP, marginTop: gap }} aria-hidden>
         {strip.short && <span className="absolute right-full top-1/2 mr-2 -translate-y-1/2 whitespace-nowrap text-micro text-muted-foreground">{strip.short}</span>}
         {tinted != null && interactive && (
           <div
-            className={cn("absolute bottom-0 -top-2.5", lines && !many ? "w-px -translate-x-1/2 bg-foreground/20" : "bg-[color-mix(in_srgb,var(--tint)_7%,transparent)]")}
-            style={lines && !many ? { left: `${x(tinted)}%` } : { left: `${(tinted / count) * 100}%`, width: `${100 / count}%` }}
+            className={cn("absolute bottom-0", lines && !many ? "w-px -translate-x-1/2 bg-foreground/20" : "bg-[color-mix(in_srgb,var(--tint)_7%,transparent)]")}
+            style={{ top: `calc(${gap} * -1)`, ...(lines && !many ? { left: `${x(tinted)}%` } : { left: `${(tinted / count) * 100}%`, width: `${100 / count}%` }) }}
           />
         )}
         {!loading &&

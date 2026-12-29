@@ -790,6 +790,8 @@ test('beside an open panel no hover card opens, so one Escape closes the panel',
   };
   assert.equal(await over('figure'), '');
   assert.equal(await over('inside'), 'A card in the panel');
+  await mount(h(ds.FigureHover, { card: () => 'A card in the drawer' }, h('span', { id: 'drawer', tabIndex: 0 }, '$3')));
+  assert.equal(await over('drawer'), 'A card in the drawer', 'what opened over the panel, drawn after it, has its cards');
   await c.rerender(card(false));
   await wait(300);
   assert.equal(await over('figure'), 'The card');
@@ -816,6 +818,11 @@ test('a gap too small to print is gray, also where the page writes it', async ()
   const last = [...rowOf(c, 'Revenue').querySelectorAll('td')].at(-1);
   assert.match(text(last), /<\$1/);
   assert.doesNotMatch(last.innerHTML, /verdict/);
+  await act(async () => { (last.querySelector('[tabindex]') ?? last.firstChild).dispatchEvent(new window.PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); });
+  await wait(400);
+  const card = [...document.querySelectorAll('[role=tooltip]')].at(-1);
+  assert.match(text(card), /<\$1/);
+  assert.doesNotMatch([...card.querySelectorAll('span')].filter((el) => text(el) === '<$1').map((el) => el.className).join(), /verdict/, 'and gray on its card');
 });
 
 test('a comparison that comes or goes leaves the table where someone scrolled it, and other periods start at the end', async () => {
