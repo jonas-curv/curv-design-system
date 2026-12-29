@@ -12,6 +12,7 @@ import { usePhone } from "../lib/use-phone";
 import { Glyph } from "./glyphs";
 import { SegmentedControl } from "./segmented-control";
 import { Skeleton } from "./skeleton";
+import { Grows } from "./number-part";
 
 export interface FigurePanelBase {
   key: string;
@@ -131,16 +132,18 @@ export function FigurePanel({ open, onOpenChange, anchor, ...content }: FigurePa
     >
       <P.Portal>
         <P.Positioner anchor={anchor} side="bottom" align="end" sideOffset={6} collisionPadding={8} className="z-50">
-          <P.Popup
-            finalFocus={back}
-            className={cn(
-              "max-h-(--available-height) w-95 max-w-(--available-width) origin-(--transform-origin) overflow-y-auto rounded-lg border border-border bg-popover text-body text-popover-foreground shadow-lg outline-none",
-              "transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-[ending-style]:opacity-0 data-[ending-style]:duration-100 data-[starting-style]:opacity-0",
-              "motion-safe:data-[ending-style]:scale-97 motion-safe:data-[starting-style]:scale-97",
-            )}
-          >
-            <PanelBody {...content} Title={P.Title} Close={P.Close} />
-          </P.Popup>
+          <Grows>
+            <P.Popup
+              finalFocus={back}
+              className={cn(
+                "max-h-[calc(var(--available-height)/var(--number-scale,1))] w-95 max-w-[calc(var(--available-width)/var(--number-scale,1))] origin-(--transform-origin) overflow-y-auto rounded-lg border border-border bg-popover text-body text-popover-foreground shadow-lg outline-none",
+                "transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-[ending-style]:opacity-0 data-[ending-style]:duration-100 data-[starting-style]:opacity-0",
+                "motion-safe:data-[ending-style]:scale-97 motion-safe:data-[starting-style]:scale-97",
+              )}
+            >
+              <PanelBody {...content} Title={P.Title} Close={P.Close} />
+            </P.Popup>
+          </Grows>
         </P.Positioner>
       </P.Portal>
     </P.Root>

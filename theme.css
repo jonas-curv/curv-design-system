@@ -307,6 +307,23 @@
   --data-soft: #1A2331;
 }
 
+/* A 27 inch screen: the number parts are drawn 1.4 times larger, in the same layout.
+ * Every one of them carries `data-number-part`, its popups too. A part inside a part
+ * is not enlarged again. `--number-scale` turns a length measured on the page into
+ * one inside a part, and `--number-plot` is the least height of a chart there. */
+@layer base {
+  @media (min-width: 2200px) {
+    [data-number-part] {
+      --number-scale: 1.4;
+      --number-plot: 230px;
+      zoom: 1.4;
+    }
+    [data-number-part] [data-number-part] {
+      zoom: 1;
+    }
+  }
+}
+
 /* One icon line weight: Lucide icons draw a 1.25px line at every size.
  * `non-scaling-stroke` keeps it 1.25px whatever the viewBox is scaled to, and
  * any author CSS beats the `stroke-width` attribute Lucide writes, so nothing is

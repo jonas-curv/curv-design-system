@@ -275,7 +275,7 @@ export function LineChart({
   const onMove = (e: React.MouseEvent<SVGSVGElement>) => {
     if (!interactive || n < 1) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const mx = e.clientX - rect.left;
+    const mx = ((e.clientX - rect.left) * width) / rect.width;
     const i = n <= 1 ? 0 : Math.max(0, Math.min(n - 1, Math.round((mx - padL) / (innerW / (n - 1)))));
     setActive(i);
   };
@@ -507,7 +507,7 @@ export function BarChart({
   const onMove = (e: React.MouseEvent<SVGSVGElement>) => {
     if (!interactive || n < 1) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const i = Math.max(0, Math.min(n - 1, Math.floor((e.clientX - rect.left - padL) / band)));
+    const i = Math.max(0, Math.min(n - 1, Math.floor((((e.clientX - rect.left) * width) / rect.width - padL) / band)));
     setActive(i);
   };
 

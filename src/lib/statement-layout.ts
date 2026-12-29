@@ -1,6 +1,6 @@
 // How wide each column of a statement is, worked out from what it prints, so the
 // first paint is right and nothing is measured. Pure CSS lengths come out:
-// `100cqw` is the card's own width.
+// `--full` is the card's own width.
 
 export interface ColumnSize {
   /** The least that shows its widest figure, px. */
@@ -49,7 +49,7 @@ export function statementWidths(columns: readonly ColumnSize[], label: number): 
   const unit = moving.slice(0, step).reduce((sum, c) => sum + c.min, 0);
   // What stands still beside the scrolling columns, the air after the last of them included.
   const still = pinned + moving.reduce((sum, c) => sum + end(c), 0);
-  const fitted = unit > 0 ? `max(${unit}px, round(down, 100cqw - ${label + still}px, ${unit}px))` : `100cqw - ${label + still}px`;
+  const fitted = unit > 0 ? `max(${unit}px, round(down, var(--full) - ${label + still}px, ${unit}px))` : `var(--full) - ${label + still}px`;
   let right = pinned;
   return {
     pinned,
@@ -57,14 +57,14 @@ export function statementWidths(columns: readonly ColumnSize[], label: number): 
       const [min, roomy] = [c.min + end(c), c.roomy + end(c)];
       if (c.pinned) return `${roomy}px`;
       if (spare === 0 || roomy === min) return `${min}px`;
-      return `clamp(${min}px, calc(${min}px + (100cqw - ${label + still + least}px) * ${((roomy - min) / spare).toFixed(4)}), ${roomy}px)`;
+      return `clamp(${min}px, calc(${min}px + (var(--full) - ${label + still + least}px) * ${((roomy - min) / spare).toFixed(4)}), ${roomy}px)`;
     }),
     offsets: columns.map((c) => {
       if (!c.pinned) return 0;
       right -= c.roomy + end(c);
       return right;
     }),
-    table: `calc(100cqw - (${fitted}) + ${least}px)`,
-    label: `calc(100cqw - ${still}px - (${fitted}))`,
+    table: `calc(var(--full) - (${fitted}) + ${least}px)`,
+    label: `calc(var(--full) - ${still}px - (${fitted}))`,
   };
 }

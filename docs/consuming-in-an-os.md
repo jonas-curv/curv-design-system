@@ -282,6 +282,20 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.14.0
+
+**Looks different after vendoring, with no code change:** from 2200 pixels wide the number
+parts are 1.4 times larger, in the same layout: `ControlRow`, `ChartCard` with `tiles`,
+`SelectorTiles`, `SummaryTiles`, `NumberChart`, `StatementTable`, `BreakdownCard`,
+`FigureHover`, `FigurePanel`, and every menu that opens from them. A chart of 176 or more
+is at least 230 high there, before it is enlarged. Nothing changes below 2200 pixels.
+
+**On your page:** put your own table or card that stands beside them in a `NumberPart`. Take
+out a larger height, font or width you gave a part for a wide screen. A page that has no
+room for it goes in `<NumberPart grows={false}>`. A part measures itself in its own pixels
+(`clientWidth`), while `getBoundingClientRect` and the pointer are in the page's: divide by
+`rect.width / clientWidth` where your code mixes them, and by `var(--number-scale, 1)` in CSS.
+
 ## Upgrading to 0.13.3
 
 Nothing looks different. Enter in a `CompareMenu` chooses the option in focus, also when

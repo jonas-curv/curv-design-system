@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Tooltip as T } from "@base-ui/react/tooltip";
 import { cn } from "../lib/cn";
+import { usePopupSize } from "./number-part";
 
 /**
  * Tooltip — a small inverted chip anchored to its trigger (base-ui). Wrap a
@@ -56,6 +57,7 @@ export function Tooltip({ content, children, side = "top", sideOffset = 6, delay
   const providerDelay = React.useContext(DelayContext);
   const [open, setOpen] = React.useState(false);
   const touch = React.useRef(false);
+  const size = usePopupSize();
   if (content == null || content === "") return children;
   return (
     <T.Root {...(tap && { open, onOpenChange: setOpen })}>
@@ -73,6 +75,7 @@ export function Tooltip({ content, children, side = "top", sideOffset = 6, delay
       <T.Portal>
         <T.Positioner side={side} sideOffset={sideOffset} className="z-50">
           <T.Popup
+            {...size}
             className={cn(
               "origin-[var(--transform-origin)] rounded-md bg-foreground px-2 py-1 text-caption font-medium text-background shadow-card",
               // Motion: 125–200ms, ease-out, origin-aware; reduced-motion keeps

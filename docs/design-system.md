@@ -1079,6 +1079,14 @@ Data display.
 - **A missing figure is a gap, never a 0.** Pass `null`. A line breaks there, a
   column is absent, the tile shows a dash and its `reason`.
 - **An amount is never cut.** Where a tile is narrow its notes go to a second line.
+- **On a 27 inch screen everything is 1.4 times larger, in the same layout.** From
+  2200 pixels every part above is, with its menus and cards, and a chart is at least
+  230 high before that. It is one rule in `theme.css`; a page does nothing. Put a
+  page's own table or card in a `NumberPart`, so it keeps up with the parts beside
+  it. `<NumberPart grows={false}>` around a page keeps today's size on it. Never
+  give a part a larger size for a wide screen yourself: it would grow twice. A
+  `ChartCard` without `tiles`, a period stepper outside a `ControlRow` and
+  everything else keep their size.
 - **A month that is not over is hatched** from what is there so far (`values`) up
   to where it should land (`expected`). The card says To date, Expected and
   Estimate. Without `expected` the whole column is hatched.
