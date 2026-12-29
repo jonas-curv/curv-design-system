@@ -278,6 +278,10 @@ export interface SummaryTile {
   notes?: SummaryTileNote[];
   /** Why there is no figure: "Not closed yet". */
   reason?: string;
+  /** What the figure is made of, on hover and on focus: a `FigureCard`. */
+  card?: React.ReactNode | (() => React.ReactNode);
+  /** Right after the figure, 20 by 20: a marker with a popover of its own. It stands outside the tile's button. */
+  mark?: React.ReactNode;
   loading?: boolean;
   disabled?: boolean;
 }
@@ -304,6 +308,11 @@ export function SummaryTiles({ items, selected, onSelect, loading, className, "a
           const on = item.key === selected;
           const busy = loading || item.loading;
           const missing = item.value == null || !Number.isFinite(item.value);
+          const figure = (
+            <span className={cn("text-lg font-semibold leading-8 tracking-tight tabular-nums @min-[540px]:text-figure", missing ? "text-muted-foreground/60" : "text-foreground")}>
+              {missing ? EMPTY : formatFigure(item.value, item.unit, item.digits)}
+            </span>
+          );
           const body = (
             <>
               {on && <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-data-1" />}
@@ -315,10 +324,13 @@ export function SummaryTiles({ items, selected, onSelect, loading, className, "a
               <span className="mt-1 flex min-h-8 flex-wrap items-center justify-between gap-x-2">
                 {busy ? (
                   <Skeleton width={120} height={22} />
-                ) : (
-                  <span className={cn("text-lg font-semibold leading-8 tracking-tight tabular-nums @min-[540px]:text-figure", missing ? "text-muted-foreground/60" : "text-foreground")}>
-                    {missing ? EMPTY : formatFigure(item.value, item.unit, item.digits)}
+                ) : item.mark != null ? (
+                  <span className="flex items-center gap-1.5">
+                    {figure}
+                    <span className="size-5" />
                   </span>
+                ) : (
+                  figure
                 )}
                 {!busy && item.share != null && <span className="shrink-0 text-caption font-medium tabular-nums text-muted-foreground @min-[540px]:hidden">{item.share}</span>}
               </span>
@@ -333,7 +345,7 @@ export function SummaryTiles({ items, selected, onSelect, loading, className, "a
           );
           // From the top, so a tile with fewer lines than its neighbor keeps its figure level.
           const shared = "relative flex min-w-0 flex-col items-stretch justify-start whitespace-nowrap border-l border-t border-border px-3.5 pb-3 pt-3.5 text-left @min-[540px]:px-4";
-          return onSelect ? (
+          const tile = onSelect ? (
             <button
               key={item.key}
               type="button"
@@ -345,8 +357,34 @@ export function SummaryTiles({ items, selected, onSelect, loading, className, "a
               {body}
             </button>
           ) : (
-            <div key={item.key} className={shared}>
+            <div key={item.key} className={cn(shared, item.card != null && "focus-visible:ring-inset")}>
               {body}
+            </div>
+          );
+          const whole =
+            item.card != null ? (
+              <FigureHover key={item.key} card={item.card} align="start" disabled={busy}>
+                {tile}
+              </FigureHover>
+            ) : (
+              tile
+            );
+          if (item.mark == null) return whole;
+          // As in SelectorTiles: the same line again, unseen, so the mark lands in the gap the tile leaves for it.
+          return (
+            <div key={item.key} className="relative grid min-w-0">
+              {whole}
+              <div hidden={busy} className={cn(shared, "pointer-events-none absolute inset-0 border-transparent")}>
+                <span aria-hidden className="invisible text-caption font-medium">
+                  {item.label}
+                </span>
+                <div className="mt-1 flex min-h-8 items-center gap-1.5">
+                  <span aria-hidden className="invisible">
+                    {figure}
+                  </span>
+                  <span className="pointer-events-auto relative z-1 grid size-5 place-items-center">{item.mark}</span>
+                </div>
+              </div>
             </div>
           );
         })}

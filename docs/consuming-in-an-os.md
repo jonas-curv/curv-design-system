@@ -307,7 +307,8 @@ alone. `statementExport({ exact: true })` keeps cents and decimals, and `ExportM
 tells its `table` which file is asked for: `"csv"` or `"pdf"`.
 
 **New elsewhere:** `SelectorTiles` picks up to five (`max`), each in a color of its own
-from `useSeriesColors`, and `perRow={4}` gives eight long figures two rows.
+from `useSeriesColors`, and `perRow={4}` gives eight long figures two rows. A `SummaryTiles` tile takes a
+`card` and a `mark`, as one of `SelectorTiles` does.
 `onSelectedChange` also gets the tile that was pressed. `BreakdownCard` takes `columns`,
 `totals` and `short`. `ControlRow` can leave out its `title` where the bar above has
 one, and `StatusNote` takes a `hint`. `TrendFigure` and `TrendCard` are the last weeks in a table cell.

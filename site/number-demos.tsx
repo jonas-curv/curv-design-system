@@ -262,6 +262,29 @@ export function StatementChartDemo({ against = "plan", start = "columns" }: { ag
             shareLabel: "margin",
             value: r.value,
             notes: [{ lead: figureChange(r.value, r.plan)?.signedText, tone: changeTone(r.value - r.plan), text: `vs plan ${formatCompact(r.plan)}` }],
+            mark: r.key !== "cm" ? undefined : (
+              <Popover
+                aria-label="Freight is missing for December"
+                trigger={
+                  <button type="button" aria-label="Freight is missing for December" className="grid size-5 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span className="size-2 rounded-full bg-data-5" />
+                  </button>
+                }
+              >
+                <div className="p-3 text-body">Freight is missing for December</div>
+              </Popover>
+            ),
+            card: () => (
+              <FigureCard
+                title={r.label}
+                period="2026"
+                rows={[
+                  { key: "now", label: "2026", value: formatFigure(r.value) },
+                  { key: "plan", label: "Plan", value: formatFigure(r.plan) },
+                ]}
+                difference={{ label: "Difference", value: formatDifference(r.value - r.plan), percent: figureChange(r.value, r.plan)?.signedText, tone: changeTone(r.value - r.plan) }}
+              />
+            ),
           }))}
         />
       }

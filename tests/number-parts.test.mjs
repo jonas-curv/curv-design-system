@@ -975,3 +975,25 @@ test('a trend of a click rate shows its change with the decimals it needs', asyn
   const c = await mount(h(ds.TrendFigure, { values: [1.2, 1.24], previous: 1.2, unit: 'percent', digits: 2 }));
   assert.match(text(c), /0\.04 pts/);
 });
+
+test('a result tile can have a card, and a marker of its own beside its figure', async () => {
+  const [picked, marked] = [[], []];
+  const mark = h('button', { type: 'button', 'aria-label': 'Costs missing', onClick: () => marked.push(1) }, '!');
+  const items = [
+    { key: 'cm', label: 'Contribution margin', value: 5_000, share: '47.1%', shareLabel: 'margin', mark, card: () => h(ds.FigureCard, { title: 'Contribution margin', rows: [{ key: 'goal', label: 'Goal', value: '$5,270' }] }) },
+    { key: 'rev', label: 'Revenue', value: 9_000 },
+  ];
+  const c = await mount(h(ds.SummaryTiles, { items, selected: 'cm', onSelect: (key) => picked.push(key) }));
+  const button = c.querySelector('[aria-label="Costs missing"]');
+  assert.equal(button.closest('[aria-pressed]'), null, 'a button never stands inside a button');
+  await click(button);
+  assert.deepEqual([picked, marked], [[], [1]]);
+  const tile = c.querySelector('[aria-pressed=true]');
+  await click(tile);
+  assert.deepEqual(picked, ['cm']);
+  await act(async () => { tile.dispatchEvent(new window.PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); });
+  await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+  assert.match(document.body.textContent, /Goal\$5,270/);
+  const waiting = await mount(h(ds.SummaryTiles, { items, loading: true }));
+  assert.equal(waiting.querySelector('[aria-label="Costs missing"]').closest('[hidden]') !== null, true, 'no marker without its figure');
+});
