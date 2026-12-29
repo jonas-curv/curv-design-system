@@ -62,6 +62,8 @@ export interface StatementCell {
   text?: string;
   /** On a change: printed in place of its percent alone, where that says nothing: "n/m". */
   percentText?: string;
+  /** Default gray, for a word. `"change"`: the color of the difference, for a text that is an amount: "+$36". */
+  percentTone?: "change";
   /** Why there is no figure, or what to know about it. On the card. */
   reason?: string;
   /** A small line under the figure, always in view: the months it covers. */
@@ -298,7 +300,7 @@ function figureCard(row: StatementRow, column: StatementColumn, cell: StatementC
         ]}
         difference={
           difference
-            ? { label: "Difference", value: unit === "percent" ? difference.text : formatDifference(amount, unit), percent: unit === "percent" ? undefined : (cell.percentText ?? (difference.text || undefined)), percentTone: cell.percentText != null ? "neutral" : undefined, tone: unit === "percent" ? difference.tone : tone }
+            ? { label: "Difference", value: unit === "percent" ? difference.text : formatDifference(amount, unit), percent: unit === "percent" ? undefined : (cell.percentText ?? (difference.text || undefined)), percentTone: cell.percentText != null && cell.percentTone !== "change" ? "neutral" : undefined, tone: unit === "percent" ? difference.tone : tone }
             : undefined
         }
         notes={notes.length ? notes : undefined}
@@ -500,13 +502,13 @@ export function StatementTable({
       const of = columns.find((c) => c.key === column.change!.of);
       const own = row.cells?.[column.change.of];
       if (!of || own?.card !== undefined) return own?.card ?? null;
-      return figureCard(row, of, own && { ...own, good: cell?.good ?? own.good, percentText: cell?.percentText }, comparedIn(row, column.change, columns).against, columns.find((c) => c.key === column.change!.against)?.label, cardLabel, false);
+      return figureCard(row, of, own && { ...own, good: cell?.good ?? own.good, percentText: cell?.percentText, percentTone: cell?.percentTone }, comparedIn(row, column.change, columns).against, columns.find((c) => c.key === column.change!.against)?.label, cardLabel, false);
     }
     // A figure that has a change column stands beside the same thing on its card.
     const mate = columns.find((c) => c.change?.of === column.key && !!c.change.against === !cell?.against);
     const change = cell?.against ? undefined : mate?.change;
     const against = change ? comparedIn(row, change, columns).against : cell?.against;
-    return figureCard(row, column, cell && { ...cell, good: (mate && row.cells?.[mate.key]?.good) ?? cell.good, percentText: mate && row.cells?.[mate.key]?.percentText }, against, columns.find((c) => c.key === change?.against)?.label, cardLabel, units === "full" && display !== "pct");
+    return figureCard(row, column, cell && { ...cell, good: (mate && row.cells?.[mate.key]?.good) ?? cell.good, percentText: mate && row.cells?.[mate.key]?.percentText, percentTone: mate && row.cells?.[mate.key]?.percentTone }, against, columns.find((c) => c.key === change?.against)?.label, cardLabel, units === "full" && display !== "pct");
   };
 
   const figure = (row: StatementRow, column: StatementColumn, text: Printed, gap: boolean, noted: boolean, i: number) => {
