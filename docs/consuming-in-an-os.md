@@ -297,7 +297,8 @@ the color rule also come from `@curvgroup/design-system/table`, for server code.
 
 **Looks different after vendoring, with no code change:** nothing on a page. A CSV
 from `DataTable` now holds a negative number as a number; it had an apostrophe in
-front, so a spreadsheet could not add it up.
+front, so a spreadsheet could not add it up. A PDF prints a figure with a true minus
+sign (−) right; it came out as loose signs.
 
 **New:** `ControlRow` and its pieces, `StatementTable`, `FigurePanel` and
 `statementExport`.

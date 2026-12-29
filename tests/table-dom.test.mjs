@@ -509,3 +509,13 @@ test('StatusPill is in the server-safe table entry: five tones, a check when gre
   }
   assert.equal(typeof ds.StatusPill, 'function', 'and in the package root');
 });
+
+test('server code gets the figure formats and the color rule from the table entry, the same ones', async () => {
+  const [server, root] = await Promise.all([import('../dist/table.js'), import('../dist/index.js')]);
+  for (const name of ['formatFigure', 'formatDifference', 'formatCompact', 'formatAxis', 'formatRatio', 'changeTone', 'changeOf', 'figureChange']) {
+    assert.equal(typeof server[name], 'function', name);
+  }
+  assert.equal(server.formatFigure(-12_400), root.formatFigure(-12_400));
+  assert.equal(server.formatDifference(2.3, 'percent'), '+2.3 pts');
+  assert.equal(server.changeTone(-1, 'down'), 'good');
+});
