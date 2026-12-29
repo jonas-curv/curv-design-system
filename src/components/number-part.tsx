@@ -20,20 +20,24 @@ export function usePopupSize() {
   return React.useContext(PlaceContext) === "part" ? GROWS : undefined;
 }
 
-export interface NumberPartProps extends React.HTMLAttributes<HTMLDivElement> {
-  /** `false`: everything inside keeps its usual size on every screen, popups too. */
-  grows?: boolean;
-}
-
 /**
  * NumberPart: a page's own table or card, as large as the shared number parts beside
  * it. They all grow together on a 27 inch screen; the shared ones do so by themselves.
  */
-export function NumberPart({ grows = true, ...props }: NumberPartProps) {
-  const still = React.useContext(PlaceContext) === "still" || !grows;
+export function NumberPart(props: React.HTMLAttributes<HTMLDivElement>) {
+  const still = React.useContext(PlaceContext) === "still";
   return (
     <PlaceContext.Provider value={still ? "still" : "part"}>
       <div {...props} {...(!still && GROWS)} />
     </PlaceContext.Provider>
   );
+}
+
+/**
+ * UsualSize: the number parts inside keep one size on every screen, and so do their
+ * popups. It adds no element. Around a page that has no room for larger parts, or
+ * around what a drawer of your own holds; the shared `Drawer` and `Dialog` have it.
+ */
+export function UsualSize({ children }: { children?: React.ReactNode }) {
+  return <PlaceContext.Provider value="still">{children}</PlaceContext.Provider>;
 }

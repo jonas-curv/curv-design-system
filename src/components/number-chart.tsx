@@ -153,7 +153,7 @@ const lastIndex = (values: ChartValues, test: (v: number) => boolean = () => tru
 
 const changeUnit = (m: NumberChartMetric): ChangeUnit => m.changeUnit ?? (m.unit === "percent" ? "points" : "percent");
 
-const USUAL_HEIGHT = 176;
+export const USUAL_HEIGHT = 176;
 const INK: SeriesColor = "var(--foreground)";
 const MAIN: SeriesColor = "var(--data-1)";
 // Loading columns: a calm, fixed skyline, so it never jumps between renders.

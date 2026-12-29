@@ -1020,7 +1020,7 @@ test('every number part grows on a very wide screen, and theme.css holds the one
   };
   for (const [name, part] of Object.entries(parts)) {
     assert.ok((await mount(part)).firstElementChild.matches(GROWS), name);
-    assert.equal((await mount(h(ds.NumberPart, { grows: false }, part))).querySelector(GROWS), null, `${name} on a page that keeps its size`);
+    assert.equal((await mount(h(ds.UsualSize, null, part))).querySelector(GROWS), null, `${name} on a page that keeps its size`);
   }
   // Older charts and controls stand on many other pages. They stay as they are.
   const plain = await mount(h(ds.ChartCard, { title: 'Stock' }, 'chart'));
@@ -1039,12 +1039,21 @@ test('a popup is as large as the part it opens from', async () => {
   assert.equal(await opened(menu), false, 'on any page');
   assert.equal(await opened(h(ds.ControlRow, { more: menu })), true, 'in the control row');
   assert.equal(await opened(h(ds.NumberPart, null, menu)), true, "in a page's own part");
-  assert.equal(await opened(h(ds.NumberPart, { grows: false }, h(ds.ControlRow, { more: menu }))), false, 'where nothing grows');
+  assert.equal(await opened(h(ds.UsualSize, null, h(ds.ControlRow, { more: menu }))), false, 'where nothing grows');
 });
 
-test('a hover card grows with the figures, unless its page keeps its size', async () => {
-  for (const [grows, want] of [[true, true], [false, false]]) {
-    const c = await mount(h(ds.NumberPart, { grows }, h(ds.FigureHover, { card: h('i', { id: 'card' }, '$5') }, h('span', null, '$5'))));
+test('a drawer and a dialog keep one size, with the parts and menus in them', async () => {
+  for (const Box of [ds.Drawer, ds.Dialog]) {
+    await mount(h(ds.NumberPart, null, h(Box, { defaultOpen: true, title: 'Orders' }, h('i', { id: 'body' }), chart(), h(ds.Popover, { defaultOpen: true, trigger: h('button', null, 'Open') }, h('i', { id: 'inside' }, 'x')))));
+    assert.equal(document.getElementById('body').closest('[role=dialog]').querySelector(GROWS), null, 'the chart in it');
+    assert.equal(document.getElementById('inside').closest(GROWS), null, 'a menu in it');
+    for (const root of mounted.splice(0)) await act(async () => { root.unmount(); });
+  }
+});
+
+test('a hover card is as large as the table it opens from', async () => {
+  for (const [Place, want] of [[ds.NumberPart, true], [React.Fragment, false], [ds.UsualSize, false]]) {
+    const c = await mount(h(Place, null, h(ds.FigureHover, { card: h('i', { id: 'card' }, '$5') }, h('span', null, '$5'))));
     await act(async () => { c.querySelector('span').dispatchEvent(new window.PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); });
     await wait(400);
     assert.equal(document.getElementById('card').closest(GROWS) !== null, want);
@@ -1056,6 +1065,8 @@ test("a page's chart is at least 230 high there, a small one stays low", async (
   const least = async (height) => [...(await mount(chart({ height }))).querySelectorAll('[aria-hidden]')].find((el) => el.style.height === `${height}px`).style.minHeight;
   assert.equal(await least(206), 'var(--number-plot, 0px)');
   assert.equal(await least(120), '');
+  const waiting = (chartHeight) => renderToString(h(ds.ChartCard, { loading: true, chartHeight, tiles: h(ds.SummaryTiles, { items: TILES }) })).includes('--number-plot');
+  assert.deepEqual([waiting(228), waiting(142)], [true, false], 'the same while it loads');
 });
 
 test("a statement's heading stays under the page's own bar at any size", async () => {

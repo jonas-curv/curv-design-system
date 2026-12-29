@@ -1083,10 +1083,12 @@ Data display.
   2200 pixels every part above is, with its menus and cards, and a chart is at least
   230 high before that. It is one rule in `theme.css`; a page does nothing. Put a
   page's own table or card in a `NumberPart`, so it keeps up with the parts beside
-  it. `<NumberPart grows={false}>` around a page keeps today's size on it. Never
-  give a part a larger size for a wide screen yourself: it would grow twice. A
-  `ChartCard` without `tiles`, a period stepper outside a `ControlRow` and
-  everything else keep their size.
+  it; a figure's hover card is as large as the table it opens from. A drawer or
+  dialog keeps its size, with all that is in it: `Drawer` and `Dialog` do so by
+  themselves, and a drawer or a page of your own does with `UsualSize` around what
+  it holds. Never give a part a larger size for a wide screen yourself: it would
+  grow twice. A `ChartCard` without `tiles`, a period stepper outside a
+  `ControlRow` and everything else keep their size.
 - **A month that is not over is hatched** from what is there so far (`values`) up
   to where it should land (`expected`). The card says To date, Expected and
   Estimate. Without `expected` the whole column is hatched.

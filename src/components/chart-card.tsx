@@ -5,6 +5,7 @@ import { cn } from "../lib/cn";
 import { Card } from "./card";
 import { Skeleton } from "./skeleton";
 import type { StatDelta } from "./stat-card";
+import { USUAL_HEIGHT } from "./number-chart";
 import { Grows } from "./number-part";
 
 /** State handed to a render-prop `children` for legend show/hide. */
@@ -111,7 +112,7 @@ export function ChartCard({ title, value, delta, change, tiles, controls, legend
       </div>}
 
       {loading ? (
-        <Skeleton height={tiles ? `max(${chartHeight}px, var(--number-plot, 0px) + 22px)` : chartHeight} className="w-full" />
+        <Skeleton height={tiles && chartHeight >= USUAL_HEIGHT + 22 ? `max(${chartHeight}px, var(--number-plot, 0px) + 22px)` : chartHeight} className="w-full" />
       ) : typeof children === "function" ? (
         children({ hidden })
       ) : (

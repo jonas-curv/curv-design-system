@@ -79,7 +79,8 @@ component's TSDoc for the full surface. **Style through tokens, never raw hex.**
 | The last weeks of a figure in a table cell | `TrendFigure`, with `TrendCard` as the column's `card` | `values` (oldest first), `previous` or `change`, `unit`, `good` · Card: `title`, `label`, `periods`, `values`, `unit` |
 | A review rating and where it is going | `RatingPill` | `value`, `previous` |
 | The card behind a figure | `FigureCard` + `FigureHover`, or `card` on a `DataTable` column (your own table: `FigureGrid` around it) | Card: `title`, `period` or `previousTitle`, `tag`, `rows`, `difference`, `notes`, `action` · Hover: `card`, `side`, `align`, `interactive` (the card has something to press), `tap` (`false` when a tap already does something, like open the row) |
-| Your own table or card beside the number parts, as large as they are on a 27 inch screen | `NumberPart` | `grows` (`false`: everything inside keeps its size), `className`, any `div` attribute |
+| Your own table or card beside the number parts, as large as they are on a 27 inch screen | `NumberPart` | `className`, any `div` attribute |
+| A page, or a drawer of your own, where the number parts keep their size on that screen too | `UsualSize` | only children; it adds no element |
 | The color rule, and figures as text | `changeTone`, `figureChange`, `changeOf`, `formatFigure`, `formatDifference`, `formatCompact`, `CHANNEL_COLOR`, `partColors` | functions and tokens, no JSX |
 | A headline total broken into shares with a bar | `SummaryStrip` | `label`, `total`, `caption`, `items`, `hideBar` |
 | A ranked list of values as horizontal bars | `BarBreakdown` | `items`, `formatValue`, `showPercent`, `max` |

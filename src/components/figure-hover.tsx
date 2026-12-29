@@ -5,7 +5,7 @@ import { mergeProps } from "@base-ui/react/merge-props";
 import { Tooltip as T } from "@base-ui/react/tooltip";
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "../lib/cn";
-import { Grows } from "./number-part";
+import { UsualSize, usePopupSize } from "./number-part";
 
 // The first card waits a moment, so a mouse on its way elsewhere opens nothing.
 // While one was just open the next opens at once: people scan along a row.
@@ -116,6 +116,7 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
   const id = React.useId();
   const [anchor, setAnchor] = React.useState<Element | null>(null);
   const [open, setOpen] = React.useState(false);
+  const size = usePopupSize();
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   const touched = React.useRef(false);
   const popup = React.useRef<HTMLDivElement>(null);
@@ -282,33 +283,32 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
         <T.Root open disableHoverablePopup={!interactive}>
           <T.Portal>
             <T.Positioner anchor={anchor} side={side} align={align} sideOffset={interactive ? 0 : 4} collisionPadding={16} className={cn("z-50", !interactive && "pointer-events-none")}>
-              <Grows>
-                <T.Popup
-                  ref={popup}
-                  id={id}
-                  role={interactive ? "group" : "tooltip"}
-                  // The gap to the figure is part of the card, so the pointer never leaves both on its way.
-                  className={cn("[&>*]:max-w-[calc(100vw-32px)]", interactive && "data-[side=bottom]:pt-1 data-[side=left]:pr-1 data-[side=right]:pl-1 data-[side=top]:pb-1")}
-                  {...(interactive && {
-                    onPointerEnter: () => {
-                      clearTimeout(timer.current);
-                      if (waiting === hide) waiting = null;
-                      over.current = true;
-                    },
-                    onPointerLeave: (e: React.PointerEvent) => {
-                      if (e.pointerType !== "touch") leave();
-                    },
-                    onClickCapture: press,
-                    // React hands a press in the card on to the row the figure stands in.
-                    onClick: (e: React.MouseEvent) => e.stopPropagation(),
-                    onBlur: (e: React.FocusEvent) => {
-                      if (!inCard(e.relatedTarget) && e.relatedTarget !== anchor && !over.current) hide();
-                    },
-                  })}
-                >
-                  {content}
-                </T.Popup>
-              </Grows>
+              <T.Popup
+                {...size}
+                ref={popup}
+                id={id}
+                role={interactive ? "group" : "tooltip"}
+                // The gap to the figure is part of the card, so the pointer never leaves both on its way.
+                className={cn("[&>*]:max-w-[calc(100vw-32px)]", interactive && "data-[side=bottom]:pt-1 data-[side=left]:pr-1 data-[side=right]:pl-1 data-[side=top]:pb-1")}
+                {...(interactive && {
+                  onPointerEnter: () => {
+                    clearTimeout(timer.current);
+                    if (waiting === hide) waiting = null;
+                    over.current = true;
+                  },
+                  onPointerLeave: (e: React.PointerEvent) => {
+                    if (e.pointerType !== "touch") leave();
+                  },
+                  onClickCapture: press,
+                  // React hands a press in the card on to the row the figure stands in.
+                  onClick: (e: React.MouseEvent) => e.stopPropagation(),
+                  onBlur: (e: React.FocusEvent) => {
+                    if (!inCard(e.relatedTarget) && e.relatedTarget !== anchor && !over.current) hide();
+                  },
+                })}
+              >
+                {size ? content : <UsualSize>{content}</UsualSize>}
+              </T.Popup>
             </T.Positioner>
           </T.Portal>
         </T.Root>

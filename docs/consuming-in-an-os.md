@@ -287,12 +287,14 @@ be 300px wide.
 **Looks different after vendoring, with no code change:** from 2200 pixels wide the number
 parts are 1.4 times larger, in the same layout: `ControlRow`, `ChartCard` with `tiles`,
 `SelectorTiles`, `SummaryTiles`, `NumberChart`, `StatementTable`, `BreakdownCard`,
-`FigureHover`, `FigurePanel`, and every menu that opens from them. A chart of 176 or more
-is at least 230 high there, before it is enlarged. Nothing changes below 2200 pixels.
+`FigurePanel`, and every menu and hover card that opens from them. A chart of 176 or more
+is at least 230 high there, before it is enlarged. What is in a `Drawer` or `Dialog` keeps
+its size. Nothing changes below 2200 pixels.
 
 **On your page:** put your own table or card that stands beside them in a `NumberPart`. Take
-out a larger height, font or width you gave a part for a wide screen. A page that has no
-room for it goes in `<NumberPart grows={false}>`. A part measures itself in its own pixels
+out a larger height, font or width you gave a part for a wide screen. Put `UsualSize` in
+your own drawer and dialog, around what they hold, and around a page that has no room for
+larger parts; it adds no element. A part measures itself in its own pixels
 (`clientWidth`), while `getBoundingClientRect` and the pointer are in the page's: divide by
 `rect.width / clientWidth` where your code mixes them, and by `var(--number-scale, 1)` in CSS.
 

@@ -9,6 +9,7 @@
 import * as React from "react";
 import { Menu } from "@base-ui/react/menu";
 import { cn } from "../../lib/cn";
+import { usePopupSize } from "../number-part";
 import { Popover } from "../popover";
 
 /* ---------- inline icons ---------- */
@@ -319,6 +320,7 @@ function AddFilterMenu<Row>({
   onChange: (next: FilterValues) => void;
   mode: "filter" | "add";
 }) {
+  const size = usePopupSize();
   const toggle = (key: string, v: string) => {
     const cur = asSelect(values[key]);
     onChange({ ...values, [key]: cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v] });
@@ -345,7 +347,7 @@ function AddFilterMenu<Row>({
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="start" sideOffset={6} className="z-50">
-          <Menu.Popup className={MENU_POPUP}>
+          <Menu.Popup {...size} className={MENU_POPUP}>
             {defs.map((def) =>
               isRangeDef(def) ? (
                 <Menu.Item key={def.key} onClick={() => addRange(def.key)} className={MENU_ROW}>
@@ -359,7 +361,7 @@ function AddFilterMenu<Row>({
                   </Menu.SubmenuTrigger>
                   <Menu.Portal>
                     <Menu.Positioner side="inline-end" align="start" sideOffset={2} className="z-50">
-                      <Menu.Popup className={cn(MENU_POPUP, "max-h-72 overflow-y-auto")}>
+                      <Menu.Popup {...size} className={cn(MENU_POPUP, "max-h-72 overflow-y-auto")}>
                         {def.options.length === 0 ? (
                           <div className="px-2 py-1.5 text-muted-foreground">No options</div>
                         ) : (
