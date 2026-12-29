@@ -33,10 +33,10 @@ export function StatusPill({ tone, plain, className, children, ...props }: Statu
   return (
     <span
       className={cn(
-        "inline-flex h-6 max-w-full items-center gap-1 whitespace-nowrap px-2 text-caption",
-        // eslint-disable-next-line curv/no-odd-radius -- the corners of RatingPill, beside it in the same table
-        plain ? "rounded-[6px] font-semibold tabular-nums" : "rounded-full font-medium",
+        "inline-flex h-6 max-w-full items-center gap-1 whitespace-nowrap rounded-full px-2 text-caption font-medium",
         TONES[tone],
+        // eslint-disable-next-line curv/no-odd-radius -- the corners of RatingPill, beside it in the same table
+        plain && "rounded-[6px] font-semibold tabular-nums",
         className,
       )}
       {...props}
