@@ -27,12 +27,14 @@ It is fine tuning: calmer, not different. Nobody should have to relearn a screen
 | Between cards | 16 |
 | Between a page bar and the content | 16 |
 | Card inset | 16 (`p-4`) |
+| Space is set once | The page frame owns the page sides, so a page never adds its own. A `Card` whose content brings its own inset gets `md:py-0`, or its top has twice the space of its sides. |
 | Page bar (tabs under the top bar) | 48 with its hairline, white. The first tab's label starts at 24, on the same line as the content. Active tab: `text-foreground` with a 2px underline in the same ink, never the brand color. |
 | Count beside a tab | A plain muted number (`font-normal text-muted-foreground`), no pill, no circle |
 | Main action of a table | At the right end of its toolbar, never alone on a row |
 | Page toolbar controls | 36 (`h-9`), 8 apart, in every app and department |
 | Card header, and inside a card, drawer or dialog | 32 (`h-8`), also where the page toolbar is 36 |
 | Inside a table row | 28 (`h-7`). No other control height on desktop. |
+| A button that changes its word while it works ("Posting…") | Keeps its width, so the button beside it never slides under the pointer. |
 | Table rows | 44, or 36 in dense finance grids. Header 36, `bg-muted`, `text-caption font-medium text-muted-foreground`. Cell padding 12, outer 16. |
 
 ## Tables and charts
@@ -42,6 +44,10 @@ It is fine tuning: calmer, not different. Nobody should have to relearn a screen
 | Sort arrow | Before the label on right-aligned columns, after it on text columns (the shared `TableHead` does this). A sortable head carries its padding on the inner button, so overriding the cell's padding shifts the label off its figures. |
 | Filter button | "Filter" with the funnel icon (the shared `FilterButton` is the icon alone, named Filter). Chips only for filters that are on. |
 | Names | About 360 wide from a 1920 screen up, but never cut a name that was whole before. Campaign and ticket names up to 600, video titles 500. |
+| Names on a narrow laptop | At least 200 wide, and frozen while the table scrolls inside its card. |
+| Figures | End on the same line as their heading, also when the figure is a button or an edit box that reaches into the cell's padding. An edit box shows its longest real value whole. |
+| Never cut | Order numbers, amounts, and how late something is. They wrap. |
+| Page filters | Only on a page that uses them. Never a bar that does nothing there. |
 | Chart axes | Labels are never cut. |
 
 ## Corners and edges
