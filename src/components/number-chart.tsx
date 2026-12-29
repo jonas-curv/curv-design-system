@@ -123,7 +123,7 @@ const lastIndex = (values: ChartValues, test: (v: number) => boolean = () => tru
 };
 
 const INK: SeriesColor = "var(--foreground)";
-const MAIN: SeriesColor = "var(--series-1)";
+const MAIN: SeriesColor = "var(--data-1)";
 // Loading columns: a calm, fixed skyline, so it never jumps between renders.
 const SKYLINE = [62, 64, 46, 44, 58, 55, 68, 67, 52, 53, 65, 50, 70, 73, 88, 81, 78, 75, 76, 79, 84, 67, 40, 39, 48, 52, 49, 42, 44, 41];
 
@@ -430,7 +430,7 @@ export function NumberChart({
 
           {tinted != null && interactive && (
             <div
-              className={cn("absolute inset-y-0", lines ? "w-px -translate-x-1/2 bg-foreground/20" : "bg-[color-mix(in_srgb,var(--series-1)_7%,transparent)]")}
+              className={cn("absolute inset-y-0", lines ? "w-px -translate-x-1/2 bg-foreground/20" : "bg-[color-mix(in_srgb,var(--data-1)_7%,transparent)]")}
               style={lines ? { left: `${x(tinted)}%` } : { left: `${(tinted / count) * 100}%`, width: `${100 / count}%` }}
             />
           )}
@@ -490,7 +490,7 @@ export function NumberChart({
       <>
         {known(previous) && (
           <div
-            className={cn("absolute right-[calc(50%+1px)] w-[26%] max-w-[30px] bg-series-prev", previous < 0 ? "rounded-b-[3px]" : "rounded-t-[3px]", count <= 24 && "shadow-[inset_0_0_0_1px_var(--series-prev-edge)]")}
+            className={cn("absolute right-[calc(50%+1px)] w-[26%] max-w-[30px] bg-data-prev", previous < 0 ? "rounded-b-[3px]" : "rounded-t-[3px]", count <= 24 && "shadow-[inset_0_0_0_1px_var(--data-prev-edge)]")}
             style={span(previous, 0)}
           />
         )}
@@ -563,7 +563,7 @@ export function NumberChart({
     return (
       <>
         <svg className={SVG_CLASS} viewBox="0 0 100 100" preserveAspectRatio="none">
-          {metric.previous && lineRuns(metric.previous, x, y).map((run, i) => <path key={i} d={roundedPath(run)} {...LINE} stroke="var(--series-prev-edge)" strokeWidth={1.75} strokeDasharray="3 5" />)}
+          {metric.previous && lineRuns(metric.previous, x, y).map((run, i) => <path key={i} d={roundedPath(run)} {...LINE} stroke="var(--data-prev-edge)" strokeWidth={1.75} strokeDasharray="3 5" />)}
           {metric.plan && lineRuns(metric.plan, x, y).map((run, i) => <path key={i} d={roundedPath(run)} {...LINE} stroke={INK} strokeWidth={1.5} />)}
           {main.map((run, i) => {
             const { solid, dashed } = splitRun(run, isOpen);
@@ -575,7 +575,7 @@ export function NumberChart({
             );
           })}
         </svg>
-        {active != null && known(at(metric.previous, active)) && <Dot x={x(active)} y={y(at(metric.previous, active)!)} color="var(--series-prev-edge)" />}
+        {active != null && known(at(metric.previous, active)) && <Dot x={x(active)} y={y(at(metric.previous, active)!)} color="var(--data-prev-edge)" />}
         {active != null && known(at(metric.plan, active)) && <Dot x={x(active)} y={y(at(metric.plan, active)!)} color={INK} />}
         {[...openAt].map((i) => i !== dotAt && known(at(values, i)) && <Dot key={i} x={x(i)} y={y(at(values, i)!)} color={MAIN} hollow />)}
         {dotAt != null && known(at(values, dotAt)) && <Dot x={x(dotAt)} y={y(at(values, dotAt)!)} color={MAIN} hollow={isOpen(dotAt)} />}

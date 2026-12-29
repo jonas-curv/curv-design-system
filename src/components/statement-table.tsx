@@ -450,13 +450,12 @@ export function StatementTable({
     const box = cn(
       "absolute inset-0 flex flex-col items-end whitespace-nowrap pr-2 outline-none group-data-last/cell:pr-4",
       both ? cn("justify-start pt-2", gap && "pt-4") : cn("justify-center", gap && "pt-2"),
-      cell?.picked && "rounded-sm bg-series-soft shadow-[inset_0_0_0_2px_var(--series-1)]",
+      cell?.picked && "rounded-sm bg-data-soft shadow-[inset_0_0_0_2px_var(--data-1)]",
     );
     const name = cell?.openLabel ?? `${row.label}, ${column.fullLabel ?? column.label}: ${text.main}. Open details`;
     const behind = card(row, column);
     const press = "cursor-pointer hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
     const opens = cell?.onOpen != null || cell?.href != null;
-    // eslint-disable-next-line no-nested-ternary
     const element = cell?.onOpen ? (
       <button type="button" aria-label={name} aria-haspopup="dialog" aria-expanded={cell.picked ?? false} onClick={cell.onOpen} className={cn(box, press)}>
         {body}
@@ -623,7 +622,7 @@ export function StatementTable({
                       data-kind={kind}
                       className={cn(
                         "group/row",
-                        kind === "headline" ? "[--row:var(--series-soft)]" : !loading && "hover:[--row:color-mix(in_srgb,var(--muted)_55%,var(--card))]",
+                        kind === "headline" ? "[--row:var(--data-soft)]" : !loading && "hover:[--row:color-mix(in_srgb,var(--muted)_55%,var(--card))]",
                       )}
                     >
                       <th scope="row" className={cn(labelCell, height, both ? "align-top" : "align-middle", both ? (gap ? "pt-4" : "pt-2") : gap && "pt-2", "font-normal", rule)} style={depth ? { paddingLeft: 16 + depth * 16 } : undefined}>
@@ -641,7 +640,7 @@ export function StatementTable({
                             style={place(d, i)}
                           >
                             {blank ? (
-                              <span className={cn("absolute inset-0 flex flex-col items-end pr-2 group-data-last/cell:pr-4", both ? cn("pt-3", gap && "pt-5") : cn("justify-center", gap && "pt-2"))}>
+                              <span className={cn("absolute inset-0 flex flex-col items-end pr-2 group-data-last/cell:pr-4", both ? cn("pt-3", gap && "pt-6") : cn("justify-center", gap && "pt-2"))}>
                                 <Skeleton height={10} width={d.column.change || d.part === "beside" ? 36 : 44} />
                                 {both && d.part === "main" && !d.column.change && !d.column.beside && <Skeleton height={8} width={30} className="mt-2" />}
                               </span>
@@ -682,7 +681,7 @@ function RowName({ row, kind, open, onToggle }: { row: StatementRow; kind: strin
   const { chart, children, hint, lock } = row;
   const strong = RESULT.has(kind);
   const text = (
-    <span className={cn("min-w-0 text-left leading-4.5", strong ? "font-semibold" : kind === "total" ? "font-medium" : kind === "subtotal" && "text-muted-foreground", chart?.active && "text-series-1", hint && "underline decoration-muted-foreground/50 decoration-dotted underline-offset-4")}>
+    <span className={cn("min-w-0 text-left leading-4.5", strong ? "font-semibold" : kind === "total" ? "font-medium" : kind === "subtotal" && "text-muted-foreground", chart?.active && "text-data-1", hint && "underline decoration-muted-foreground/50 decoration-dotted underline-offset-4")}>
       {row.label}
     </span>
   );
@@ -695,7 +694,7 @@ function RowName({ row, kind, open, onToggle }: { row: StatementRow; kind: strin
       <button type="button" aria-expanded={open} onClick={onToggle} className={press}>
         {dot}
         {text}
-        <Glyph name="right" size={12} className={cn("mt-0.75 text-muted-foreground transition-transform motion-reduce:transition-none", open && "rotate-90")} />
+        <Glyph name="right" size={12} className={cn("mt-1 text-muted-foreground transition-transform motion-reduce:transition-none", open && "rotate-90")} />
       </button>
     );
   } else if (chart) {
@@ -703,7 +702,7 @@ function RowName({ row, kind, open, onToggle }: { row: StatementRow; kind: strin
       <button type="button" aria-pressed={chart.active} onClick={chart.onSelect} className={press}>
         {dot}
         {text}
-        <Glyph name="columns" className={cn("mt-0.5 text-muted-foreground opacity-0 transition-opacity group-hover/row:opacity-100", chart.active && "text-series-1 opacity-100")} />
+        <Glyph name="columns" className={cn("mt-0.5 text-muted-foreground opacity-0 transition-opacity group-hover/row:opacity-100", chart.active && "text-data-1 opacity-100")} />
       </button>
     );
   } else {
@@ -731,7 +730,7 @@ function RowName({ row, kind, open, onToggle }: { row: StatementRow; kind: strin
             </span>
           ))}
         {children?.length && chart ? (
-          <button type="button" aria-pressed={chart.active} aria-label={`Show ${row.label} in the chart`} onClick={chart.onSelect} className={cn("relative z-1 mt-0.5 rounded-xs text-muted-foreground opacity-0 outline-none transition-opacity focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/row:opacity-100", chart.active && "text-series-1 opacity-100")}>
+          <button type="button" aria-pressed={chart.active} aria-label={`Show ${row.label} in the chart`} onClick={chart.onSelect} className={cn("relative z-1 mt-0.5 rounded-xs text-muted-foreground opacity-0 outline-none transition-opacity focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/row:opacity-100", chart.active && "text-data-1 opacity-100")}>
             <Glyph name="columns" />
           </button>
         ) : null}

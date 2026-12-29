@@ -157,7 +157,7 @@ test('two periods read side by side, with each channel and the second figure', a
   await key(chartOf(c), 'Home');
   const card = text(chartOf(c));
   assert.match(card, /Dec 1Nov 1CM\$64\$28Up 128\.6%Shopify\$60\$30Up 100\.0%TikTok\$4−\$2Units93Up 200\.0%/);
-  assert.match(c.innerHTML, /var\(--series-4\)/, 'TikTok keeps its color');
+  assert.match(c.innerHTML, /var\(--data-4\)/, 'TikTok keeps its color');
   assert.doesNotMatch(chartOf(c).querySelector('.flex').innerHTML, /verdict/, 'a series is never a verdict color');
 });
 
@@ -247,7 +247,7 @@ test('a longer earlier period is cut to the periods shown', async () => {
 test('stacked columns keep the plan mark, and no two parts share a color', async () => {
   const c = await mount(h(ds.NumberChart, { label: 'x', periods: ['Jan'], view: 'stacked', metric: { label: 'x', values: [10], plan: [20], parts: [{ key: 'a', label: 'Other shop', values: [4] }, { key: 'b', label: 'Shopify', color: ds.CHANNEL_COLOR.shopify, values: [6] }] } }));
   assert.equal(chartOf(c).querySelectorAll('.h-0\\.5.bg-foreground').length, 1);
-  assert.deepEqual(ds.partColors([{}, { color: 'var(--series-1)' }, { other: true }, {}]), ['var(--series-2)', 'var(--series-1)', 'var(--series-other)', 'var(--series-3)']);
+  assert.deepEqual(ds.partColors([{}, { color: 'var(--data-1)' }, { other: true }, {}]), ['var(--data-2)', 'var(--data-1)', 'var(--data-other)', 'var(--data-3)']);
 });
 
 test('a difference that prints as zero has no color', async () => {

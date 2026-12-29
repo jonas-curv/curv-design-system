@@ -3119,7 +3119,7 @@ export const PREVIEWS: Record<string, () => React.ReactNode> = {
   "number-chart": () => (
     <div className="flex h-24 w-44 items-end gap-1.5 rounded-md bg-card p-3 shadow-card">
       {[38, 52, 44, 70, 88, 64, 58].map((h, i) => (
-        <span key={i} className="flex-1 rounded-t-[3px] bg-series-1" style={{ height: `${h}%` }} />
+        <span key={i} className="flex-1 rounded-t-[3px] bg-data-1" style={{ height: `${h}%` }} />
       ))}
     </div>
   ),
@@ -3130,11 +3130,11 @@ export const PREVIEWS: Record<string, () => React.ReactNode> = {
         <span className="text-title font-semibold tabular-nums">$96K</span>
         <ChangeFigure current={118} previous={100} />
       </div>
-      <span className="absolute inset-x-0 bottom-0 h-0.5 bg-series-1" />
+      <span className="absolute inset-x-0 bottom-0 h-0.5 bg-data-1" />
     </div>
   ),
   "breakdown-card": () => (
-    <div className="size-20 rounded-full" style={{ background: "conic-gradient(var(--series-1) 0 62%, var(--series-2) 0 80%, var(--series-3) 0 90%, var(--series-other) 0)", mask: "radial-gradient(circle, transparent 26px, black 27px)" }} />
+    <div className="size-20 rounded-full" style={{ background: "conic-gradient(var(--data-1) 0 62%, var(--data-2) 0 80%, var(--data-3) 0 90%, var(--data-other) 0)", mask: "radial-gradient(circle, transparent 26px, black 27px)" }} />
   ),
   "figure-card": () => (
     <FigureCard title="EBITDA" period="Sep" rows={[{ label: "2026", mark: { kind: "column" }, value: "$392K" }, { label: "Plan", mark: { kind: "plan" }, value: "$416K" }]} />
