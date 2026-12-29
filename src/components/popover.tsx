@@ -49,7 +49,7 @@ export function Popover({ trigger, anchor, children, side = "bottom", align = "c
     <P.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       {trigger ? <P.Trigger render={trigger} /> : null}
       <P.Portal>
-        <P.Positioner side={side} align={align} sideOffset={sideOffset} anchor={anchor} className="z-50">
+        <P.Positioner side={side} align={align} sideOffset={sideOffset} anchor={anchor} className="z-50 transition-none">
           <P.Popup
             {...size}
             aria-label={ariaLabel}

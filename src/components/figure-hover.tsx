@@ -282,7 +282,7 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
       {shown && (
         <T.Root open disableHoverablePopup={!interactive}>
           <T.Portal>
-            <T.Positioner anchor={anchor} side={side} align={align} sideOffset={interactive ? 0 : 4} collisionPadding={16} className={cn("z-50", !interactive && "pointer-events-none")}>
+            <T.Positioner anchor={anchor} side={side} align={align} sideOffset={interactive ? 0 : 4} collisionPadding={16} className={cn("z-50 transition-none", !interactive && "pointer-events-none")}>
               <T.Popup
                 {...size}
                 ref={popup}

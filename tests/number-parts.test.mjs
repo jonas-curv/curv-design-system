@@ -4,7 +4,7 @@
 import './dom-setup.mjs';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
@@ -1072,4 +1072,11 @@ test("a page's chart is at least 230 high there, a small one stays low", async (
 test("a statement's heading stays under the page's own bar at any size", async () => {
   const c = await mount(h(ds.StatementTable, { 'aria-label': 'Statement', stickyTop: 56, columns: [{ key: 'jan', label: 'Jan' }], rows: [{ key: 'rev', label: 'Revenue', cells: { jan: { value: 5 } } }] }));
   assert.equal(c.querySelector('section').style.getPropertyValue('--sticky-top'), 'calc(56px / var(--number-scale, 1))');
+});
+
+test('every popup is placed at once, also in an app that gives everything a transition', () => {
+  const dir = new URL('../src/components/', import.meta.url);
+  const placed = readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.tsx')).flatMap((f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/<\w+\.Positioner\b[\s\S]*?className=(?:"([^"]*)"|\{cn\("([^"]*)")/g)].map((m) => [f, m[1] ?? m[2]]));
+  assert.ok(placed.length >= 8);
+  assert.deepEqual(placed.filter(([, classes]) => !classes.split(' ').includes('transition-none')), []);
 });
