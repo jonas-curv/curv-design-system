@@ -113,3 +113,34 @@ export function MenuLabel({ children }: { children: React.ReactNode }) {
     <div className="px-2 py-1 text-micro font-medium text-muted-foreground">{children}</div>
   );
 }
+
+/** A choice of one in a menu: put `MenuRadioItem`s inside. The picked one has a check at the right. */
+export function MenuRadioGroup({ value, onValueChange, children, "aria-label": ariaLabel }: { value: string; onValueChange: (value: string) => void; children: React.ReactNode; "aria-label"?: string }) {
+  return (
+    <M.RadioGroup value={value} onValueChange={(v) => onValueChange(String(v))} aria-label={ariaLabel}>
+      {children}
+    </M.RadioGroup>
+  );
+}
+
+/** One of a `MenuRadioGroup`. `hint` says why it is off, or what it stands for, muted at the right. */
+export function MenuRadioItem({ value, children, disabled, hint }: { value: string; children: React.ReactNode; disabled?: boolean; hint?: React.ReactNode }) {
+  return (
+    <M.RadioItem
+      value={value}
+      disabled={disabled}
+      closeOnClick
+      className="flex min-h-11 cursor-default select-none items-center gap-2 rounded-sm px-2 outline-none transition-colors data-[highlighted]:bg-accent data-[disabled]:text-muted-foreground sm:min-h-8"
+    >
+      <span className="flex-1 truncate">{children}</span>
+      {hint != null && <span className="ml-4 text-muted-foreground">{hint}</span>}
+      <span className="grid size-4 shrink-0 place-items-center">
+        <M.RadioItemIndicator>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.14" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        </M.RadioItemIndicator>
+      </span>
+    </M.RadioItem>
+  );
+}
