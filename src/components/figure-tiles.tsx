@@ -1,0 +1,257 @@
+"use client";
+
+import * as React from "react";
+import { cn } from "../lib/cn";
+import { CHANGE_TONE_CLASS, type ChangeTone, type ChangeUnit, type FigureChange, type MetricDirection } from "../lib/change";
+import { formatFigure, type FigureUnit } from "../lib/figure-format";
+import { ChangeFigure } from "./change-figure";
+import { EMPTY } from "./data-table/format";
+import { Skeleton } from "./skeleton";
+import { Tooltip } from "./tooltip";
+
+// One row when every tile fits its figure; before that three across, and two on a phone.
+const SELECTOR_COLUMNS: Record<number, string> = {
+  1: "grid-cols-1",
+  2: "grid-cols-2",
+  3: "grid-cols-2 @min-[540px]:grid-cols-3",
+  4: "grid-cols-2 @min-[720px]:grid-cols-4",
+  5: "grid-cols-2 @min-[540px]:grid-cols-3 @min-[900px]:grid-cols-5",
+  6: "grid-cols-2 @min-[540px]:grid-cols-3 @min-[1080px]:grid-cols-6",
+};
+
+export interface SelectorTile {
+  key: string;
+  label: string;
+  /** The figure. Null prints a dash; say why with `reason`. */
+  value: number | null | undefined;
+  /** Default `"money"`. */
+  unit?: FigureUnit;
+  /** The earlier figure, for the change beside it. */
+  previous?: number | null;
+  /** Which way is better. Default `"up"`. */
+  good?: MetricDirection;
+  /** Default: points for a percentage, a percent for the rest. */
+  changeUnit?: ChangeUnit;
+  /** A change that is already worked out, in place of `previous`. */
+  change?: FigureChange | null;
+  /** Why there is no figure, in a word or two: "Month still open". */
+  reason?: string;
+  /** The reason in full, on hover. */
+  reasonDetail?: string;
+  disabled?: boolean;
+}
+
+/**
+ * SelectorTiles: the page's figures, and what the chart shows. Pick one or two:
+ * the first in blue, the second in ink. Picking a third replaces the second, and
+ * the last one picked cannot be taken away, so the chart is never empty.
+ *
+ * <SelectorTiles aria-label="Figures" items={items} selected={["cm", "units"]} onSelectedChange={setSelected} />
+ */
+export interface SelectorTilesProps {
+  items: SelectorTile[];
+  /** One or two keys; the first is the chart's columns, the second its ink line. */
+  selected: readonly string[];
+  onSelectedChange: (selected: string[]) => void;
+  /** Default 2. With 1, picking another replaces it. */
+  max?: 1 | 2;
+  loading?: boolean;
+  "aria-label"?: string;
+  className?: string;
+}
+
+/** What is picked after pressing a tile. */
+export function nextSelected(selected: readonly string[], key: string, max: 1 | 2 = 2): string[] {
+  const [first, second] = selected;
+  if (key === first) return second !== undefined ? [second] : [first];
+  if (key === second) return [first];
+  return first === undefined || max === 1 ? [key] : [first, key];
+}
+
+export function SelectorTiles({ items, selected, onSelectedChange, max = 2, loading, className, "aria-label": ariaLabel = "Figures" }: SelectorTilesProps) {
+  return (
+    <div className={cn("@container", className)}>
+      <div role="group" aria-label={ariaLabel} aria-busy={loading || undefined} className={cn("grid gap-1 p-2", SELECTOR_COLUMNS[Math.min(6, Math.max(1, items.length))])}>
+        {items.map((item) => {
+          const place = selected.indexOf(item.key);
+          const on = place >= 0;
+          const color = place === 1 ? "var(--foreground)" : "var(--series-1)";
+          const missing = item.value == null || !Number.isFinite(item.value);
+          const tile = (
+            <button
+              key={item.key}
+              type="button"
+              role="checkbox"
+              aria-checked={on}
+              // Not `disabled`: the reason has to open on it.
+              aria-disabled={item.disabled || undefined}
+              onClick={() => !item.disabled && onSelectedChange(nextSelected(selected, item.key, max))}
+              className={cn(
+                "relative min-w-0 overflow-hidden whitespace-nowrap rounded-sm pb-2 pl-3 pr-1 pt-2 text-left @min-[540px]:pr-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
+                on ? "bg-muted" : !item.disabled && "hover:bg-muted/50",
+              )}
+            >
+              <span className={cn("flex items-center gap-2 text-body leading-[18px]", on ? "font-medium text-foreground" : "text-muted-foreground")}>
+                <span
+                  aria-hidden
+                  className={cn("grid size-3.5 shrink-0 place-items-center rounded-xs border", on ? (place === 1 ? "text-background" : "text-white") : "border-foreground/25")}
+                  style={on ? { background: color, borderColor: color } : undefined}
+                >
+                  {on && (
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                  )}
+                </span>
+                <span className="truncate">{item.label}</span>
+              </span>
+              <span className="mt-1 flex min-h-[26px] items-center">
+                {loading ? (
+                  <Skeleton width={104} height={20} className={cn(on && "bg-foreground/10")} />
+                ) : (
+                  // The change drops under a figure that leaves it no room; it is never cut.
+                  <span className="flex flex-wrap items-baseline gap-x-1.5 @min-[540px]:gap-x-2">
+                    <span className={cn("text-section font-semibold leading-[26px] tracking-tight tabular-nums @min-[356px]:text-lg @min-[356px]:leading-[26px] @min-[540px]:text-title @min-[540px]:leading-[26px]", missing ? "text-muted-foreground/60" : "text-foreground")}>
+                      {missing ? EMPTY : formatFigure(item.value, item.unit)}
+                    </span>
+                    {missing
+                      ? item.reason && <span className="text-caption text-muted-foreground">{item.reason}</span>
+                      : (item.change !== undefined || item.previous !== undefined) && (
+                          <ChangeFigure
+                            current={item.value}
+                            previous={item.previous}
+                            change={item.change}
+                            unit={item.changeUnit ?? (item.unit === "percent" ? "points" : "percent")}
+                            good={item.good}
+                            empty={null}
+                          />
+                        )}
+                  </span>
+                )}
+              </span>
+              {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5" style={{ background: color }} />}
+            </button>
+          );
+          return item.reasonDetail ? (
+            <Tooltip key={item.key} content={item.reasonDetail}>
+              {tile}
+            </Tooltip>
+          ) : (
+            tile
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const SUMMARY_COLUMNS: Record<number, string> = {
+  1: "grid-cols-1",
+  2: "grid-cols-2",
+  3: "grid-cols-1 @min-[640px]:grid-cols-3",
+  4: "grid-cols-2 @min-[880px]:grid-cols-4",
+  5: "grid-cols-2 @min-[1080px]:grid-cols-5",
+  6: "grid-cols-2 @min-[640px]:grid-cols-3 @min-[1240px]:grid-cols-6",
+};
+
+export interface SummaryTileNote {
+  /** The figure that leads: "−3.3%", "82%". */
+  lead?: string;
+  tone?: ChangeTone;
+  /** What it stands beside: "vs plan $8.28M", "of $20M goal". */
+  text?: string;
+}
+
+export interface SummaryTile {
+  key: string;
+  label: string;
+  /** At the right of the label: "51.7%". */
+  share?: string;
+  /** What the share is of or called: "margin". Left out on a phone. */
+  shareLabel?: string;
+  value: number | null | undefined;
+  unit?: FigureUnit;
+  notes?: SummaryTileNote[];
+  /** Why there is no figure: "Not closed yet". */
+  reason?: string;
+  loading?: boolean;
+  disabled?: boolean;
+}
+
+/**
+ * SummaryTiles: a statement's results over its chart. Pick one, and the chart and
+ * its card follow. Without `onSelect` they only show the figures.
+ */
+export interface SummaryTilesProps {
+  items: SummaryTile[];
+  selected?: string;
+  onSelect?: (key: string) => void;
+  loading?: boolean;
+  "aria-label"?: string;
+  className?: string;
+}
+
+export function SummaryTiles({ items, selected, onSelect, loading, className, "aria-label": ariaLabel = "Results" }: SummaryTilesProps) {
+  return (
+    <div className={cn("@container overflow-hidden rounded-t-lg", className)}>
+      {/* Each tile draws its own left and top hairline; the grid hides the ones on the outer edge. */}
+      <div role="group" aria-label={ariaLabel} aria-busy={loading || undefined} className={cn("-ml-px -mt-px grid", SUMMARY_COLUMNS[Math.min(6, Math.max(1, items.length))])}>
+        {items.map((item) => {
+          const on = item.key === selected;
+          const busy = loading || item.loading;
+          const missing = item.value == null || !Number.isFinite(item.value);
+          const body = (
+            <>
+              {on && <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-series-1" />}
+              <span className="flex items-baseline justify-between gap-2 text-caption font-medium text-muted-foreground">
+                <span className={cn("truncate", on && "text-series-1")}>{item.label}</span>
+                {!busy && item.share != null && <span className="hidden shrink-0 tabular-nums @min-[540px]:inline">{item.shareLabel ? `${item.share} ${item.shareLabel}` : item.share}</span>}
+              </span>
+              <span className="mt-1 flex h-8 items-center justify-between gap-2">
+                {busy ? (
+                  <Skeleton width={120} height={22} />
+                ) : (
+                  <span className={cn("text-lg font-semibold leading-8 tracking-tight tabular-nums @min-[540px]:text-figure", missing ? "text-muted-foreground/60" : "text-foreground")}>
+                    {missing ? EMPTY : formatFigure(item.value, item.unit)}
+                  </span>
+                )}
+                {!busy && item.share != null && <span className="shrink-0 text-caption font-medium tabular-nums text-muted-foreground @min-[540px]:hidden">{item.share}</span>}
+              </span>
+              {busy ? (
+                <span className="mt-1 flex h-4 items-center">
+                  <Skeleton width={96} height={12} />
+                </span>
+              ) : missing && item.reason ? (
+                <span className="mt-1 block truncate text-caption text-muted-foreground">{item.reason}</span>
+              ) : (
+                item.notes?.map((note, i) => (
+                  <span key={i} className="mt-1 block truncate text-caption tabular-nums text-muted-foreground">
+                    {note.lead && <span className={cn("font-medium", note.tone ? CHANGE_TONE_CLASS[note.tone] : "text-foreground", note.text && "mr-1.5")}>{note.lead}</span>}
+                    {note.text}
+                  </span>
+                ))
+              )}
+            </>
+          );
+          const shared = "relative min-w-0 whitespace-nowrap border-l border-t border-border px-3.5 pb-3 pt-3.5 text-left @min-[540px]:px-4";
+          return onSelect ? (
+            <button
+              key={item.key}
+              type="button"
+              aria-pressed={on}
+              disabled={item.disabled}
+              onClick={() => onSelect(item.key)}
+              className={cn(shared, "outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none")}
+            >
+              {body}
+            </button>
+          ) : (
+            <div key={item.key} className={shared}>
+              {body}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

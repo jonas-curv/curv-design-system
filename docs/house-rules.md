@@ -48,7 +48,31 @@ It is fine tuning: calmer, not different. Nobody should have to relearn a screen
 | Figures | End on the same line as their heading, also when the figure is a button or an edit box that reaches into the cell's padding. An edit box shows its longest real value whole. |
 | Never cut | Order numbers, amounts, and how late something is. They wrap. |
 | Page filters | Only on a page that uses them. Never a bar that does nothing there. |
-| Chart axes | Labels are never cut. |
+| Chart axes | Labels are never cut. Ones that do not fit are left out. |
+| Chart over a page's figures | `NumberChart` in a `ChartCard`, with `SelectorTiles` or `SummaryTiles` over it. No color key: the card on hover names everything. |
+| A figure people may ask about | Opens its card on hover, on focus and on a tap (`card` on a `DataTable` column, `FigureHover` elsewhere). |
+| Lines | Rounded (`NumberChart` does it), and they break where a figure is not known. A missing figure is never drawn as 0. |
+
+## What a color means
+
+The page says which way is better for a figure (`good`: up, down or neither). The
+color follows from that, in one function (`changeTone`), and is never chosen in a page.
+
+| Color | Means |
+| --- | --- |
+| Green | Better for the business. For refund rate, CPA and returns, down is better. |
+| Red | Worse, or a loss |
+| Gray | It moved, but that is neither good nor bad by itself: ad spend, and costs that follow revenue |
+| Yellow | Needs a look. On a rating: it holds. |
+
+| Chart color | Rule |
+| --- | --- |
+| Series | `--series-1` to `--series-5`, then `--series-other` in gray. Never verdict green or red. |
+| A channel | Keeps its color on every page (`CHANNEL_COLOR`): Shopify blue, Amazon orange, B2B teal, TikTok purple. |
+| The first figure picked | Blue. The second is an ink line on the right axis. |
+| Last year or the period before | The lighter blue column beside it, a dashed line in the line view |
+| Plan | An ink mark across the column, a thin ink line in the line view |
+| A month that is not over | Hatched, up to where it is expected to land |
 
 ## Corners and edges
 
@@ -62,7 +86,8 @@ It is fine tuning: calmer, not different. Nobody should have to relearn a screen
 | Control edge | `border border-input bg-card`, no shadow |
 | Inside a card | Dividers in `border-border`. No boxed card inside a card: use a divider or a `bg-muted` tile. |
 | Floating surfaces | Elevation unchanged |
-| A picked number tile (it draws a chart line or filters a list) | `StatCard` with `onSelectedChange`: `bg-muted`, a 2px line in the series color along the bottom, no border or ring |
+| The card on a figure (`FigureCard`) | 10 (`rounded-md`), smaller than a menu because it only shows and is never pressed |
+| A picked number tile (it draws a chart line or filters a list) | `SelectorTiles` over a `NumberChart`, or `StatCard` with `onSelectedChange` elsewhere: `bg-muted`, a 2px line in the series color along the bottom, no border or ring |
 | A selected row | Neutral (`bg-accent`), never tinted in a status or brand color |
 
 ## Text and icons

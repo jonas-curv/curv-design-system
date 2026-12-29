@@ -190,10 +190,10 @@ Application rules:
 - Status = **`StatusPill`** (below), in tables and out. A bare dot and text
   (the app's `StatusDot`) stays for due dates, lateness and a full sentence of
   status.
-- Deltas = **small soft-filled pill** (`bg-verdict-green-soft
-  text-verdict-green` / red), `rounded-full px-1.5 py-0.5 text-micro` with a
-  direction arrow. The fill makes up/down a pre-readable shape — that's the
-  one place soft-fill earns its keep on a data-dense surface.
+- Changes = **`ChangeFigure`**: a small triangle and a percentage, no fill. The
+  page says which way is better (`good`), and the color follows: green better,
+  red worse, gray for a move that is neither (ad spend, costs that follow
+  revenue). See [Number pages](#number-pages).
 - Soft fill (`verdict-*-soft`) is allowed only on **small semantic
   indicators** (delta chips, a single status token). A large surface never
   takes the full-saturation soft fill — that loud wash is the failure mode.
@@ -202,9 +202,12 @@ Application rules:
   (`border-verdict-*/25`) + a coloured icon — suffused, not washed (the
   Geist/Polaris pattern). No left accent stripe. A page still has at most one
   large emphasized surface.
-- Charts: one accent series + muted/dashed comparisons. Series colours are a
-  restrained categorical set (the `chart-*` tokens) — **never verdict red/green
-  for a category** (a red brand segment reads as "bad", not "brand").
+- Charts: a page's figures go in **`NumberChart`**, whose series colors are the
+  `series-*` tokens (blue, orange, teal, purple, yellow, gray for the rest). A
+  channel keeps its color on every page (`CHANNEL_COLOR`). **Never verdict red or
+  green for a category**: a red brand segment reads as "bad", not "brand". The
+  points below about `LineChart` hold where that smaller primitive still draws a
+  trend; it keeps the `chart-*` tokens.
 - **Period-over-period is a convention, not per-page wiring.** Flag the prior
   window's series `comparison: true` and it styles itself — muted + dashed in the
   `chart-prev` hue — and the tooltip gains a signed "% from comparison" delta on
@@ -1097,6 +1100,46 @@ chart carries a comparison, give `ChartCard`'s legend items a `key` + a
 render-prop child so the legend **toggles series on/off** (the chart stays a
 dumb primitive; the card hands you the hidden keys).
 
+## Number pages
+
+Every page where people read figures is built from the same parts, so a figure
+looks and answers the same everywhere. All of them are in the showcase under
+Data display.
+
+| Part | Component |
+| --- | --- |
+| The figures over the chart | `SelectorTiles` (one or two picked) or `SummaryTiles` (a statement's results, one picked), in `ChartCard`'s `tiles` slot |
+| The chart | `NumberChart`, with `ChartViewSwitch` in `ChartCard`'s `controls` |
+| The card behind a figure | `FigureCard`. The chart opens its own; a `DataTable` column takes `card`; anything else is wrapped in `FigureHover` |
+| How much it moved | `ChangeFigure`; `RatingPill` for a review rating |
+| What a total is made of | `BreakdownCard`: table, bars or pie, one height |
+| Figures as text | `formatFigure`, `formatDifference`, `formatCompact` |
+
+- **The page says which way is better, never the color.** `good="up"` (revenue,
+  margin), `"down"` (refund rate, CPA, returns) or `"none"` (spend, costs that
+  follow revenue). `changeTone` turns it into green, red or gray.
+- **No color key.** Pointing at a column names everything in it: two periods side
+  by side with each channel, or one figure against its plan or last year. On a
+  phone a tap opens it over the chart; the arrow keys walk through it; a screen
+  reader gets a table.
+- **A missing figure is a gap, never a 0.** Pass `null`. A line breaks there, a
+  column is absent, the tile shows a dash and its `reason`.
+- **A month that is not over is hatched** from what is there so far (`values`) up
+  to where it should land (`expected`). The card says To date, Expected and
+  Estimate. Without `expected` the whole column is hatched.
+- **The plan is a mark across the column** and last year a lighter column beside
+  it. In the line view the plan is a thin ink line and last year is dashed.
+- **The second figure is an ink line on the right axis**, on the same gridlines
+  and the same zero. Pass `second={null}` where one can be picked, so the chart
+  keeps its size.
+- **At most five gridlines**, columns always from zero, lines rounded without
+  passing a peak or a dip.
+- **Loading and nothing found keep the size.** Pass `loading` to the tiles, the
+  chart and the breakdown, never swap them for a spinner. With no figures the
+  chart keeps its lines and labels only the zero.
+
+Recharts draws the pie and loads only when a pie shows. Pages never import it.
+
 ## Choosing a control: segmented vs dropdown vs tabs
 
 Which control a setting gets is not taste — it's a function of **how many
@@ -1308,6 +1351,9 @@ system and add it below — the second copy is the signal to extract, never to f
   `@curvgroup/design-system/table`), `SummaryStrip` (full-width breakdown above a
   table), `StatCard` / `StatGroup` / `BreakdownRow`, `Sparkline`, `LineChart`,
   `BarChart`, `BarBreakdown`, `ChartCard`, `ReportTable` (P&L / matrix grid),
+  the number page parts (`NumberChart`, `ChartViewSwitch`, `SelectorTiles`,
+  `SummaryTiles`, `BreakdownCard`, `FigureCard`, `FigureHover`, `ChangeFigure`,
+  `RatingPill`; see [Number pages](#number-pages)),
   `KanbanBoard` / `KanbanColumn` / `KanbanCard`, `HScroll`.
 - **Kits (own entries)**: `@curvgroup/design-system/home` (Home pieces,
   docs/home.md); `@curvgroup/design-system/morph` — `MorphStack`, a one-line

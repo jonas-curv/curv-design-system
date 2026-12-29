@@ -4,6 +4,7 @@ import * as React from "react";
 import { defaultRangeExtractor, useVirtualizer, type Range } from "@tanstack/react-virtual";
 import { cn } from "../../lib/cn";
 import { EmptyState } from "../empty-state";
+import { FigureGridProvider, FigureHover, useFigureGrid } from "../figure-hover";
 import { Skeleton } from "../skeleton";
 import { Tooltip } from "../tooltip";
 import { ActiveFilterBar } from "./filter-bar";
@@ -80,7 +81,8 @@ function measureGrowth(root: HTMLElement): Record<string, number> {
     const key = cell.dataset.dtGrow;
     const width = cell.offsetWidth;
     if (!key || !width) return;
-    range.selectNodeContents(cell);
+    // A link stretched over the cell is as wide as the cell: only the content counts.
+    range.selectNodeContents(cell.querySelector("[data-dt-content]") ?? cell);
     // Rects are in screen pixels; offsetWidth is in CSS pixels (a scaled dialog).
     const scale = cell.getBoundingClientRect().width / width || 1;
     const style = getComputedStyle(cell);
@@ -242,6 +244,9 @@ function DataTableCard<Row>({
     if (!rootRef.current?.contains(e.target as Node)) return;
     m.clearSelection();
   };
+
+  const hasCards = visible.some((rc) => rc.col.card);
+  const figureKeys = useFigureGrid(tableRef, hasCards);
 
   // Shift on the click that toggles a row's checkbox (the Checkbox reports only on/off).
   const shiftRef = React.useRef(false);
@@ -528,6 +533,15 @@ function DataTableCard<Row>({
           const right = rc.align === "right";
           const indent = grouped && !m.selectable && j === 0 && "pl-9";
           const toggle = m.expandable && j === 0 ? expandToggle(row, rowIndex) : null;
+          // A column with a card opens it from the whole cell. A tap still opens the row when the row opens something.
+          const withCard = (el: React.ReactElement<React.HTMLAttributes<HTMLElement>>) =>
+            c.card ? (
+              <FigureHover key={c.key} card={() => c.card!(row)} highlight tap={!href && !p.onRowClick}>
+                {el}
+              </FigureHover>
+            ) : (
+              el
+            );
           if (c.sticky) {
             // A sticky cell fills the FULL row height (self-stretch): the row
             // centres cells to content height, so an opaque cell only as tall
@@ -545,18 +559,18 @@ function DataTableCard<Row>({
                 c.className,
               ),
             );
-            return (
+            return withCard(
               <div key={c.key} role="cell" className={sc.className} style={sc.style}>
                 {tint(selected)}
                 {href && <a href={href} tabIndex={-1} aria-hidden className="absolute inset-0 z-[1]" />}
                 {toggle}
                 <span className="min-w-0 truncate">{content}</span>
-              </div>
+              </div>,
             );
           }
           if (toggle) {
             // The first cell with its chevron: measured and aligned like any other first cell.
-            return (
+            return withCard(
               <div
                 key={c.key}
                 role="cell"
@@ -565,7 +579,22 @@ function DataTableCard<Row>({
               >
                 {toggle}
                 <span className={cn("min-w-0", right ? "ml-auto whitespace-nowrap" : "truncate")}>{content}</span>
-              </div>
+              </div>,
+            );
+          }
+          if (c.card) {
+            // The whole cell opens the card, so it fills the row's height. Over a
+            // row link it carries its own copy of the link, like a sticky cell.
+            return withCard(
+              <div
+                key={c.key}
+                role="cell"
+                data-dt-grow={m.growable.has(rc.key) ? rc.key : undefined}
+                className={cn("relative flex min-w-0 items-center self-stretch overflow-hidden", href && "z-[2]", pad(cell), indent, j === 0 && "font-medium", right && "justify-end tabular-nums", c.className)}
+              >
+                {href && <a href={href} tabIndex={-1} aria-hidden className="absolute inset-0" />}
+                <span data-dt-content className={cn("min-w-0", right ? "whitespace-nowrap" : "truncate")}>{content}</span>
+              </div>,
             );
           }
           return (
@@ -633,6 +662,8 @@ function DataTableCard<Row>({
           className="overflow-auto"
           style={{
             maxHeight,
+            // A figure the arrow keys reach stays clear of the header and the totals.
+            scrollPaddingBlock: `${HEADER_HEIGHT}px ${showTotals ? TOTALS_HEIGHT : 0}px`,
             containerType: grouped || m.selectable || m.expandable ? "inline-size" : undefined,
             ["--dt-cols" as string]: m.template.template,
           }}
@@ -662,8 +693,10 @@ function DataTableCard<Row>({
                 </button>
               </div>
             )}
+            <FigureGridProvider value={hasCards}>
             <div
               ref={tableRef}
+              {...figureKeys}
               role="table"
               aria-label={p["aria-label"]}
               aria-rowcount={loading ? -1 : 1 + count + (showTotals ? 1 : 0)}
@@ -760,6 +793,7 @@ function DataTableCard<Row>({
                 </div>
               )}
             </div>
+            </FigureGridProvider>
           </div>
         </div>
         {/* Horizontal-overflow fades (Linear pattern), below the header and

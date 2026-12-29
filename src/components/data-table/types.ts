@@ -28,6 +28,12 @@ export interface DataTableColumn<Row> {
   format?: (value: CellValue) => string;
   mobilePriority?: MobilePriority;
   render?: (row: Row) => React.ReactNode;
+  /**
+   * What stands behind the figure: a `FigureCard`, opened on hover, on focus and
+   * on a tap. Null for a row with nothing to show. The arrow keys walk from
+   * figure to figure.
+   */
+  card?: (row: Row) => React.ReactNode;
   /** Sort + export + search value. Defaults to `row[key]`. */
   value?: (row: Row) => CellValue;
   /** A sort value that differs from `value` (a "Q3 2026" label that sorts by its date). Defaults to `value`. */

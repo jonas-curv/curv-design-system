@@ -1,5 +1,15 @@
 import * as React from "react";
 import {
+  BreakdownDemo,
+  ChangeDemo,
+  FigureCardDemo,
+  NumberChartStatesDemo,
+  NumberPageDemo,
+  ProductsDemo,
+  RatingDemo,
+  StatementChartDemo,
+} from "./number-demos";
+import {
   Bell,
   BookOpen,
   ChevronDown,
@@ -54,6 +64,9 @@ import {
   LineChart,
   BarChart,
   BarBreakdown,
+  ChangeFigure,
+  FigureCard,
+  RatingPill,
   ChartCard,
   ReportTable,
   Table,
@@ -1830,6 +1843,122 @@ const byPo = (line) => line.po;
     ],
   },
   {
+    slug: "number-chart",
+    name: "Number Chart",
+    group: "Data display",
+    isNew: true,
+    summary:
+      "One figure over time: columns, a rounded line, or columns stacked by channel, with a second figure as an ink line on its own right axis. No color key: pointing at a column, tapping it or walking there with the arrow keys opens the card that names everything in it. The tiles above it pick what it shows.",
+    usage: `import { ChartCard, ChartViewSwitch, NumberChart, SelectorTiles } from "@curvgroup/design-system";
+
+<ChartCard
+  tiles={<SelectorTiles items={tiles} selected={picked} onSelectedChange={setPicked} />}
+  controls={<ChartViewSwitch value={view} onValueChange={setView} stackedLabel="By channel" />}
+>
+  <NumberChart
+    label="CM by day"
+    periods={["Apr 1", "Apr 2"]}
+    periodNames={["Wed, Apr 1", "Thu, Apr 2"]}
+    previousPeriodNames={["Mar 1", "Mar 2"]}
+    metric={{ label: "CM", values, previous, parts }}
+    second={{ label: "Units", unit: "number", values: units }}
+    view={view}
+  />
+</ChartCard>`,
+    demos: [
+      { title: "A number page", canvas: "plain", render: () => <NumberPageDemo /> },
+      { title: "Columns beside the period before", canvas: "plain", render: () => <NumberPageDemo start="columns" hub={false} /> },
+      { title: "Lines", canvas: "plain", render: () => <NumberPageDemo start="line" hub={false} /> },
+      { title: "Loading", canvas: "plain", render: () => <NumberPageDemo loading /> },
+      { title: "Losses, gaps, many columns, nothing found", canvas: "plain", render: () => <NumberChartStatesDemo /> },
+    ],
+  },
+  {
+    slug: "figure-tiles",
+    name: "Figure Tiles",
+    group: "Data display",
+    isNew: true,
+    summary:
+      "The figures over a chart, and what the chart shows. SelectorTiles picks one or two (the first in blue, the second in ink); SummaryTiles picks one of a statement's results. An open month is hatched up to where it will land, and the plan is a mark across its column.",
+    usage: `import { SelectorTiles, SummaryTiles } from "@curvgroup/design-system";
+
+<SelectorTiles
+  items={[
+    { key: "cm", label: "CM", value: 962232, previous: 428411 },
+    { key: "refunds", label: "Refund rate", unit: "percent", value: 3.1, previous: 4.2, good: "down" },
+  ]}
+  selected={picked}
+  onSelectedChange={setPicked}
+/>`,
+    demos: [
+      { title: "Against the plan", canvas: "plain", render: () => <StatementChartDemo /> },
+      { title: "Against last year", canvas: "plain", render: () => <StatementChartDemo against="year" /> },
+      { title: "As a line", canvas: "plain", render: () => <StatementChartDemo start="line" /> },
+    ],
+  },
+  {
+    slug: "breakdown-card",
+    name: "Breakdown Card",
+    group: "Data display",
+    isNew: true,
+    summary: "What a total is made of, as a table, bars or a pie. The three views share one height, so switching moves nothing. Pointing at a slice or its row puts its share in the middle.",
+    usage: `import { BreakdownCard } from "@curvgroup/design-system";
+
+<BreakdownCard
+  title="Revenue by country" nameLabel="Country" valueLabel="Revenue"
+  items={[
+    { key: "us", label: "United States", value: 2911408, previous: 1604220 },
+    { key: "other", label: "Other", value: 174025, previous: 143870, other: true },
+  ]}
+/>`,
+    demos: [
+      { title: "Pie and bars", canvas: "plain", render: () => <BreakdownDemo /> },
+      { title: "Loading", canvas: "plain", render: () => <BreakdownDemo loading /> },
+    ],
+  },
+  {
+    slug: "figure-card",
+    name: "Figure Card",
+    group: "Data display",
+    isNew: true,
+    summary: "What stands behind a figure: the same card on a chart and on a table cell. Two periods side by side, or one figure against its plan. FigureHover opens it on hover, on focus and on a tap; a DataTable column takes it as `card`.",
+    usage: `import { FigureCard, FigureHover } from "@curvgroup/design-system";
+
+<FigureHover card={() => (
+  <FigureCard
+    title="EBITDA" period="Sep 2026"
+    rows={[
+      { label: "2026", mark: { kind: "column" }, value: "$392,417", share: "24.5%" },
+      { label: "Plan", mark: { kind: "plan" }, value: "$416,000", share: "24.5%" },
+    ]}
+    difference={{ label: "Difference", value: "−$23,583", percent: "−5.7%", tone: "bad" }}
+  />
+)}>
+  <td>$392,417</td>
+</FigureHover>`,
+    demos: [
+      { title: "Two periods, one figure, an open month", canvas: "surface", render: () => <FigureCardDemo /> },
+      { title: "In a table", canvas: "plain", render: () => <ProductsDemo /> },
+    ],
+  },
+  {
+    slug: "change-figure",
+    name: "Change Figure",
+    group: "Data display",
+    isNew: true,
+    summary: "How much a figure moved, as a triangle and a percentage. The page says which way is better and the color follows: green better, red worse, gray for a move that is neither. RatingPill does the same for a review rating.",
+    usage: `import { ChangeFigure, RatingPill } from "@curvgroup/design-system";
+
+<ChangeFigure current={962232} previous={428411} />
+<ChangeFigure current={3.1} previous={4.2} unit="points" good="down" />
+<ChangeFigure current={1275503} previous={757420} good="none" />
+<RatingPill value={4.2} previous={4.0} />`,
+    demos: [
+      { title: "Up, down, neither", canvas: "surface", render: () => <ChangeDemo /> },
+      { title: "Ratings", canvas: "surface", render: () => <RatingDemo /> },
+    ],
+  },
+  {
     slug: "date-range-picker",
     name: "Date Range",
     group: "Forms & input",
@@ -2987,6 +3116,36 @@ function Bar({ w, className }: { w: string; className?: string }) {
 }
 
 export const PREVIEWS: Record<string, () => React.ReactNode> = {
+  "number-chart": () => (
+    <div className="flex h-24 w-44 items-end gap-1.5 rounded-md bg-card p-3 shadow-card">
+      {[38, 52, 44, 70, 88, 64, 58].map((h, i) => (
+        <span key={i} className="flex-1 rounded-t-[3px] bg-series-1" style={{ height: `${h}%` }} />
+      ))}
+    </div>
+  ),
+  "figure-tiles": () => (
+    <div className="relative w-36 overflow-hidden rounded-sm bg-muted px-3 py-2">
+      <div className="text-body font-medium">CM</div>
+      <div className="flex items-baseline gap-2">
+        <span className="text-title font-semibold tabular-nums">$96K</span>
+        <ChangeFigure current={118} previous={100} />
+      </div>
+      <span className="absolute inset-x-0 bottom-0 h-0.5 bg-series-1" />
+    </div>
+  ),
+  "breakdown-card": () => (
+    <div className="size-20 rounded-full" style={{ background: "conic-gradient(var(--series-1) 0 62%, var(--series-2) 0 80%, var(--series-3) 0 90%, var(--series-other) 0)", mask: "radial-gradient(circle, transparent 26px, black 27px)" }} />
+  ),
+  "figure-card": () => (
+    <FigureCard title="EBITDA" period="Sep" rows={[{ label: "2026", mark: { kind: "column" }, value: "$392K" }, { label: "Plan", mark: { kind: "plan" }, value: "$416K" }]} />
+  ),
+  "change-figure": () => (
+    <div className="flex items-center gap-3">
+      <ChangeFigure current={118} previous={100} />
+      <ChangeFigure current={91} previous={100} />
+      <RatingPill value={4.2} previous={4} />
+    </div>
+  ),
   "status-pill": () => (
     <div className="flex flex-col items-center gap-2">
       <StatusPill tone="green">Confirmed</StatusPill>

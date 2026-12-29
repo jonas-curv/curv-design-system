@@ -22,6 +22,8 @@ export interface SegmentedItem {
   label: React.ReactNode;
   /** Optional trailing count (e.g. the filtered row total on a view switcher). */
   count?: number;
+  /** The option's name when `label` is only an icon. */
+  "aria-label"?: string;
 }
 
 export interface SegmentedControlProps {
@@ -69,6 +71,7 @@ export function SegmentedControl({
         <Radio.Root
           key={it.value}
           value={it.value}
+          aria-label={it["aria-label"]}
           className={cn(
             "group inline-flex select-none items-center justify-center gap-1.5 rounded-sm px-3 font-medium outline-none transition-colors",
             "text-muted-foreground hover:text-foreground",

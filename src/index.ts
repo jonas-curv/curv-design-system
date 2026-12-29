@@ -27,6 +27,43 @@ export {
   type ReportPeriod,
   type ReportSummaryColumn,
 } from "./components/report-table";
+export {
+  NumberChart,
+  ChartViewSwitch,
+  type NumberChartProps,
+  type NumberChartMetric,
+  type NumberChartPart,
+  type NumberChartNames,
+  type NumberChartView,
+  type ChartViewSwitchProps,
+} from "./components/number-chart";
+export {
+  SelectorTiles,
+  SummaryTiles,
+  nextSelected,
+  type SelectorTilesProps,
+  type SelectorTile,
+  type SummaryTilesProps,
+  type SummaryTile,
+  type SummaryTileNote,
+} from "./components/figure-tiles";
+export { BreakdownCard, type BreakdownCardProps, type BreakdownCardItem, type BreakdownView } from "./components/breakdown-card";
+export { FigureCard, SeriesMark, type FigureCardProps, type FigureCardRow, type FigureCardDifference, type FigureMark } from "./components/figure-card";
+export { FigureHover, FigureGrid, type FigureHoverProps } from "./components/figure-hover";
+export { ChangeFigure, ChangeTriangle, type ChangeFigureProps } from "./components/change-figure";
+export { RatingPill, type RatingPillProps } from "./components/rating-pill";
+export {
+  changeTone,
+  changeOf,
+  figureChange,
+  CHANGE_TONE_CLASS,
+  type MetricDirection,
+  type ChangeTone,
+  type ChangeUnit,
+  type FigureChange,
+} from "./lib/change";
+export { formatFigure, formatDifference, formatCompact, formatAxis, formatRatio, type FigureUnit } from "./lib/figure-format";
+export { CHANNEL_COLOR, SERIES_COLORS, SERIES_OTHER, partColors, seriesColor, type SeriesColor } from "./lib/series";
 export { ChartCard, type ChartCardProps, type ChartLegendItem, type ChartCardState } from "./components/chart-card";
 export { DateRangePicker, type DateRangePickerProps, type DateRange, type DateRangeValue, type DateRangePreset } from "./components/date-range-picker";
 export { StatCard, StatGroup, BreakdownRow, type StatCardProps, type StatDelta } from "./components/stat-card";

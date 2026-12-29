@@ -1,0 +1,718 @@
+"use client";
+
+import * as React from "react";
+import { cn } from "../lib/cn";
+import { changeTone, figureChange, type MetricDirection } from "../lib/change";
+import { chartScale, lineRuns, roundedPath, shownLabels, type ChartPoint, type ChartValues } from "../lib/chart-scale";
+import { formatAxis, formatDifference, formatFigure, type FigureUnit } from "../lib/figure-format";
+import { hatch, partColors, type SeriesColor } from "../lib/series";
+import { FigureCard, type FigureCardDifference, type FigureCardRow } from "./figure-card";
+import { SegmentedControl } from "./segmented-control";
+
+export type NumberChartView = "columns" | "line" | "stacked";
+
+/** One part of a stacked column: a channel, a brand. */
+export interface NumberChartPart {
+  key: string;
+  label: string;
+  /** Default: the series colors that are still free, in order. A channel reads its own from `CHANNEL_COLOR`. */
+  color?: SeriesColor;
+  values: ChartValues;
+  previous?: ChartValues;
+}
+
+/** One figure over time. Every list is as long as `periods`; `null` is "not known" and draws a gap, never a zero. */
+export interface NumberChartMetric {
+  label: string;
+  /** Default `"money"`. */
+  unit?: FigureUnit;
+  /** Which way is better: `"up"` (default), `"down"` or `"none"`. */
+  good?: MetricDirection;
+  values: ChartValues;
+  /** The same figure a period or a year ago: a lighter column beside each one, a dashed line in the line view. */
+  previous?: ChartValues | null;
+  /** The plan: a mark across each column, a thin ink line in the line view. */
+  plan?: ChartValues | null;
+  /** Where a period that is still open will land. Drawn hatched, up from what is there so far. */
+  expected?: ChartValues | null;
+  /** The parts of each column, bottom to top, for `view="stacked"`. */
+  parts?: NumberChartPart[];
+  /** Revenue on the same periods: the card then shows each figure's share of it. */
+  shareOf?: Pick<NumberChartMetric, "values" | "previous" | "plan" | "expected">;
+}
+
+export interface NumberChartNames {
+  /** This year's or this period's figures. Default "Actual". */
+  current?: string;
+  /** Default "Previous". */
+  previous?: string;
+  plan?: string;
+  toDate?: string;
+  expected?: string;
+  /** Beside a plan. Default "Difference". */
+  difference?: string;
+  /** Beside an earlier period. Default "Change". */
+  change?: string;
+}
+
+/**
+ * NumberChart: one figure over time, as columns, a line, or columns stacked by
+ * channel, with a second figure as an ink line on its own axis on the right.
+ * There is no color key: pointing at a column opens the card that names
+ * everything in it. On a phone a tap opens it over the chart, and the arrow keys
+ * walk through it. A screen reader gets the same figures as a table.
+ *
+ * <NumberChart
+ *   label="CM by day"
+ *   periods={["Dec 1", …]} periodNames={["Tue, Dec 1", …]} previousPeriodNames={["Nov 1", …]}
+ *   metric={{ label: "CM", values, previous, parts }}
+ *   second={{ label: "Units", unit: "number", values: units }}
+ *   view="stacked"
+ * />
+ *
+ * With `previousPeriodNames` the card compares two periods; without it the card
+ * reads one figure against its plan or last year.
+ */
+export interface NumberChartProps {
+  /** The chart's accessible name: "CM by day". */
+  label: string;
+  /** Under each column: "Dec 13", "Nov". Ones that do not fit are left out, never cut. */
+  periods: string[];
+  /** In full, for the card: "Sun, Dec 13", "Nov 2026". Default: `periods`. */
+  periodNames?: string[];
+  /** What each column stands beside: "Nov 13". Turns the card into two periods side by side. */
+  previousPeriodNames?: string[];
+  metric: NumberChartMetric;
+  /** A second figure on the right axis. `null` keeps the room for one, so the chart does not move when it is picked. */
+  second?: NumberChartMetric | null;
+  /** Default `"columns"`. */
+  view?: NumberChartView;
+  /** The periods that are not over yet, by index. */
+  open?: number | readonly number[] | null;
+  names?: NumberChartNames;
+  /** A picked period: its column keeps the tint. */
+  selected?: number | null;
+  onSelect?: (index: number) => void;
+  /** Lines under the figures in the card: "Jan to Nov, not yet closed". */
+  notes?: (index: number) => React.ReactNode[] | null | undefined;
+  /** Another card for a period, in place of the built-in one. */
+  renderCard?: (index: number) => React.ReactNode;
+  /** The plot's height without the labels. Default 176. */
+  height?: number;
+  loading?: boolean;
+  className?: string;
+}
+
+const known = (n: number | null | undefined): n is number => typeof n === "number" && Number.isFinite(n);
+const at = (values: ChartValues | null | undefined, i: number) => values?.[i] ?? null;
+const some = (values: ChartValues | null | undefined): values is ChartValues => !!values?.some(known);
+
+// A longer list (February beside January) would draw past the last period.
+const cut = <T extends ChartValues | null | undefined>(values: T, count: number): T => (values && values.length > count ? (values.slice(0, count) as unknown as T) : values);
+const cutMetric = (m: NumberChartMetric, count: number): NumberChartMetric => ({
+  ...m,
+  values: cut(m.values, count),
+  previous: cut(m.previous, count),
+  plan: cut(m.plan, count),
+  expected: cut(m.expected, count),
+});
+
+const lastIndex = (values: ChartValues, test: (v: number) => boolean = () => true) => {
+  for (let i = values.length - 1; i >= 0; i--) if (known(values[i]) && test(values[i]!)) return i;
+  return -1;
+};
+
+const INK: SeriesColor = "var(--foreground)";
+const MAIN: SeriesColor = "var(--series-1)";
+// Loading columns: a calm, fixed skyline, so it never jumps between renders.
+const SKYLINE = [62, 64, 46, 44, 58, 55, 68, 67, 52, 53, 65, 50, 70, 73, 88, 81, 78, 75, 76, 79, 84, 67, 40, 39, 48, 52, 49, 42, 44, 41];
+
+const useIsomorphicLayoutEffect = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
+
+function useWidth() {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [width, setWidth] = React.useState(0);
+  useIsomorphicLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setWidth(el.clientWidth);
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
+/** Runs the way to a point where the line turns dashed: a period that is still open. */
+function splitRun(run: ChartPoint[], isOpen: (i: number) => boolean) {
+  const cut = run.findIndex((p) => isOpen(p.index));
+  if (cut < 0) return { solid: run, dashed: [] as ChartPoint[] };
+  return { solid: run.slice(0, cut), dashed: run.slice(Math.max(0, cut - 1)) };
+}
+
+const LINE = { fill: "none", strokeLinecap: "round", strokeLinejoin: "round", vectorEffect: "non-scaling-stroke" } as const;
+const SVG_CLASS = "pointer-events-none absolute inset-0 size-full overflow-visible";
+
+export function NumberChart({
+  label,
+  periods,
+  periodNames = periods,
+  previousPeriodNames,
+  metric: givenMetric,
+  second: givenSecond,
+  view = "columns",
+  open,
+  names,
+  selected = null,
+  onSelect,
+  notes,
+  renderCard,
+  height = 176,
+  loading,
+  className,
+}: NumberChartProps) {
+  const [plot, width] = useWidth();
+  const [pointedAt, setActive] = React.useState<number | null>(null);
+  const fromTouch = React.useRef(false);
+  const wasActive = React.useRef<number | null>(null);
+  const root = React.useRef<HTMLDivElement>(null);
+  const cardId = React.useId();
+
+  const count = periods.length;
+  // The figures can change while the card is open: a period that is gone has none.
+  const active = pointedAt != null && pointedAt < count ? pointedAt : null;
+  const metric = cutMetric(givenMetric, count);
+  const second = givenSecond && cutMetric(givenSecond, count);
+  const unit = metric.unit ?? "money";
+  const parts = metric.parts ?? [];
+  const colors = partColors(parts);
+  const stacked = view === "stacked" && parts.length > 0;
+  const lines = view === "line";
+  const columns = !lines && !stacked;
+  const openAt = React.useMemo(() => new Set(open == null ? [] : typeof open === "number" ? [open] : open), [open]);
+  const isOpen = (i: number) => openAt.has(i);
+  const name = { current: "Actual", previous: "Previous", plan: "Plan", toDate: "To date", expected: "Expected", difference: "Difference", change: "Change", ...names };
+
+  // A stack is as tall as its parts: what is above zero goes up, what is below goes down.
+  const totals = stacked
+    ? periods.flatMap((_, i) => {
+        const values = parts.map((p) => at(p.values, i)).filter(known);
+        return [values.reduce((s, v) => s + Math.max(0, v), 0), values.reduce((s, v) => s + Math.min(0, v), 0)];
+      })
+    : [];
+  const drawn: ChartValues = stacked ? [...totals, ...(metric.plan ?? [])] : [...metric.values, ...(metric.previous ?? []), ...(metric.plan ?? []), ...(metric.expected ?? [])];
+  const scale = chartScale(loading ? [] : drawn, second ? (loading ? [] : second.values) : undefined);
+  const { first, second: right } = scale;
+  const y = (v: number) => ((first.max - v) / (first.max - first.min)) * 100;
+  const y2 = (v: number) => (right ? ((right.max - v) / (right.max - right.min)) * 100 : 0);
+  const x = (i: number) => ((i + 0.5) / count) * 100;
+  const span = (a: number, b: number): React.CSSProperties => ({ top: `${Math.min(y(a), y(b))}%`, height: `${Math.abs(y(a) - y(b))}%` });
+
+  const ticks = first.ticks.map((value, i) => ({
+    value,
+    left: scale.empty && value !== 0 ? "" : formatAxis(value, unit),
+    right: right && !(scale.empty && value !== 0) ? formatAxis(right.ticks[i], second?.unit) : "",
+  }));
+  const widest = (labels: string[]) => Math.max(0, ...labels.map((l) => l.length)) * 6.6 + 14;
+  const hasRight = second !== undefined;
+
+  // Labels that would touch are left out: every one, or about eight of them.
+  const columnWidth = (width || 640) / Math.max(1, count);
+  const labelWidth = Math.max(0, ...periods.map((p) => p.length)) * 6.2 + 14;
+  const fits = Math.ceil(labelWidth / columnWidth);
+  const labels = shownLabels(count, fits <= 1 ? 1 : Math.max(fits, Math.ceil(count / 8)), active);
+
+  const show = (index: number | null) => setActive(index);
+  const indexAt = (clientX: number) => {
+    const box = plot.current?.getBoundingClientRect();
+    if (!box || !box.width) return null;
+    const i = Math.floor(((clientX - box.left) / box.width) * count);
+    return Math.max(0, Math.min(count - 1, i));
+  };
+
+  // A tap elsewhere puts the card away.
+  React.useEffect(() => {
+    if (active == null) return;
+    const away = (e: PointerEvent) => {
+      if (!(e.target instanceof Node) || !root.current?.contains(e.target)) setActive(null);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [active]);
+
+  // Zero is a figure: a metric that is zero all year still has its card.
+  const interactive = !loading && count > 0 && [metric.values, metric.previous, metric.plan, metric.expected, second?.values, ...(stacked ? parts.map((p) => p.values) : [])].some(some);
+  const pointer = interactive
+    ? {
+        onPointerMove: (e: React.PointerEvent) => {
+          if (e.pointerType !== "touch") show(indexAt(e.clientX));
+        },
+        onPointerLeave: (e: React.PointerEvent) => {
+          if (e.pointerType !== "touch") show(null);
+        },
+        onPointerDown: (e: React.PointerEvent) => {
+          fromTouch.current = e.pointerType === "touch";
+          wasActive.current = active;
+        },
+        onClick: (e: React.MouseEvent) => {
+          const i = indexAt(e.clientX);
+          if (i == null) return;
+          if (!fromTouch.current) return onSelect?.(i);
+          // A finger has no hover: the first tap opens the card, the next one on the same column does the rest.
+          if (wasActive.current !== i) return show(i);
+          show(null);
+          onSelect?.(i);
+        },
+      }
+    : {};
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (!interactive || e.altKey || e.ctrlKey || e.metaKey) return;
+    const from = active ?? (e.key === "ArrowLeft" ? count : -1);
+    const to = { ArrowRight: Math.min(count - 1, from + 1), ArrowLeft: Math.max(0, from - 1), Home: 0, End: count - 1 }[e.key];
+    if (to !== undefined) {
+      e.preventDefault();
+      show(to);
+    } else if (e.key === "Escape" && active != null) {
+      e.stopPropagation();
+      show(null);
+    } else if ((e.key === "Enter" || e.key === " ") && active != null && onSelect) {
+      e.preventDefault();
+      onSelect(active);
+    }
+  };
+
+  const tinted = active ?? selected;
+  const card = active != null && interactive ? (renderCard ? renderCard(active) : builtInCard(active)) : null;
+
+  function builtInCard(i: number) {
+    const mark = lines ? ("line" as const) : ("column" as const);
+    const noteLines = notes?.(i) ?? undefined;
+    const value = (v: number | null, u: FigureUnit = unit) => formatFigure(v, u);
+    const partRows = (previous: boolean): FigureCardRow[] =>
+      stacked
+        ? parts.map((p, k) => ({
+            key: p.key,
+            label: p.label,
+            mark: { kind: isOpen(i) ? "open" : "column", color: colors[k] },
+            value: value(at(p.values, i)),
+            ...(previous && {
+              previous: value(at(p.previous, i)),
+              change: figureChange(at(p.values, i), at(p.previous, i), { unit: unit === "percent" ? "points" : "percent", good: metric.good }),
+            }),
+          }))
+        : [];
+    const against = (m: NumberChartMetric) => figureChange(at(m.values, i), at(m.previous, i), { unit: m.unit === "percent" ? "points" : "percent", good: m.good });
+
+    if (previousPeriodNames) {
+      const landing = at(metric.expected, i);
+      const mix = unit === "percent" ? ("points" as const) : ("percent" as const);
+      return (
+        <FigureCard
+          title={periodNames[i]}
+          previousTitle={previousPeriodNames[i]}
+          previousMark={some(metric.previous) ? (columns ? { kind: "previous" } : lines ? { kind: "dash" } : undefined) : undefined}
+          tag={known(landing) ? "Estimate" : undefined}
+          rows={[
+            {
+              key: "metric",
+              label: known(landing) ? `${metric.label}, ${name.toDate.toLowerCase()}` : metric.label,
+              strong: true,
+              mark: lines ? { kind: "line" } : undefined,
+              value: value(at(metric.values, i)),
+              previous: value(at(metric.previous, i)),
+              // What is there so far is no match for a whole earlier period: where it will land is.
+              change: known(landing) ? null : against(metric),
+            },
+            ...partRows(true),
+            ...(known(landing) ? [{ key: "expected", label: name.expected, mark: stacked ? undefined : { kind: "open" as const }, value: value(landing), change: figureChange(landing, at(metric.previous, i), { unit: mix, good: metric.good }) }] : []),
+            ...(some(metric.plan) ? [{ key: "plan", label: name.plan, mark: { kind: "plan" as const }, value: value(at(metric.plan, i)) }] : []),
+            ...(second
+              ? [{ key: "second", label: second.label, strong: true, divided: stacked, mark: { kind: "line" as const, color: INK }, value: formatFigure(at(second.values, i), second.unit), previous: formatFigure(at(second.previous, i), second.unit), change: against(second) }]
+              : []),
+          ]}
+          notes={noteLines}
+        />
+      );
+    }
+
+    const has = { plan: some(metric.plan), previous: some(metric.previous), expected: known(at(metric.expected, i)) };
+    if (!has.plan && !has.previous && !has.expected) {
+      return (
+        <FigureCard
+          title={periodNames[i]}
+          rows={[
+            { key: "metric", label: metric.label, strong: true, mark: stacked ? undefined : { kind: isOpen(i) ? "open" : mark }, value: value(at(metric.values, i)), share: share("values", i) },
+            ...partRows(false),
+            ...(second ? [{ key: "second", label: second.label, strong: true, divided: stacked, mark: { kind: "line" as const, color: INK }, value: formatFigure(at(second.values, i), second.unit) }] : []),
+          ]}
+          notes={noteLines}
+        />
+      );
+    }
+
+    // An open period stands beside the plan with where it will land, not with what is there so far.
+    const stands = has.expected ? at(metric.expected, i) : at(metric.values, i);
+    const differs = (from: number | null, text: string): FigureCardDifference[] => {
+      if (!known(stands) || !known(from)) return [];
+      const d = stands - from;
+      const percent = unit === "percent" || unit === "ratio" ? null : figureChange(stands, from, { good: metric.good });
+      const printed = formatDifference(d, unit);
+      // One that prints as zero has no color either.
+      return [{ label: text, value: printed, percent: percent?.signedText, tone: changeTone(/[1-9]/.test(printed) ? d : 0, metric.good) }];
+    };
+    const both = has.plan && has.previous;
+    return (
+      <FigureCard
+        title={metric.label}
+        period={periodNames[i]}
+        tag={has.expected ? "Estimate" : undefined}
+        rows={[
+          ...(has.expected && !known(at(metric.values, i))
+            ? []
+            : [{ key: "current", label: isOpen(i) ? name.toDate : name.current, mark: stacked ? undefined : { kind: isOpen(i) && !has.expected ? ("open" as const) : mark }, value: value(at(metric.values, i)), share: share("values", i) }]),
+          ...partRows(false),
+          ...(has.expected ? [{ key: "expected", label: name.expected, mark: stacked ? undefined : { kind: "open" as const }, value: value(at(metric.expected, i)), share: share("expected", i) }] : []),
+          ...(has.plan ? [{ key: "plan", label: name.plan, mark: { kind: "plan" as const }, value: value(at(metric.plan, i)), share: share("plan", i) }] : []),
+          ...(has.previous ? [{ key: "previous", label: name.previous, mark: stacked ? undefined : { kind: lines ? ("dash" as const) : ("previous" as const) }, value: value(at(metric.previous, i)), share: share("previous", i) }] : []),
+          ...(second ? [{ key: "second", label: second.label, strong: true, divided: true, mark: { kind: "line" as const, color: INK }, value: formatFigure(at(second.values, i), second.unit) }] : []),
+        ]}
+        difference={[
+          ...(has.plan ? differs(at(metric.plan, i), both ? `vs ${name.plan}` : name.difference) : []),
+          ...(has.previous ? differs(at(metric.previous, i), both ? `vs ${name.previous}` : name.change) : []),
+        ]}
+        notes={noteLines}
+      />
+    );
+  }
+
+  function share(key: "values" | "previous" | "plan" | "expected", i: number): string | undefined {
+    const [part, whole] = [at(metric[key], i), at(metric.shareOf?.[key], i)];
+    return known(part) && known(whole) && whole > 0 ? formatFigure((part / whole) * 100, "percent") : undefined;
+  }
+
+  const pair = columns && some(metric.previous);
+  const single = count > 14 ? "w-[60%]" : "w-[44%]";
+
+  return (
+    <div
+      ref={root}
+      className={cn("relative select-none [--gutter:46px] [--right:34px] sm:[--gutter:52px] sm:[--right:44px]", className)}
+      aria-busy={loading || undefined}
+    >
+      <div
+        role="group"
+        aria-roledescription="chart"
+        aria-label={label}
+        tabIndex={interactive ? 0 : undefined}
+        onKeyDown={onKeyDown}
+        onBlur={() => {
+          if (!fromTouch.current) show(null);
+        }}
+        {...pointer}
+        className={cn(
+          "relative rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card",
+          onSelect && interactive && "cursor-pointer",
+        )}
+        style={{
+          marginLeft: `max(var(--gutter), ${widest(ticks.map((t) => t.left))}px)`,
+          marginRight: hasRight ? `max(var(--right), ${widest(ticks.map((t) => t.right))}px)` : undefined,
+        }}
+      >
+        <div ref={plot} className="relative" style={{ height }} aria-hidden>
+          {ticks.map((t) => (
+            <div key={t.value} className={cn("absolute inset-x-0 h-px", t.value === 0 ? "bg-foreground/20" : "bg-border")} style={{ top: `${y(t.value)}%` }}>
+              {!loading && t.left && <span className="absolute right-full top-0 mr-2 -translate-y-1/2 whitespace-nowrap text-micro tabular-nums text-muted-foreground">{t.left}</span>}
+              {!loading && t.right && <span className="absolute left-full top-0 ml-2 -translate-y-1/2 whitespace-nowrap text-micro tabular-nums text-muted-foreground">{t.right}</span>}
+            </div>
+          ))}
+
+          {tinted != null && interactive && (
+            <div
+              className={cn("absolute inset-y-0", lines ? "w-px -translate-x-1/2 bg-foreground/20" : "bg-[color-mix(in_srgb,var(--series-1)_7%,transparent)]")}
+              style={lines ? { left: `${x(tinted)}%` } : { left: `${(tinted / count) * 100}%`, width: `${100 / count}%` }}
+            />
+          )}
+
+          {loading ? (
+            <div className="absolute inset-0 flex animate-pulse">
+              {(count ? periods : SKYLINE.slice(0, 12).map(String)).map((_, i) => (
+                <div key={i} className="relative min-w-0 flex-1">
+                  <div className={cn("absolute bottom-0 left-1/2 max-w-[34px] -translate-x-1/2 rounded-t-[3px] bg-muted", single)} style={{ height: `${SKYLINE[i % SKYLINE.length]}%` }} />
+                </div>
+              ))}
+            </div>
+          ) : lines ? drawLines() : (
+            <div className="absolute inset-0 flex">
+              {periods.map((_, i) => (
+                <div key={i} className="relative min-w-0 flex-1">
+                  {stacked ? drawStack(i) : drawColumns(i)}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {second && right && !loading && drawSecond()}
+
+          {card != null && active != null && (
+            <ChartFloat id={cardId} index={active} count={count} width={width} hasRight={hasRight}>
+              {card}
+            </ChartFloat>
+          )}
+        </div>
+
+        <div className="relative mt-1.5 h-4 text-micro text-muted-foreground" aria-hidden>
+          {!loading &&
+            periods.map(
+              (p, i) =>
+                labels.has(i) && (
+                  <span key={i} className={cn("absolute -translate-x-1/2 whitespace-nowrap", (i === active || (active == null && i === selected)) && "font-medium text-foreground")} style={{ left: `${x(i)}%` }}>
+                    {p}
+                  </span>
+                ),
+            )}
+        </div>
+      </div>
+
+      {interactive && spoken()}
+    </div>
+  );
+
+  function drawColumns(i: number) {
+    const [value, previous, plan, expected] = [at(metric.values, i), at(metric.previous, i), at(metric.plan, i), at(metric.expected, i)];
+    const box = pair ? "left-[calc(50%+1px)] w-[26%] max-w-[30px]" : cn("left-1/2 max-w-[34px] -translate-x-1/2", single);
+    // Where an open period will land: on from what is there so far, or from zero when it lands on the other side.
+    const base = known(value) && known(expected) && value * expected > 0 ? value : 0;
+    const landing = known(expected) && Math.abs(expected) > Math.abs(base) ? expected : null;
+    const goesOn = landing != null && base !== 0;
+    return (
+      <>
+        {known(previous) && (
+          <div
+            className={cn("absolute right-[calc(50%+1px)] w-[26%] max-w-[30px] bg-series-prev", previous < 0 ? "rounded-b-[3px]" : "rounded-t-[3px]", count <= 24 && "shadow-[inset_0_0_0_1px_var(--series-prev-edge)]")}
+            style={span(previous, 0)}
+          />
+        )}
+        {landing != null && <div className={cn("absolute", landing < 0 ? "rounded-b-[3px]" : "rounded-t-[3px]", box)} style={{ ...span(landing, base), background: hatch(MAIN), boxShadow: `inset 0 0 0 1.5px ${MAIN}` }} />}
+        {known(value) && (
+          <div
+            className={cn("absolute", box, !goesOn && (value < 0 ? "rounded-b-[3px]" : "rounded-t-[3px]"))}
+            style={{ ...span(value, 0), ...(isOpen(i) && landing == null ? { background: hatch(MAIN), boxShadow: `inset 0 0 0 1.5px ${MAIN}` } : { background: MAIN }) }}
+          />
+        )}
+        {drawPlan(plan)}
+      </>
+    );
+  }
+
+  function drawPlan(plan: number | null) {
+    if (!known(plan)) return null;
+    return (
+      <div
+        className={cn("absolute h-0.5 -translate-y-1/2 bg-foreground dark:shadow-[0_0_0_1px_var(--card)]", pair ? "left-[calc(50%-1px)] w-[calc(26%+4px)] max-w-[34px]" : "left-1/2 w-[calc(44%+8px)] max-w-[44px] -translate-x-1/2")}
+        style={{ top: `${y(plan)}%` }}
+      />
+    );
+  }
+
+  function drawStack(i: number) {
+    let up = 0;
+    let down = 0;
+    const values = parts.map((p) => at(p.values, i));
+    const lastUp = lastIndex(values, (v) => v > 0);
+    const lastDown = lastIndex(values, (v) => v < 0);
+    const drawnParts = parts.map((p, k) => {
+      const v = values[k];
+      if (!known(v) || v === 0) return null;
+      const from = v > 0 ? up : down;
+      if (v > 0) up += v;
+      else down += v;
+      const color = colors[k];
+      // A gap in the card's color between two parts, unless the part is too thin to lose any of itself.
+      const gap = from !== 0 && ((Math.abs(v) / (first.max - first.min)) * height) >= 4;
+      const edge = "1.5px solid var(--card)";
+      return (
+        <div
+          key={p.key}
+          className={cn("absolute left-1/2 max-w-[34px] -translate-x-1/2 bg-clip-padding", single, k === lastUp && "rounded-t-[3px]", k === lastDown && "rounded-b-[3px]")}
+          style={{
+            ...span(from + v, from),
+            // Longhand, so it does not reset the clip above.
+            ...(isOpen(i) ? { backgroundImage: hatch(color) } : { backgroundColor: color }),
+            borderBottom: gap && v > 0 ? edge : undefined,
+            borderTop: gap && v < 0 ? edge : undefined,
+          }}
+        />
+      );
+    });
+    return (
+      <>
+        {drawnParts}
+        {drawPlan(at(metric.plan, i))}
+      </>
+    );
+  }
+
+  function drawLines() {
+    // Into an open period the line goes where it will land, or else to what is there so far: dashed, with a hollow dot.
+    const values = metric.values.map((v, i) => (isOpen(i) ? (at(metric.expected, i) ?? v) : v));
+    const main = lineRuns(values, x, y);
+    const last = lastIndex(values);
+    const dotAt = active ?? (last >= 0 ? last : null);
+    return (
+      <>
+        <svg className={SVG_CLASS} viewBox="0 0 100 100" preserveAspectRatio="none">
+          {metric.previous && lineRuns(metric.previous, x, y).map((run, i) => <path key={i} d={roundedPath(run)} {...LINE} stroke="var(--series-prev-edge)" strokeWidth={1.75} strokeDasharray="3 5" />)}
+          {metric.plan && lineRuns(metric.plan, x, y).map((run, i) => <path key={i} d={roundedPath(run)} {...LINE} stroke={INK} strokeWidth={1.5} />)}
+          {main.map((run, i) => {
+            const { solid, dashed } = splitRun(run, isOpen);
+            return (
+              <React.Fragment key={i}>
+                {solid.length > 0 && <path d={roundedPath(solid)} {...LINE} stroke={MAIN} strokeWidth={2.25} />}
+                {dashed.length > 1 && <path d={roundedPath(dashed)} {...LINE} stroke={MAIN} strokeWidth={2.25} strokeDasharray="1 5" />}
+              </React.Fragment>
+            );
+          })}
+        </svg>
+        {active != null && known(at(metric.previous, active)) && <Dot x={x(active)} y={y(at(metric.previous, active)!)} color="var(--series-prev-edge)" />}
+        {active != null && known(at(metric.plan, active)) && <Dot x={x(active)} y={y(at(metric.plan, active)!)} color={INK} />}
+        {[...openAt].map((i) => i !== dotAt && known(at(values, i)) && <Dot key={i} x={x(i)} y={y(at(values, i)!)} color={MAIN} hollow />)}
+        {dotAt != null && known(at(values, dotAt)) && <Dot x={x(dotAt)} y={y(at(values, dotAt)!)} color={MAIN} hollow={isOpen(dotAt)} />}
+      </>
+    );
+  }
+
+  function drawSecond() {
+    if (!second) return null;
+    const runs = lineRuns(second.values, x, y2).map(roundedPath);
+    const last = lastIndex(second.values);
+    const dotAt = active ?? (lines && last >= 0 ? last : null);
+    return (
+      <>
+        <svg className={SVG_CLASS} viewBox="0 0 100 100" preserveAspectRatio="none">
+          {runs.map((d, i) => (
+            <path key={`edge-${i}`} d={d} {...LINE} stroke="var(--card)" strokeWidth={5} />
+          ))}
+          {runs.map((d, i) => (
+            <path key={i} d={d} {...LINE} stroke={INK} strokeWidth={2} />
+          ))}
+        </svg>
+        {dotAt != null && known(at(second.values, dotAt)) && <Dot x={x(dotAt)} y={y2(at(second.values, dotAt)!)} color={INK} />}
+      </>
+    );
+  }
+
+  /** What a screen reader gets: the pointed-at period out loud, and every figure as a table. */
+  function spoken() {
+    const series = [
+      { label: metric.label, values: metric.values, unit },
+      ...(some(metric.expected) ? [{ label: `${metric.label}, ${name.expected.toLowerCase()}`, values: metric.expected, unit }] : []),
+      ...(some(metric.plan) ? [{ label: `${metric.label}, ${name.plan.toLowerCase()}`, values: metric.plan, unit }] : []),
+      ...(some(metric.previous) ? [{ label: `${metric.label}, ${name.previous.toLowerCase()}`, values: metric.previous, unit }] : []),
+      ...(stacked ? parts.map((p) => ({ label: p.label, values: p.values, unit })) : []),
+      ...(second ? [{ label: second.label, values: second.values, unit: second.unit ?? ("money" as const) }] : []),
+    ];
+    const cell = (values: ChartValues, i: number, u: FigureUnit) => (known(at(values, i)) ? formatFigure(at(values, i), u) : "not known");
+    return (
+      <div className="sr-only">
+        <div aria-live="polite">{active != null && `${periodNames[active]}: ${series.map((s) => `${s.label} ${cell(s.values, active, s.unit)}`).join(", ")}`}</div>
+        <table>
+          <caption>{label}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Period</th>
+              {series.map((s, i) => (
+                <th key={i} scope="col">
+                  {s.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {periodNames.map((p, i) => (
+              <tr key={i}>
+                <th scope="row">{isOpen(i) ? `${p}, not over yet` : p}</th>
+                {series.map((s, k) => (
+                  <td key={k}>{cell(s.values, i, s.unit)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+}
+
+function Dot({ x, y, color, hollow }: { x: number; y: number; color: string; hollow?: boolean }) {
+  return (
+    <span
+      className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full shadow-[0_0_0_2px_var(--card)]"
+      style={{ left: `${x}%`, top: `${y}%`, ...(hollow ? { background: "var(--card)", border: `2px solid ${color}` } : { background: color }) }}
+    />
+  );
+}
+
+/** The card's place: beside its column, never outside the chart; on a phone across the full width, over the chart. */
+function ChartFloat({ id, index, count, width, hasRight, children }: { id: string; index: number; count: number; width: number; hasRight: boolean; children: React.ReactNode }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [own, setOwn] = React.useState(0);
+  useIsomorphicLayoutEffect(() => {
+    setOwn(ref.current?.offsetWidth ?? 0);
+  });
+  const phone = width > 0 && width < 480;
+  if (phone) {
+    return (
+      <div id={id} className={cn("pointer-events-none absolute bottom-[calc(100%+8px)] left-[calc(var(--gutter)*-1)] z-30 [&>*]:w-full", hasRight ? "right-[calc(var(--right)*-1)]" : "right-0")}>
+        {children}
+      </div>
+    );
+  }
+  const column = width / count;
+  const after = (index + 1) * column + 8;
+  const before = index * column - 8 - own;
+  const left = (index + 0.5) / count < 0.5 ? Math.min(after, width - own) : Math.max(before, 0);
+  return (
+    <div ref={ref} id={id} className={cn("pointer-events-none absolute top-0 z-30", !own && "invisible")} style={{ left: Math.max(0, left) }}>
+      {children}
+    </div>
+  );
+}
+
+const ColumnsIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden>
+    <path d="M6 20v-6M12 20V4M18 20v-9" />
+  </svg>
+);
+const LineIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="m3 17 6-6 4 4 8-8" />
+  </svg>
+);
+
+/** ChartViewSwitch: columns, line, and stacked when the figures have parts. */
+export interface ChartViewSwitchProps {
+  value: NumberChartView;
+  onValueChange: (view: NumberChartView) => void;
+  /** The words for the stacked view: "By channel". Left out, there is no such view. */
+  stackedLabel?: string;
+  className?: string;
+}
+
+export function ChartViewSwitch({ value, onValueChange, stackedLabel, className }: ChartViewSwitchProps) {
+  return (
+    <SegmentedControl
+      size="sm"
+      aria-label="Chart"
+      value={value}
+      onValueChange={(v) => onValueChange(v as NumberChartView)}
+      className={className}
+      items={[
+        { value: "columns", label: <ColumnsIcon />, "aria-label": "Columns" },
+        { value: "line", label: <LineIcon />, "aria-label": "Line" },
+        ...(stackedLabel ? [{ value: "stacked", label: stackedLabel }] : []),
+      ]}
+    />
+  );
+}
