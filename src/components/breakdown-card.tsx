@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "../lib/cn";
 import type { FigureChange, MetricDirection } from "../lib/change";
 import { formatFigure, type FigureUnit } from "../lib/figure-format";
-import { SERIES_OTHER, seriesColor, type SeriesColor } from "../lib/series";
+import { partColors, type SeriesColor } from "../lib/series";
 import { Card } from "./card";
 import { ChangeFigure } from "./change-figure";
 import { SegmentedControl } from "./segmented-control";
@@ -20,7 +20,7 @@ export interface BreakdownCardItem {
   previous?: number | null;
   /** A change that is already worked out, or null when there is none to tell. */
   change?: FigureChange | null;
-  /** Default: the series colors in order. A channel reads its own from `CHANNEL_COLOR`. */
+  /** Default: the series colors that are still free, in order. A channel reads its own from `CHANNEL_COLOR`. */
   color?: SeriesColor;
   /** Everything else together: gray. */
   other?: boolean;
@@ -66,7 +66,7 @@ const ALL_VIEWS: BreakdownView[] = ["table", "bars", "pie"];
 
 interface Slice extends BreakdownCardItem {
   fill: SeriesColor;
-  /** Of the whole, in percent. */
+  /** Of everything above zero, in percent, so the shares and the slices are the same size and add up to 100. */
   share: number;
 }
 
@@ -153,20 +153,19 @@ export function BreakdownCard({
   const [active, setActive] = React.useState<string | null>(null);
   const view = controlled ?? own;
   const titleId = React.useId();
+  // Recharts numbers its own ids, so the server and the browser would not agree on them.
+  const [inBrowser, setInBrowser] = React.useState(false);
+  React.useEffect(() => setInBrowser(true), []);
 
-  const total = items.reduce((sum, i) => sum + i.value, 0);
+  // A loss is no part of a whole: it stays in the list and has no share, slice or bar.
+  const whole = items.reduce((sum, i) => sum + Math.max(0, i.value), 0);
   const most = Math.max(0, ...items.map((i) => i.value));
-  let place = 0;
-  const slices: Slice[] = items.map((item) => ({
-    ...item,
-    fill: item.color ?? (item.other ? SERIES_OTHER : seriesColor(place++)),
-    share: total > 0 ? (item.value / total) * 100 : 0,
-  }));
-  // A loss is no part of a whole: it stays in the list and has no slice and no bar.
+  const fills = partColors(items);
+  const slices: Slice[] = items.map((item, i) => ({ ...item, fill: fills[i], share: whole > 0 ? (item.value / whole) * 100 : 0 }));
   const drawn = slices.filter((s) => s.value > 0);
   const lead = drawn.find((s) => s.key === active) ?? drawn.reduce<Slice | null>((a, b) => (a && a.value >= b.value ? a : b), null);
   const hasChange = items.some((i) => i.previous !== undefined || i.change !== undefined);
-  const shareText = (s: Slice) => (total > 0 && s.value >= 0 ? formatFigure(s.share, "percent") : "");
+  const shareText = (s: Slice) => (whole > 0 && s.value >= 0 ? formatFigure(s.share, "percent") : "");
   const figureClass = (v: number) => cn("text-right font-medium tabular-nums", v < 0 && "text-verdict-red");
 
   const row = (s: Slice) => ({
@@ -249,7 +248,7 @@ export function BreakdownCard({
         <div className="flex flex-col items-center gap-4 px-4 pb-4 pt-2 @min-[480px]:min-h-[244px] @min-[480px]:flex-row @min-[480px]:gap-6">
           {view === "pie" && (
             <div className="relative size-[200px] shrink-0" aria-hidden>
-              <React.Suspense fallback={<Ring />}>{drawn.length > 0 ? <Donut slices={drawn} active={active} onActive={setActive} /> : <Ring />}</React.Suspense>
+              <React.Suspense fallback={<Ring />}>{inBrowser && drawn.length > 0 ? <Donut slices={drawn} active={active} onActive={setActive} /> : <Ring />}</React.Suspense>
               {lead && (
                 <div className="pointer-events-none absolute inset-[42px] flex flex-col items-center justify-center text-center">
                   <span className="text-3xl font-semibold leading-[34px] tracking-tight tabular-nums">{formatFigure(lead.share, "percent")}</span>

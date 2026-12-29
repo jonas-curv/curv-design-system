@@ -94,7 +94,8 @@ export function ChartCard({ title, value, delta, change, tiles, controls, legend
         <div className="min-w-0">
           {title && <div className="text-body text-muted-foreground">{title}</div>}
           {loading ? (
-            <Skeleton width={128} height={26} className="mt-1" />
+            // Under tiles only when the figure it stands for will come.
+            (!tiles || title != null || value != null || delta != null || change != null) && <Skeleton width={128} height={26} className="mt-1" />
           ) : (
             (value || delta || change) && (
               <div className="mt-0.5 flex items-baseline gap-2">

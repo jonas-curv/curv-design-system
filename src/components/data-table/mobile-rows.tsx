@@ -45,7 +45,7 @@ export function MobileRows<Row>({ columns, rows, getRowId, getRowHref, getRowLab
         const label = getRowLabel?.(row) ?? String(columns[0] ? value(columns[0], row) ?? "record" : "record");
         return <li key={getRowId?.(row, current * count + index) ?? current * count + index} className="space-y-2 border-b border-border p-3 text-body">
           <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0 flex-1 space-y-1 break-words font-medium">{primary.map(c => <div key={c.key}>{cell(c, row)}</div>)}</div>
+            <div className="min-w-0 flex-1 space-y-1 break-words font-medium">{primary.map(c => <div key={c.key}>{figure(c, row)}</div>)}</div>
             {href ? <a href={href} aria-label={`Open ${label}`} className="flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2 font-medium text-foreground">Open <span aria-hidden>›</span></a> : onRowClick ? <button type="button" onClick={() => onRowClick(row)} aria-label={`Open ${label}`} className="min-h-11 shrink-0 rounded-md px-2 font-medium">Open <span aria-hidden>›</span></button> : null}
           </div>
           <dl className="grid grid-cols-2 gap-x-3 gap-y-2">{secondary.map(c => <div key={c.key} className="min-w-0"><dt className="text-caption text-muted-foreground">{c.header}</dt><dd className="m-0 break-words tabular-nums">{figure(c, row)}</dd></div>)}</dl>

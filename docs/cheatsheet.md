@@ -72,7 +72,7 @@ component's TSDoc for the full surface. **Style through tokens, never raw hex.**
 | How much a figure moved | `ChangeFigure` | `current`, `previous`, `unit` (`percent` · `points`), `good` (`up` · `down` · `none`), `label`, `reason`, `mark` |
 | A review rating and where it is going | `RatingPill` | `value`, `previous` |
 | The card behind a figure | `FigureCard` + `FigureHover`, or `card` on a `DataTable` column (your own table: `FigureGrid` around it) | Card: `title`, `period` or `previousTitle`, `tag`, `rows`, `difference`, `notes` · Hover: `card`, `side`, `align` |
-| The color rule, and figures as text | `changeTone`, `figureChange`, `changeOf`, `formatFigure`, `formatDifference`, `formatCompact`, `CHANNEL_COLOR`, `seriesColor` | functions and tokens, no JSX |
+| The color rule, and figures as text | `changeTone`, `figureChange`, `changeOf`, `formatFigure`, `formatDifference`, `formatCompact`, `CHANNEL_COLOR`, `partColors` | functions and tokens, no JSX |
 | A headline total broken into shares with a bar | `SummaryStrip` | `label`, `total`, `caption`, `items`, `hideBar` |
 | A ranked list of values as horizontal bars | `BarBreakdown` | `items`, `formatValue`, `showPercent`, `max` |
 | A trend line (comparison / projected / gaps) | `LineChart` | `series`, `xLabels`, `area`, `yBaseline`, `tooltipTitle`, `formatY` |

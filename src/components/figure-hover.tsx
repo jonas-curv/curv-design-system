@@ -21,11 +21,19 @@ const ROW = "tr,[role=row]";
 
 /** The arrow keys for a table whose figures open cards: spread the result on the table's element. */
 export function useFigureGrid(root: React.RefObject<HTMLElement | null>, enabled = true) {
-  // The first figure takes the Tab key until another one has had it.
+  // The first figure takes the Tab key until another one has had it. Rows can come and go without this part knowing.
   React.useEffect(() => {
-    if (!enabled || !root.current || root.current.querySelector(`${CELL}[tabindex="0"]`)) return;
-    root.current.querySelector(CELL)?.setAttribute("tabindex", "0");
-  });
+    const el = root.current;
+    if (!enabled || !el) return;
+    const first = () => {
+      if (!el.querySelector(`${CELL}[tabindex="0"]`)) el.querySelector(CELL)?.setAttribute("tabindex", "0");
+    };
+    first();
+    if (typeof MutationObserver === "undefined") return;
+    const rows = new MutationObserver(first);
+    rows.observe(el, { childList: true, subtree: true });
+    return () => rows.disconnect();
+  }, [enabled, root]);
   if (!enabled) return {};
   return {
     onFocus: (e: React.FocusEvent) => {
@@ -91,10 +99,12 @@ export interface FigureHoverProps {
   align?: "start" | "center" | "end";
   /** Mark the child while its card is open. Default: only a table cell. */
   highlight?: boolean;
+  /** False when a tap already does something, like open the row: it then opens no card. */
+  tap?: boolean;
   disabled?: boolean;
 }
 
-export function FigureHover({ card, children, side = "bottom", align = "end", highlight, disabled }: FigureHoverProps) {
+export function FigureHover({ card, children, side = "bottom", align = "end", highlight, tap = true, disabled }: FigureHoverProps) {
   const inGrid = React.useContext(GridContext);
   const id = React.useId();
   const [anchor, setAnchor] = React.useState<Element | null>(null);
@@ -123,14 +133,17 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
       if (!(e.target instanceof Node) || !anchor.contains(e.target)) hide();
     };
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") hide();
+      if (e.key !== "Escape") return;
+      // Only the card: not also the dialog around it, or the table's selection.
+      e.stopPropagation();
+      hide();
     };
     const doc = anchor.ownerDocument;
     doc.addEventListener("pointerdown", away);
-    doc.addEventListener("keydown", key);
+    doc.addEventListener("keydown", key, true);
     return () => {
       doc.removeEventListener("pointerdown", away);
-      doc.removeEventListener("keydown", key);
+      doc.removeEventListener("keydown", key, true);
     };
   }, [open, anchor, hide]);
 
@@ -138,7 +151,7 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
   const shown = content != null && content !== false;
   const type = typeof children.type === "string" ? children.type : "";
   const marked = highlight ?? (type === "td" || type === "th");
-  const opensItself = children.props.onClick != null;
+  const opensItself = !tap || children.props.onClick != null;
 
   const element = useRender({
     render: children,
@@ -152,7 +165,7 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
             className: cn(
               "outline-none focus-visible:ring-2 focus-visible:ring-ring",
               marked && "focus-visible:ring-inset",
-              marked && shown && "rounded-xs bg-muted/60 shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--series-1)_45%,transparent)]",
+              marked && shown && "rounded-xs bg-[color-mix(in_srgb,var(--muted)_60%,var(--card))] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--series-1)_45%,transparent)]",
             ),
             "aria-describedby": shown ? id : undefined,
           },

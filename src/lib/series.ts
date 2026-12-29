@@ -11,6 +11,18 @@ export const SERIES_OTHER: SeriesColor = "var(--series-other)";
 export const seriesColor = (index: number): SeriesColor => SERIES_COLORS[index] ?? SERIES_OTHER;
 
 /**
+ * A color for each part of one whole. A part with its own keeps it, what is left
+ * over is gray, and the rest take the series colors that are still free, so no two
+ * parts look the same.
+ */
+export function partColors(parts: readonly { color?: SeriesColor; other?: boolean }[]): SeriesColor[] {
+  const taken = new Set(parts.map((p) => p.color));
+  const free = SERIES_COLORS.filter((color) => !taken.has(color));
+  let next = 0;
+  return parts.map((p) => p.color ?? (p.other ? SERIES_OTHER : (free[next++] ?? SERIES_OTHER)));
+}
+
+/**
  * The sales channels that show on more than one page. A channel keeps its color
  * everywhere, so read it from here and never pick one in a page.
  */

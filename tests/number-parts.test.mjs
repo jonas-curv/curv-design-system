@@ -197,6 +197,76 @@ test('the chart renders on the server', () => {
   assert.match(renderToString(h(ds.NumberChart, { label: 'x', periods: months, metric })), /\$100K/);
 });
 
+test('a card that is open while the figures change never asks for a period that is gone', async () => {
+  const asked = [];
+  let shrink;
+  const Page = () => {
+    const [n, setN] = React.useState(4);
+    shrink = () => setN(2);
+    return h(ds.NumberChart, { label: 'x', periods: months.slice(0, n), metric: { label: 'x', values: metric.values.slice(0, n) }, notes: (i) => { asked.push(i); return [months[i].slice(0, 1)]; } });
+  };
+  const c = await mount(h(Page));
+  await key(chartOf(c), 'End');
+  assert.equal(asked.at(-1), 3);
+  asked.length = 0;
+  await act(async () => { shrink(); });
+  assert.deepEqual(asked.filter((i) => i > 1), []);
+  assert.doesNotMatch(text(c), /undefined/);
+});
+
+test('zero is a figure: a metric that is zero all year has its card and its table', async () => {
+  const c = await mount(h(ds.NumberChart, { label: 'Returns', periods: months, metric: { label: 'Returns', values: [0, 0, 0, 0] } }));
+  assert.equal(chartOf(c).getAttribute('tabindex'), '0');
+  await key(chartOf(c), 'Home');
+  assert.match(text(chartOf(c)), /JanReturns\$0/);
+  assert.equal(c.querySelectorAll('tbody tr').length, 4);
+});
+
+test('an expected loss is drawn below zero, also when what is there so far is a gain', async () => {
+  const hatched = (c) => c.querySelectorAll('[style*="inset 0 0 0 1.5px"]').length;
+  for (const so of [null, 40]) {
+    const c = await mount(h(ds.NumberChart, { label: 'x', periods: ['Jan', 'Feb'], metric: { label: 'x', values: [30, so], expected: [null, -50] }, open: 1 }));
+    assert.equal(hatched(c), 1, `to date ${so}`);
+    assert.match(c.querySelector('[style*="inset 0 0 0 1.5px"]').className, /rounded-b/);
+  }
+});
+
+test('beside an earlier period an open one compares where it will land, and shows its plan', async () => {
+  const c = await mount(h(ds.NumberChart, { label: 'x', periods: ['Dec'], previousPeriodNames: ['Nov'], open: 0, metric: { label: 'CM', values: [40], previous: [80], expected: [100], plan: [90] } }));
+  await key(chartOf(c), 'Home');
+  assert.match(text(chartOf(c)), /DecNovEstimateCM, to date\$40\$80Expected\$100Up 25\.0%Plan\$90/);
+});
+
+test('a longer earlier period is cut to the periods shown', async () => {
+  const c = await mount(h(ds.NumberChart, { label: 'x', view: 'line', periods: ['1', '2'], metric: { label: 'x', values: [1, 2], previous: [1, 2, 900, 900] } }));
+  const xs = [...c.querySelectorAll('svg path')].flatMap((p) => p.getAttribute('d').match(/-?[\d.]+/g).map(Number));
+  assert.ok(Math.max(...xs) <= 100);
+  assert.doesNotMatch(text(chartOf(c)), /\$1K|\$900/);
+});
+
+test('stacked columns keep the plan mark, and no two parts share a color', async () => {
+  const c = await mount(h(ds.NumberChart, { label: 'x', periods: ['Jan'], view: 'stacked', metric: { label: 'x', values: [10], plan: [20], parts: [{ key: 'a', label: 'Other shop', values: [4] }, { key: 'b', label: 'Shopify', color: ds.CHANNEL_COLOR.shopify, values: [6] }] } }));
+  assert.equal(chartOf(c).querySelectorAll('.h-0\\.5.bg-foreground').length, 1);
+  assert.deepEqual(ds.partColors([{}, { color: 'var(--series-1)' }, { other: true }, {}]), ['var(--series-2)', 'var(--series-1)', 'var(--series-other)', 'var(--series-3)']);
+});
+
+test('a difference that prints as zero has no color', async () => {
+  const difference = async (values, plan, unit) => {
+    const c = await mount(h(ds.NumberChart, { label: 'x', periods: ['Jan'], metric: { label: 'x', unit, values, plan } }));
+    await key(chartOf(c), 'Home');
+    return [...chartOf(c).querySelectorAll('span')].find((e) => e.textContent === 'Difference').nextElementSibling.className;
+  };
+  assert.doesNotMatch(await difference([10.3], [10]), /verdict/);
+  assert.match(await difference([3.6], [3.64], 'ratio'), /verdict-red/);
+});
+
+test('a shortcut of the browser is left alone', async () => {
+  const c = await mount(h(ds.NumberChart, { label: 'x', periods: months, metric }));
+  const e = new KeyboardEvent('keydown', { key: 'ArrowLeft', metaKey: true, bubbles: true, cancelable: true });
+  await act(async () => { chartOf(c).dispatchEvent(e); });
+  assert.equal(e.defaultPrevented, false);
+});
+
 /* ---- tiles ---- */
 
 test('one or two figures are picked, and the last one stays', () => {
@@ -225,6 +295,16 @@ test('SelectorTiles are checkboxes with their figure and change', async () => {
   assert.deepEqual(selected, ['cm', 'refunds']);
 });
 
+test('a tile that cannot be picked still says why, and does nothing', async () => {
+  let picked = 0;
+  const c = await mount(h(ds.SelectorTiles, { items: [{ key: 'a', label: 'EBITDA', value: null, disabled: true, reasonDetail: 'Closes on the 5th' }], selected: [], onSelectedChange: () => { picked++; } }));
+  const tile = c.querySelector('[role=checkbox]');
+  assert.equal(tile.getAttribute('aria-disabled'), 'true');
+  assert.equal(tile.disabled, false);
+  await click(tile);
+  assert.equal(picked, 0);
+});
+
 test('SummaryTiles pick one result, and are plain figures without onSelect', async () => {
   const items = [{ key: 'gp', label: 'Gross profit', share: '51.7%', shareLabel: 'margin', value: 8_008_875, notes: [{ lead: '−3.3%', tone: 'bad', text: 'vs plan $8.28M' }] }];
   let picked;
@@ -248,20 +328,20 @@ const parts = [
 test('BreakdownCard shows the same figures and shares in each view, and a loss has no bar', async () => {
   const c = await mount(h(ds.BreakdownCard, { title: 'Revenue by country', nameLabel: 'Country', valueLabel: 'Revenue', items: parts, defaultView: 'bars' }));
   const rows = () => [...c.querySelectorAll('li, tbody tr')].map(text);
-  assert.deepEqual(rows(), ['United States$75075.0%', 'Canada$26026.0%', 'Returns−$10']);
+  assert.deepEqual(rows(), ['United States$75074.3%', 'Canada$26025.7%', 'Returns−$10']);
   assert.equal(c.querySelectorAll('li:last-child [style*="width"]').length, 0);
   await click([...c.querySelectorAll('[role=radio]')][0]);
-  assert.deepEqual(rows(), ['United States$75075.0%Up 50.0%', 'Canada$26026.0%Down 13.3%', 'Returns−$10—']);
+  assert.deepEqual(rows(), ['United States$75074.3%Up 50.0%', 'Canada$26025.7%Down 13.3%', 'Returns−$10—']);
 });
 
 test('a row of the pie puts its share in the middle, and the pie library loads on its own', async () => {
   const c = await mount(h(ds.BreakdownCard, { title: 'Revenue by country', nameLabel: 'Country', valueLabel: 'Revenue', items: parts }));
   await wait(600);
   const middle = () => text(c.querySelector('.text-3xl').parentElement);
-  assert.equal(middle(), '75.0%United States');
+  assert.equal(middle(), '74.3%United States');
   assert.equal(c.querySelectorAll('.recharts-pie-sector').length, 2, 'a loss has no slice');
   await pointer(c.querySelectorAll('li')[1], 'pointerover');
-  assert.equal(middle(), '26.0%Canada');
+  assert.equal(middle(), '25.7%Canada');
   const source = readFileSync(new URL('../dist/index.js', import.meta.url), 'utf8');
   assert.match(source, /import\("recharts"\)/);
   assert.doesNotMatch(source, /from "recharts"/, 'pages without a pie do not load recharts');
@@ -290,6 +370,34 @@ test('FigureHover opens on hover and on a tap, and Escape closes it', async () =
   assert.equal(cardShown(), null);
 });
 
+test('Escape closes the card and nothing around it', async () => {
+  let outside = 0;
+  const listen = () => { outside++; };
+  document.addEventListener('keydown', listen);
+  const c = await mount(figure());
+  await pointer(c.querySelector('span'), 'pointerover');
+  await wait(160);
+  await key(document.body, 'Escape');
+  assert.equal(cardShown(), null);
+  assert.equal(outside, 0);
+  await key(document.body, 'Escape');
+  assert.equal(outside, 1, 'the next one is for what is around it');
+  document.removeEventListener('keydown', listen);
+});
+
+test('figures that arrive later are one Tab stop too', async () => {
+  let load;
+  const Rows = () => {
+    const [on, setOn] = React.useState(false);
+    load = () => setOn(true);
+    return on && h('table', null, h('tbody', null, h('tr', null, figure({}, h('td', null, '$1')), figure({}, h('td', null, '$2')))));
+  };
+  const c = await mount(h(ds.FigureGrid, null, h(Rows)));
+  await act(async () => { load(); });
+  await wait(0);
+  assert.deepEqual([...c.querySelectorAll('td')].map((e) => e.getAttribute('tabindex')), ['0', '-1']);
+});
+
 test('a tap on a figure with its own click does that and opens no card', async () => {
   let opened = 0;
   const c = await mount(figure({}, h('button', { type: 'button', onClick: () => { opened++; } }, '$12')));
@@ -316,6 +424,23 @@ test('a DataTable column with a card is one Tab stop, and the arrows walk its fi
   assert.deepEqual(cells.map((x) => x.getAttribute('tabindex')), ['-1', '0', '-1', '-1']);
   await key(cells[1], 'ArrowDown');
   assert.ok([cells[2], cells[3]].includes(document.activeElement));
+});
+
+test('the card opens on sticky, first and phone columns, and a tap opens the row instead when it can', async () => {
+  let rows = 0;
+  const card = () => h(ds.FigureCard, { title: 'card', rows: [] });
+  const table = (props) => mount(h(ds.DataTable, {
+    'aria-label': 'Products', mobileLayout: 'table', getRowId: (r) => r.name, rows: [{ name: 'One', a: 10 }],
+    columns: [{ key: 'name', header: 'Name', type: 'text', sticky: true, width: 200, card }, { key: 'a', header: 'A', type: 'money', card }], ...props,
+  }));
+  assert.equal((await table({})).querySelectorAll('[data-figure-cell]').length, 2);
+  assert.equal((await table({ renderExpanded: () => 'more', columns: [{ key: 'name', header: 'Name', type: 'text', card }] })).querySelectorAll('[data-figure-cell]').length, 1);
+  const c = await table({ onRowClick: () => { rows++; } });
+  const cell = [...c.querySelectorAll('[data-figure-cell]')].at(-1);
+  await pointer(cell, 'pointerdown', { pointerType: 'touch' });
+  await click(cell);
+  assert.equal(rows, 1);
+  assert.equal(cardShown(), null);
 });
 
 test('ChartCard puts the tiles edge to edge over the chart, and is unchanged without them', async () => {

@@ -83,11 +83,12 @@ export function SelectorTiles({ items, selected, onSelectedChange, max = 2, load
               type="button"
               role="checkbox"
               aria-checked={on}
-              disabled={item.disabled}
-              onClick={() => onSelectedChange(nextSelected(selected, item.key, max))}
+              // Not `disabled`: the reason has to open on it.
+              aria-disabled={item.disabled || undefined}
+              onClick={() => !item.disabled && onSelectedChange(nextSelected(selected, item.key, max))}
               className={cn(
-                "relative min-w-0 overflow-hidden whitespace-nowrap rounded-sm pb-2 pl-3 pr-1 pt-2 text-left @min-[540px]:pr-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
-                on ? "bg-muted" : "hover:bg-muted/50",
+                "relative min-w-0 overflow-hidden whitespace-nowrap rounded-sm pb-2 pl-3 pr-1 pt-2 text-left @min-[540px]:pr-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
+                on ? "bg-muted" : !item.disabled && "hover:bg-muted/50",
               )}
             >
               <span className={cn("flex items-center gap-2 text-body leading-[18px]", on ? "font-medium text-foreground" : "text-muted-foreground")}>
