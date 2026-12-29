@@ -24,8 +24,16 @@ export function formatRatio(value: Figure): string {
   return known(value) ? `${formatNumber(value, { decimals: 2 })}x` : EMPTY;
 }
 
-/** The exact figure: "$962,232", "181,108", "20.7%", "3.64x". */
-export function formatFigure(value: Figure, unit: FigureUnit = "money"): string {
+/**
+ * The exact figure: "$962,232", "181,108", "20.7%", "3.64x". `digits` only where a
+ * page needs other decimals than its unit has: a click rate of "1.24%", a place of "8.2".
+ */
+export function formatFigure(value: Figure, unit: FigureUnit = "money", digits?: number): string {
+  if (digits !== undefined && known(value)) {
+    const text = formatNumber(Math.abs(value), { decimals: digits });
+    const sign = value < 0 && /[1-9]/.test(text) ? MINUS : "";
+    return `${sign}${unit === "money" || unit === "cents" ? "$" : ""}${text}${unit === "percent" ? "%" : unit === "ratio" ? "x" : ""}`;
+  }
   if (unit === "percent") return formatPercent(value);
   if (unit === "ratio") return formatRatio(value);
   if (unit === "cents") return formatMoney(value, { cents: true });

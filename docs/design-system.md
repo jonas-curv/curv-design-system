@@ -1048,11 +1048,11 @@ Data display.
 | Part | Component |
 | --- | --- |
 | The controls on top | `ControlRow`: period, filter, compare at the left; view, `$`/`%`, export at the right |
-| The figures over the chart | `SelectorTiles` (one or two picked) or `SummaryTiles` (a statement's results, one picked), in `ChartCard`'s `tiles` slot |
+| The figures over the chart | `SelectorTiles` (one or two picked, up to five with `max`) or `SummaryTiles` (a statement's results, one picked), in `ChartCard`'s `tiles` slot |
 | The chart | `NumberChart`, with `ChartViewSwitch` in `ChartCard`'s `controls` |
 | The card behind a figure | `FigureCard`. The chart opens its own; a `DataTable` column takes `card`; anything else is wrapped in `FigureHover` |
-| How much it moved | `ChangeFigure`; `RatingPill` for a review rating |
-| What a total is made of | `BreakdownCard`: table, bars or pie, one height |
+| How much it moved | `ChangeFigure`; `RatingPill` for a review rating; `TrendFigure` for the last weeks in a table cell, with a `TrendCard` behind it |
+| What a total is made of | `BreakdownCard`: table, bars or pie, one height, with more `columns` beside the value and `totals` under the parts |
 | A statement or a month grid | `StatementTable`; `FigurePanel` for what is behind a figure |
 | Figures as text | `formatFigure`, `formatDifference`, `formatCompact` |
 
@@ -1082,6 +1082,22 @@ Data display.
 - **The second figure is an ink line on the right axis**, on the same gridlines
   and the same zero. Pass `second={null}` where one can be picked, so the chart
   keeps its size.
+- **More than two figures** go in `more`, each in a color of its own that its tile
+  shares (`useSeriesColors`). Pick the picture by what they are:
+  - *Same unit, both amounts* (CM and spend): columns side by side, two at most. A
+    third of another unit is still the ink line.
+  - *Different sizes* (messages, orders, days): lines with `scale="own"`. Each fills
+    the height by itself, so there are no axis numbers and the card has the figures.
+  - *Groups of one figure* (levels, brands): lines on one axis with `endNames`, and
+    the tiles over it pick the figure, one at a time, in ink. Names stand at the line
+    ends because no tile names a group.
+  In all three the earlier period is on the card only.
+- **A target or break-even is one thin line across the chart** (`fixed`), on a
+  gridline when a round axis allows it. The card names it, unless everybody knows it
+  (`quiet`).
+- **Days that still settle are dotted** (`settling`), so the end of a line is not
+  read as a drop.
+- **A place in a list runs downward** (`rank`): 1 is on top, and less is better.
 - **At most five gridlines**, columns always from zero, lines rounded without
   passing a peak or a dip.
 - **Loading and nothing found keep the size.** Pass `loading` to the tiles, the
@@ -1314,7 +1330,7 @@ system and add it below — the second copy is the signal to extract, never to f
   `BarChart`, `BarBreakdown`, `ChartCard`, `StatementTable` (P&L / month grid),
   the number page parts (`NumberChart`, `ChartViewSwitch`, `SelectorTiles`,
   `SummaryTiles`, `BreakdownCard`, `FigureCard`, `FigureHover`, `ChangeFigure`,
-  `RatingPill`; see [Number pages](#number-pages)),
+  `RatingPill`, `TrendFigure`; see [Number pages](#number-pages)),
   `KanbanBoard` / `KanbanColumn` / `KanbanCard`, `HScroll`.
 - **Kits (own entries)**: `@curvgroup/design-system/home` (Home pieces,
   docs/home.md); `@curvgroup/design-system/morph` — `MorphStack`, a one-line

@@ -12,6 +12,7 @@ import {
   StatementChartDemo,
   TileKindsDemo,
 } from "./number-demos";
+import { BreakdownColumnsDemo, FixedLineDemo, NamedLinesDemo, OwnScaleDemo, RankDemo, TrendDemo, TwoColumnsDemo } from "./series-demos";
 import { DayControls, MonthControls, NavControls } from "./control-demos";
 import { MonthGridDemo, StatementDemo, StatementKindsDemo, StatementPageDemo } from "./statement-demos";
 import {
@@ -1853,7 +1854,7 @@ const byPo = (line) => line.po;
     group: "Data display",
     isNew: true,
     summary:
-      "One figure over time: columns, a rounded line, or columns stacked by channel, with a second figure as an ink line on its own right axis. No color key: pointing at a column, tapping it or walking there with the arrow keys opens the card that names everything in it. The tiles above it pick what it shows.",
+      "One figure over time: columns, a rounded line, or columns stacked by channel, with a second figure as an ink line on its own right axis. No color key: pointing at a column, tapping it or walking there with the arrow keys opens the card that names everything in it. The tiles above it pick what it shows. `more` puts up to five figures in one chart, side by side or as lines, and a target can run across it.",
     usage: `import { ChartCard, ChartViewSwitch, NumberChart, SelectorTiles } from "@curvgroup/design-system";
 
 <ChartCard
@@ -1875,6 +1876,11 @@ const byPo = (line) => line.po;
       { title: "Columns beside the period before", canvas: "plain", render: () => <NumberPageDemo start="columns" hub={false} /> },
       { title: "Lines", canvas: "plain", render: () => <NumberPageDemo start="line" hub={false} /> },
       { title: "Loading", canvas: "plain", render: () => <NumberPageDemo loading /> },
+      { title: "Two figures as columns, a third as the line", canvas: "plain", render: () => <TwoColumnsDemo /> },
+      { title: "Up to five lines, each on its own scale", canvas: "plain", render: () => <OwnScaleDemo /> },
+      { title: "Groups on one axis, named at their ends", canvas: "plain", render: () => <NamedLinesDemo /> },
+      { title: "A target, and days that may still change", canvas: "plain", render: () => <FixedLineDemo /> },
+      { title: "A place in a list: 1 is on top", canvas: "plain", render: () => <RankDemo /> },
       { title: "Losses, gaps, many columns, nothing found", canvas: "plain", render: () => <NumberChartStatesDemo /> },
     ],
   },
@@ -1940,7 +1946,7 @@ const byPo = (line) => line.po;
     group: "Data display",
     isNew: true,
     summary:
-      "The figures over a chart, and what the chart shows. SelectorTiles picks one or two (the first in blue, the second in ink); SummaryTiles picks one of a statement's results. An open month is hatched up to where it will land, and the plan is a mark across its column.",
+      "The figures over a chart, and what the chart shows. SelectorTiles picks one or two (the first in blue, the second in ink), or up to five in the colors of their lines; SummaryTiles picks one of a statement's results. An open month is hatched up to where it will land, and the plan is a mark across its column.",
     usage: `import { SelectorTiles, SummaryTiles } from "@curvgroup/design-system";
 
 <SelectorTiles
@@ -1976,6 +1982,7 @@ const byPo = (line) => line.po;
     demos: [
       { title: "Pie and bars", canvas: "plain", render: () => <BreakdownDemo /> },
       { title: "Long names, with the change", canvas: "plain", render: () => <BreakdownListDemo /> },
+      { title: "More figures, and lines under the parts", canvas: "plain", render: () => <BreakdownColumnsDemo /> },
       { title: "Loading", canvas: "plain", render: () => <BreakdownDemo loading /> },
     ],
   },
@@ -2003,6 +2010,7 @@ const byPo = (line) => line.po;
       { title: "Two periods, one figure, an open month", canvas: "surface", render: () => <FigureCardDemo /> },
       { title: "In a table", canvas: "plain", render: () => <ProductsDemo /> },
       { title: "Results, with something to press in the card", canvas: "plain", render: () => <ResultsDemo /> },
+      { title: "The last weeks, in a table cell", canvas: "plain", render: () => <TrendDemo /> },
     ],
   },
   {

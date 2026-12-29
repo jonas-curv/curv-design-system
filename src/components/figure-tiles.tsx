@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "../lib/cn";
 import { CHANGE_TONE_CLASS, type ChangeTone, type ChangeUnit, type FigureChange, type MetricDirection } from "../lib/change";
 import { formatFigure, type FigureUnit } from "../lib/figure-format";
+import { keepColors, seriesColor, type SeriesColor } from "../lib/series";
 import { ChangeFigure } from "./change-figure";
 import { EMPTY } from "./data-table/format";
 import { FigureHover } from "./figure-hover";
@@ -19,9 +20,14 @@ const SELECTOR_COLUMNS: Record<number, string> = {
   4: "grid-cols-2 @min-[720px]:grid-cols-4",
   5: "grid-cols-2 @min-[540px]:grid-cols-3 @min-[900px]:grid-cols-5",
   6: "grid-cols-2 @min-[540px]:grid-cols-3 @min-[1080px]:grid-cols-6",
-  7: "grid-cols-2 @min-[540px]:grid-cols-3 @min-[720px]:grid-cols-4 @min-[1240px]:grid-cols-7",
-  8: "grid-cols-2 @min-[720px]:grid-cols-4",
+  7: "grid-cols-2 @min-[540px]:grid-cols-3 @min-[720px]:grid-cols-4 @min-[1200px]:grid-cols-7",
+  8: "grid-cols-2 @min-[720px]:grid-cols-4 @min-[1200px]:grid-cols-8",
 };
+// Seven or eight beside each other leave a tile less room, until the page is wide.
+const DENSE = "@min-[1200px]:text-lg @min-[1200px]:leading-[26px] @min-[1440px]:text-title @min-[1440px]:leading-[26px]";
+
+const DENSE_LINE = "@min-[1200px]:gap-x-1.5";
+const INK: SeriesColor = "var(--foreground)";
 
 const FIGURE = "text-section font-semibold leading-[26px] tracking-tight tabular-nums @min-[356px]:text-lg @min-[356px]:leading-[26px] @min-[540px]:text-title @min-[540px]:leading-[26px]";
 const FIGURE_LINE = "flex flex-wrap items-baseline gap-x-1.5 @min-[540px]:gap-x-2";
@@ -33,6 +39,10 @@ export interface SelectorTile {
   value: number | null | undefined;
   /** Default `"money"`. */
   unit?: FigureUnit;
+  /** Other decimals than the unit has: a click rate of "1.24%". */
+  digits?: number;
+  /** What it is drawn in when it is picked: its line's color, or `"var(--foreground)"` for the ink line. Default by its place. */
+  color?: SeriesColor;
   /** The earlier figure, for the change beside it. */
   previous?: number | null;
   /** Which way is better. Default `"up"`. */
@@ -63,40 +73,63 @@ export interface SelectorTile {
  * the first in blue, the second in ink. Picking a third replaces the second, and
  * the last one picked cannot be taken away, so the chart is never empty.
  *
+ * With `max` over two each picked tile has a color of its own, the one of its line
+ * (`useSeriesColors`), and at the most of them another has to be put back first.
+ *
  * <SelectorTiles aria-label="Figures" items={items} selected={["cm", "units"]} onSelectedChange={setSelected} />
  */
 export interface SelectorTilesProps {
   items: SelectorTile[];
   /** One or two keys; the first is the chart's columns, the second its ink line. */
   selected: readonly string[];
-  onSelectedChange: (selected: string[]) => void;
+  /** Also gets the tile that was pressed, for a page with a rule of its own. */
+  onSelectedChange: (selected: string[], pressed: string) => void;
   /** Default 2. With 1, picking another replaces it. */
-  max?: 1 | 2;
+  max?: 1 | 2 | 3 | 4 | 5;
+  /** The most beside each other. Seven and eight tiles stand in one row; 4 gives long figures two rows. */
+  perRow?: 4;
   loading?: boolean;
   "aria-label"?: string;
   className?: string;
 }
 
 /** What is picked after pressing a tile. */
-export function nextSelected(selected: readonly string[], key: string, max: 1 | 2 = 2): string[] {
+export function nextSelected(selected: readonly string[], key: string, max: 1 | 2 | 3 | 4 | 5 = 2): string[] {
+  if (max > 2) {
+    if (selected.includes(key)) return selected.length > 1 ? selected.filter((k) => k !== key) : [...selected];
+    return selected.length < max ? [...selected, key] : [...selected];
+  }
   const [first, second] = selected;
   if (key === first) return second !== undefined ? [second] : [first];
   if (key === second) return [first];
   return first === undefined || max === 1 ? [key] : [first, key];
 }
 
-export function SelectorTiles({ items, selected: given, onSelectedChange, max = 2, loading, className, "aria-label": ariaLabel = "Figures" }: SelectorTilesProps) {
+/** A color for each picked tile and its line. A picked one keeps its color while others come and go. */
+export function useSeriesColors(selected: readonly string[]): Record<string, SeriesColor> {
+  const [colors, setColors] = React.useState(() => keepColors({}, selected));
+  const next = keepColors(colors, selected);
+  const same = Object.keys(next).length === Object.keys(colors).length && selected.every((key) => colors[key] === next[key]);
+  if (!same) setColors(next);
+  return same ? colors : next;
+}
+
+export function SelectorTiles({ items, selected: given, onSelectedChange, max = 2, perRow, loading, className, "aria-label": ariaLabel = "Figures" }: SelectorTilesProps) {
   const selected = given.filter((key) => !items.find((item) => item.key === key)?.onOpen);
+  const dense = !perRow && items.length > 6;
+  const full = max > 2 && selected.length >= max;
   return (
     <div className={cn("@container", className)}>
-      <div role="group" aria-label={ariaLabel} aria-busy={loading || undefined} className={cn("grid gap-1 p-2", SELECTOR_COLUMNS[Math.min(8, Math.max(1, items.length))])}>
+      <div role="group" aria-label={ariaLabel} aria-busy={loading || undefined} className={cn("grid gap-1 p-2", SELECTOR_COLUMNS[perRow && items.length > perRow ? perRow : Math.min(8, Math.max(1, items.length))])}>
         {items.map((item) => {
           const place = selected.indexOf(item.key);
           const on = place >= 0;
-          const color = place === 1 ? "var(--foreground)" : "var(--data-1)";
+          const color = item.color ?? (max > 2 ? seriesColor(place) : place === 1 ? INK : "var(--data-1)");
+          // Every line is in use: another figure has to be put back first.
+          const spent = full && !on && !item.onOpen;
           const missing = item.value == null || !Number.isFinite(item.value);
           const busy = loading || item.loading;
-          const figure = <span className={cn(FIGURE, missing ? "text-muted-foreground/60" : "text-foreground")}>{missing ? EMPTY : formatFigure(item.value, item.unit)}</span>;
+          const figure = <span className={cn(FIGURE, dense && DENSE, missing ? "text-muted-foreground/60" : "text-foreground")}>{missing ? EMPTY : formatFigure(item.value, item.unit, item.digits)}</span>;
           const tile = (
             <button
               key={item.key}
@@ -104,18 +137,20 @@ export function SelectorTiles({ items, selected: given, onSelectedChange, max = 
               {...(item.onOpen ? { "aria-haspopup": "dialog" as const } : { role: "checkbox", "aria-checked": on })}
               aria-busy={item.loading || undefined}
               // Not `disabled`: the reason has to open on it.
-              aria-disabled={item.disabled || undefined}
-              onClick={() => !item.disabled && (item.onOpen ? item.onOpen() : onSelectedChange(nextSelected(selected, item.key, max)))}
+              aria-disabled={item.disabled || spent || undefined}
+              onClick={() => !item.disabled && !spent && (item.onOpen ? item.onOpen() : onSelectedChange(nextSelected(selected, item.key, max), item.key))}
               className={cn(
                 "relative flex min-w-0 flex-col items-stretch overflow-hidden whitespace-nowrap rounded-sm pb-2 pl-3 pr-1 pt-2 text-left @min-[540px]:pr-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
-                on ? "bg-muted" : !item.disabled && "hover:bg-muted/50",
+                dense && "@min-[1200px]:pl-2 @min-[1200px]:pr-1",
+                on ? "bg-muted" : !item.disabled && !spent && "hover:bg-muted/50",
+                spent && !item.disabled && "aria-disabled:cursor-default aria-disabled:opacity-100",
               )}
             >
               <span className={cn("flex items-center gap-2 text-body leading-[18px]", on ? "font-medium text-foreground" : "text-muted-foreground")}>
                 {!item.onOpen && (
                   <span
                     aria-hidden
-                    className={cn("grid size-3.5 shrink-0 place-items-center rounded-xs border", on ? (place === 1 ? "text-background" : "text-white") : "border-foreground/25")}
+                    className={cn("grid size-3.5 shrink-0 place-items-center rounded-xs border", on ? (color === INK ? "text-background" : "text-white") : "border-foreground/25")}
                     style={on ? { background: color, borderColor: color } : undefined}
                   >
                     {on && (
@@ -133,7 +168,7 @@ export function SelectorTiles({ items, selected: given, onSelectedChange, max = 
                   <Skeleton width={104} height={20} className={cn(on && "bg-foreground/10")} />
                 ) : (
                   // The change drops under a figure that leaves it no room; it is never cut.
-                  <span className={FIGURE_LINE}>
+                  <span className={cn(FIGURE_LINE, dense && DENSE_LINE)}>
                     {figure}
                     {item.mark != null && <span className="size-5 self-center" />}
                     {missing
@@ -172,10 +207,10 @@ export function SelectorTiles({ items, selected: given, onSelectedChange, max = 
           return (
             <div key={item.key} className="relative grid min-w-0">
               {whole}
-              <div hidden={busy} className="pointer-events-none absolute inset-0 whitespace-nowrap pb-2 pl-3 pr-1 pt-2 @min-[540px]:pr-3">
+              <div hidden={busy} className={cn("pointer-events-none absolute inset-0 whitespace-nowrap pb-2 pl-3 pr-1 pt-2 @min-[540px]:pr-3", dense && "@min-[1200px]:pl-2 @min-[1200px]:pr-1")}>
                 <div aria-hidden className="h-[18px]" />
                 <div className="mt-1 flex min-h-[26px] items-center">
-                  <div className={FIGURE_LINE}>
+                  <div className={cn(FIGURE_LINE, dense && DENSE_LINE)}>
                     <span aria-hidden className="invisible">
                       {figure}
                     </span>
@@ -235,6 +270,8 @@ export interface SummaryTile {
   shareLabel?: string;
   value: number | null | undefined;
   unit?: FigureUnit;
+  /** Other decimals than the unit has. */
+  digits?: number;
   notes?: SummaryTileNote[];
   /** Why there is no figure: "Not closed yet". */
   reason?: string;
@@ -277,7 +314,7 @@ export function SummaryTiles({ items, selected, onSelect, loading, className, "a
                   <Skeleton width={120} height={22} />
                 ) : (
                   <span className={cn("text-lg font-semibold leading-8 tracking-tight tabular-nums @min-[540px]:text-figure", missing ? "text-muted-foreground/60" : "text-foreground")}>
-                    {missing ? EMPTY : formatFigure(item.value, item.unit)}
+                    {missing ? EMPTY : formatFigure(item.value, item.unit, item.digits)}
                   </span>
                 )}
                 {!busy && item.share != null && <span className="shrink-0 text-caption font-medium tabular-nums text-muted-foreground @min-[540px]:hidden">{item.share}</span>}

@@ -23,6 +23,17 @@ export function partColors(parts: readonly { color?: SeriesColor; other?: boolea
 }
 
 /**
+ * Colors for figures that people pick one after another: a picked one keeps its
+ * color until it is put back, and a new one takes the first that is free.
+ */
+export function keepColors(before: Readonly<Record<string, SeriesColor>>, picked: readonly string[]): Record<string, SeriesColor> {
+  const after: Record<string, SeriesColor> = {};
+  for (const key of picked) if (before[key]) after[key] = before[key];
+  for (const key of picked) after[key] ??= SERIES_COLORS.find((c) => !Object.values(after).includes(c)) ?? SERIES_OTHER;
+  return after;
+}
+
+/**
  * The sales channels that show on more than one page. A channel keeps its color
  * everywhere, so read it from here and never pick one in a page.
  */

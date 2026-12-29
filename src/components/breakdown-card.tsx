@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn";
 import type { FigureChange, MetricDirection } from "../lib/change";
-import { formatFigure, type FigureUnit } from "../lib/figure-format";
+import { formatCompact, formatFigure, type FigureUnit } from "../lib/figure-format";
 import { partColors, type SeriesColor } from "../lib/series";
 import { Card } from "./card";
 import { ChangeFigure } from "./change-figure";
@@ -31,6 +31,34 @@ export interface BreakdownCardItem {
   /** Makes the name a button, or a link. */
   onOpen?: () => void;
   href?: string;
+  /** What stands in the extra `columns`, by the column's key. */
+  figures?: Record<string, number | null | undefined>;
+}
+
+/** One more figure for every part, beside its value: "NB ROAS". */
+export interface BreakdownColumn {
+  key: string;
+  label: string;
+  /** Default `"money"`. */
+  unit?: FigureUnit;
+  digits?: number;
+  /** "$612K" for a list that has little room. */
+  short?: boolean;
+}
+
+/** A line under the parts: "Total", "Made by creators". */
+export interface BreakdownTotal {
+  key: string;
+  label: string;
+  value?: number | null;
+  /** In percent: 66.8 is 66.8%. */
+  share?: number | null;
+  figures?: Record<string, number | null | undefined>;
+  previous?: number | null;
+  change?: FigureChange | null;
+  changeLabel?: string;
+  /** Default: the card's own. */
+  good?: MetricDirection;
 }
 
 /**
@@ -55,6 +83,12 @@ export interface BreakdownCardProps {
   defaultView?: BreakdownView;
   view?: BreakdownView;
   onViewChange?: (view: BreakdownView) => void;
+  /** More figures beside the value, in the table and beside the pie, which then has headers. Bars leave them out. */
+  columns?: BreakdownColumn[];
+  /** Lines under the parts, in the table and beside the pie. */
+  totals?: BreakdownTotal[];
+  /** The value written short, "$612K", beside a pie that has `columns` or `totals`, and in the table on a phone. */
+  short?: boolean;
   /** The change also stands at the end of each bar. On a phone it takes the place of the share, which the table has. */
   changeInBars?: boolean;
   /** Rows 44 high in every view, for a list that has the room. */
@@ -150,6 +184,9 @@ export function BreakdownCard({
   defaultView,
   view: controlled,
   onViewChange,
+  columns = [],
+  totals = [],
+  short,
   changeInBars,
   tall,
   actions,
@@ -172,11 +209,33 @@ export function BreakdownCard({
   const slices: Slice[] = items.map((item, i) => ({ ...item, fill: fills[i], share: whole > 0 ? (item.value / whole) * 100 : 0 }));
   const drawn = slices.filter((s) => s.value > 0);
   const lead = drawn.find((s) => s.key === active) ?? drawn.reduce<Slice | null>((a, b) => (a && a.value >= b.value ? a : b), null);
-  const hasChange = items.some((i) => i.previous !== undefined || i.change !== undefined || i.changeLabel !== undefined);
+  const hasChange = items.some((i) => i.previous !== undefined || i.change !== undefined || i.changeLabel !== undefined) || totals.some((t) => t.change !== undefined || t.previous !== undefined || t.changeLabel !== undefined);
   const shareText = (s: Slice) => (whole > 0 && s.value >= 0 ? formatFigure(s.share, "percent") : "");
   const figureClass = (v: number) => cn("text-right font-medium tabular-nums", v < 0 && "text-verdict-red");
 
   const change = (s: Slice) => <ChangeFigure current={s.value} previous={s.previous} change={s.change} label={s.changeLabel} unit={unit === "percent" ? "points" : "percent"} good={good} />;
+  const extra = (c: BreakdownColumn, figures: BreakdownCardItem["figures"]) => {
+    const value = figures?.[c.key];
+    if (value === undefined) return "";
+    return c.short ? formatCompact(value, c.unit) : formatFigure(value, c.unit, c.digits);
+  };
+  const tableValue = (v: number | null) =>
+    short ? (
+      <>
+        <span className="@min-[480px]:hidden">{formatCompact(v, unit)}</span>
+        <span className="hidden @min-[480px]:inline">{formatFigure(v, unit)}</span>
+      </>
+    ) : (
+      formatFigure(v, unit)
+    );
+  // A line with a share alone has the room of the empty cells for its name.
+  const spans = (t: BreakdownTotal) => (t.value === undefined && !columns.some((c) => t.figures?.[c.key] !== undefined) ? 2 + columns.length : 1);
+  const totalShare = (t: BreakdownTotal) => (t.share === undefined ? "" : t.share === 100 ? "100%" : formatFigure(t.share, "percent"));
+  const totalChange = (t: BreakdownTotal) =>
+    (t.change !== undefined || t.previous !== undefined || t.changeLabel !== undefined) && (
+      <ChangeFigure current={t.value} previous={t.previous} change={t.change} label={t.changeLabel} unit={unit === "percent" ? "points" : "percent"} good={t.good ?? good} />
+    );
+  const listed = view === "pie" && (columns.length > 0 || totals.length > 0);
   const barChange = view === "bars" && changeInBars && hasChange;
 
   const row = (s: Slice) => ({
@@ -210,7 +269,7 @@ export function BreakdownCard({
       </div>
 
       {loading ? (
-        <Loading view={view} tall={tall} />
+        <Loading view={view} tall={tall} lines={listed ? Math.max(3, slices.length) + totals.length : undefined} />
       ) : slices.length === 0 ? (
         <div className="grid h-[244px] place-items-center pb-13 text-body text-muted-foreground">{empty}</div>
       ) : view === "table" ? (
@@ -223,6 +282,11 @@ export function BreakdownCard({
               <th scope="col" className="whitespace-nowrap px-1 text-right text-foreground @min-[480px]:w-[120px] @min-[480px]:px-2">
                 {valueLabel}
               </th>
+              {columns.map((c) => (
+                <th key={c.key} scope="col" className="whitespace-nowrap px-1 text-right @min-[480px]:w-[96px] @min-[480px]:px-2">
+                  {c.label}
+                </th>
+              ))}
               <th scope="col" className={cn("px-1 text-right @min-[480px]:w-[84px] @min-[480px]:px-2", !hasChange && "pr-4 @min-[480px]:pr-4")}>
                 Share
               </th>
@@ -242,7 +306,12 @@ export function BreakdownCard({
                     <Name item={s} />
                   </span>
                 </th>
-                <td className={cn("px-1 @min-[480px]:px-2", figureClass(s.value))}>{formatFigure(s.value, unit)}</td>
+                <td className={cn("px-1 @min-[480px]:px-2", figureClass(s.value))}>{tableValue(s.value)}</td>
+                {columns.map((c) => (
+                  <td key={c.key} className="whitespace-nowrap px-1 text-right tabular-nums @min-[480px]:px-2">
+                    {extra(c, s.figures)}
+                  </td>
+                ))}
                 <td className={cn("px-1 text-right tabular-nums text-muted-foreground @min-[480px]:px-2", !hasChange && "pr-4 @min-[480px]:pr-4")}>{shareText(s)}</td>
                 {hasChange && (
                   <td className="pl-1 pr-4 @min-[480px]:pl-2">
@@ -251,10 +320,33 @@ export function BreakdownCard({
                 )}
               </tr>
             ))}
+            {totals.map((t, i) => (
+              <tr key={t.key} className={cn(tall ? "h-11" : "h-9 @min-[480px]:h-[34px]", i === 0 && "border-t border-border")}>
+                <th scope="row" colSpan={spans(t)} className="pl-4 pr-1 text-left font-normal @min-[480px]:pr-2">
+                  {t.label}
+                </th>
+                {spans(t) === 1 && (
+                  <>
+                    <td className={cn("px-1 @min-[480px]:px-2", figureClass(t.value ?? 0))}>{t.value === undefined ? "" : tableValue(t.value)}</td>
+                    {columns.map((c) => (
+                      <td key={c.key} className="whitespace-nowrap px-1 text-right tabular-nums @min-[480px]:px-2">
+                        {extra(c, t.figures)}
+                      </td>
+                    ))}
+                  </>
+                )}
+                <td className={cn("px-1 text-right tabular-nums text-muted-foreground @min-[480px]:px-2", !hasChange && "pr-4 @min-[480px]:pr-4")}>{totalShare(t)}</td>
+                {hasChange && (
+                  <td className="pl-1 pr-4 @min-[480px]:pl-2">
+                    <span className="flex justify-end">{totalChange(t)}</span>
+                  </td>
+                )}
+              </tr>
+            ))}
           </tbody>
         </table>
       ) : (
-        <div className="flex flex-col items-center gap-4 px-4 pb-4 pt-2 @min-[480px]:min-h-[244px] @min-[480px]:flex-row @min-[480px]:gap-6">
+        <div className={cn("flex flex-col items-center gap-4 px-4 pb-4 pt-2 @min-[480px]:min-h-[244px] @min-[480px]:flex-row", listed ? "@min-[480px]:gap-4" : "@min-[480px]:gap-6")}>
           {view === "pie" && (
             <div className="relative size-[200px] shrink-0" aria-hidden>
               <React.Suspense fallback={<Ring />}>{inBrowser && drawn.length > 0 ? <Donut slices={drawn} active={active} onActive={setActive} /> : <Ring />}</React.Suspense>
@@ -266,6 +358,7 @@ export function BreakdownCard({
               )}
             </div>
           )}
+          {listed ? drawList() : (
           <ul
             className={cn(
               "m-0 w-full min-w-0 flex-1 list-none p-0 text-body",
@@ -305,13 +398,93 @@ export function BreakdownCard({
               );
             })}
           </ul>
+          )}
         </div>
       )}
     </Card>
   );
+
+  /** Beside a pie: the share first, as the slices show it, then the value and the other figures, under their names. */
+  function drawList() {
+    const cell = "whitespace-nowrap px-1 text-right tabular-nums";
+    const end = "rounded-r-sm pr-1.5";
+    return (
+      <table className="w-full min-w-0 flex-1 border-separate border-spacing-0 text-body" aria-labelledby={titleId}>
+        <thead>
+          <tr className="h-6 text-caption text-muted-foreground [&>th]:font-medium">
+            <th scope="col" className="w-full">
+              <span className="sr-only">{nameLabel}</span>
+            </th>
+            <th scope="col" className={cell}>
+              Share
+            </th>
+            <th scope="col" className={cn(cell, columns.length === 0 && !hasChange && end)}>
+              {valueLabel}
+            </th>
+            {columns.map((c, i) => (
+              <th key={c.key} scope="col" className={cn(cell, i === columns.length - 1 && !hasChange && end)}>
+                {c.label}
+              </th>
+            ))}
+            {hasChange && (
+              <th scope="col" className={cn(cell, end)}>
+                <span className="sr-only">Change</span>
+              </th>
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {slices.map((s) => (
+            <tr key={s.key} onPointerEnter={() => setActive(s.key)} onPointerLeave={() => setActive(null)} className={cn(tall ? "h-11" : "h-9", active === s.key && "[&>*]:bg-muted")}>
+              <th scope="row" className="max-w-0 rounded-l-sm pl-1.5 pr-1 text-left font-normal">
+                <span className="flex min-w-0 items-center gap-2">
+                  <Mark item={s} />
+                  <Name item={s} />
+                </span>
+              </th>
+              <td className={cn(cell, "font-medium")}>{shareText(s)}</td>
+              {figures(s.value, s.figures)}
+              {hasChange && (
+                <td className={cn(cell, end)}>
+                  <span className="flex justify-end">{change(s)}</span>
+                </td>
+              )}
+            </tr>
+          ))}
+          {totals.map((t, i) => (
+            <tr key={t.key} className={cn(tall ? "h-11" : i === 0 ? "h-[42px]" : "h-9", i === 0 && "[&>*]:border-t [&>*]:border-border")}>
+              <th scope="row" className="max-w-0 pl-1.5 pr-1 text-left font-normal">
+                {t.label}
+              </th>
+              <td className={cn(cell, "font-medium")}>{totalShare(t)}</td>
+              {figures(t.value, t.figures)}
+              {hasChange && (
+                <td className={cn(cell, "pr-1.5")}>
+                  <span className="flex justify-end">{totalChange(t)}</span>
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+
+    function figures(value: number | null | undefined, others: BreakdownCardItem["figures"]) {
+      return (
+        <>
+          <td className={cn(cell, columns.length === 0 && !hasChange && end, (value ?? 0) < 0 && "text-verdict-red")}>{value === undefined ? "" : short ? formatCompact(value, unit) : formatFigure(value, unit)}</td>
+          {columns.map((c, i) => (
+            <td key={c.key} className={cn(cell, i === columns.length - 1 && !hasChange && end)}>
+              {extra(c, others)}
+            </td>
+          ))}
+        </>
+      );
+    }
+  }
 }
 
-function Loading({ view, tall }: { view: BreakdownView; tall?: boolean }) {
+function Loading({ view, tall, lines = 6 }: { view: BreakdownView; tall?: boolean; lines?: number }) {
   return (
     <div className={cn("flex flex-col items-center gap-4 px-4 pb-4 pt-2 @min-[480px]:min-h-[244px] @min-[480px]:flex-row @min-[480px]:gap-6")}>
       {view === "pie" && (
@@ -320,7 +493,7 @@ function Loading({ view, tall }: { view: BreakdownView; tall?: boolean }) {
         </div>
       )}
       <div className="w-full flex-1">
-        {[112, 76, 96, 84, 68, 90].map((width, i) => (
+        {[112, 76, 96, 84, 68, 90].slice(0, lines).map((width, i) => (
           <div key={i} className={cn("flex items-center gap-2", tall ? "h-11" : "h-9 sm:h-[34px]")}>
             <Skeleton width={8} height={8} />
             <Skeleton width={width} height={14} />

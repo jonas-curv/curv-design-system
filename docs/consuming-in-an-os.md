@@ -282,6 +282,24 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.13.0
+
+**Looks different after vendoring, with no code change:** seven or eight
+`SelectorTiles` stand in one row from 1200 pixels, with slightly smaller figures until
+1440. On a phone, a chart's card is as wide as its figures need, so none runs out of
+it.
+
+**New in `NumberChart`:** `more` holds up to four more figures, as columns side by
+side or as lines; `scale="own"` for figures of different sizes; `endNames` for groups;
+`drawPrevious={false}` keeps the earlier period on the card. A metric takes a `fixed`
+line (a target, break-even), `settling` for the last periods that may still change,
+`rank` for a place in a list, and `digits`.
+
+**New elsewhere:** `SelectorTiles` picks up to five (`max`), each in a color of its own
+from `useSeriesColors`, and `perRow={4}` gives eight long figures two rows.
+`onSelectedChange` also gets the tile that was pressed. `BreakdownCard` takes `columns`,
+`totals` and `short`. `TrendFigure` and `TrendCard` are the last weeks in a table cell.
+
 ## Upgrading to 0.12.0
 
 The [guide](design-system.md#number-pages) describes number pages and statements as

@@ -41,14 +41,16 @@ export {
   SelectorTiles,
   SummaryTiles,
   nextSelected,
+  useSeriesColors,
   type SelectorTilesProps,
   type SelectorTile,
   type SummaryTilesProps,
   type SummaryTile,
   type SummaryTileNote,
 } from "./components/figure-tiles";
-export { BreakdownCard, type BreakdownCardProps, type BreakdownCardItem, type BreakdownView } from "./components/breakdown-card";
+export { BreakdownCard, type BreakdownCardProps, type BreakdownCardItem, type BreakdownColumn, type BreakdownTotal, type BreakdownView } from "./components/breakdown-card";
 export { FigureCard, SeriesMark, type FigureCardProps, type FigureCardRow, type FigureCardDifference, type FigureMark } from "./components/figure-card";
+export { TrendFigure, TrendCard, type TrendFigureProps, type TrendCardProps } from "./components/trend-figure";
 export { FigureHover, FigureGrid, type FigureHoverProps } from "./components/figure-hover";
 export { ChangeFigure, ChangeTriangle, type ChangeFigureProps } from "./components/change-figure";
 export {
