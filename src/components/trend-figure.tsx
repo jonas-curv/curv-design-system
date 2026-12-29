@@ -26,24 +26,30 @@ export interface TrendFigureProps {
   previous?: number | null;
   /** A change that is already worked out, in place of `previous`. */
   change?: FigureChange | null;
-  /** Default `"percent"`. */
+  /** What the weeks count. A percentage moves in points. */
+  unit?: FigureUnit;
+  /** Default: by `unit`. */
   changeUnit?: ChangeUnit;
   /** Which way is better. Default `"up"`. */
   good?: MetricDirection;
   className?: string;
 }
 
-export function TrendFigure({ values, previous, change, changeUnit, good, className }: TrendFigureProps) {
+export function TrendFigure({ values, previous, change, unit, changeUnit = unit === "percent" ? "points" : "percent", good, className }: TrendFigureProps) {
   const most = Math.max(0, ...values.filter(known));
+  const least = Math.min(0, ...values.filter(known));
+  // Where zero is, from the top: a loss hangs under it.
+  const zero = most > 0 || least < 0 ? Math.round((most / (most - least)) * FULL) : FULL;
+  const tall = (v: number) => Math.max(2, most > 0 || least < 0 ? Math.round((Math.abs(v) / (most - least)) * FULL) : 0);
   const last = values.length - 1;
   return (
     <span className={cn("inline-flex items-center justify-end gap-3 align-middle", className)}>
-      <span aria-hidden className="flex items-end gap-0.5" style={{ height: FULL }}>
+      <span aria-hidden className="flex gap-0.5" style={{ height: FULL }}>
         {values.map((v, i) => (
           <span
             key={i}
-            className={cn("w-[11px] rounded-t-[1.5px]", i === last ? "bg-data-1" : "bg-[color-mix(in_srgb,var(--foreground)_16%,var(--card))]")}
-            style={{ height: known(v) ? Math.max(2, most > 0 ? Math.round((v / most) * FULL) : 0) : 0 }}
+            className={cn("w-[11px]", known(v) && v < 0 ? "rounded-b-[1.5px]" : "rounded-t-[1.5px]", i === last ? "bg-data-1" : "bg-[color-mix(in_srgb,var(--foreground)_16%,var(--card))]")}
+            style={known(v) ? { height: tall(v), marginTop: v < 0 ? Math.min(zero, FULL - tall(v)) : Math.max(0, zero - tall(v)) } : { height: 0 }}
           />
         ))}
       </span>
@@ -77,7 +83,7 @@ export function TrendCard({ title, label, periods, values, unit = "money", digit
       title={title}
       period={label}
       rows={periods.map((period, i) => {
-        const change = i > 0 ? figureChange(values[i], values[i - 1], { unit: unit === "percent" ? "points" : "percent", good }) : null;
+        const change = i > 0 ? figureChange(values[i], values[i - 1], { unit: unit === "percent" ? "points" : "percent", good, digits }) : null;
         return { key: String(i), label: period, value: formatFigure(values[i], unit, digits), share: change && <ChangeFigure change={change} /> };
       })}
       notes={notes}

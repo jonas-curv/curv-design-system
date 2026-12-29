@@ -213,6 +213,8 @@ interface Printed {
   note?: string;
   caution?: boolean;
   loading?: boolean;
+  /** A result below zero. */
+  loss?: boolean;
 }
 
 const known = (n: number | null | undefined): n is number => typeof n === "number" && Number.isFinite(n);
@@ -245,8 +247,10 @@ function print(row: StatementRow, column: StatementColumn, columns: readonly Sta
     // A figure that is not known is a dash in every view.
     const share = cell.share === undefined && known(cell.value) ? "" : statementPercent(cell.share);
     // A count or a rate has no other way to be read.
-    if (display === "pct" && unit === "money") return { main: share, ...own };
-    return { main: statementFigure(cell.value, unit, units, symbol), under: display === "both" && known(cell.value) && known(cell.share) ? share : undefined, ...own };
+    const lost = (figure: number | null | undefined, text: string) => RESULT.has(row.kind ?? "line") && unit !== "number" && (cell.good ?? goodOf(row)) === "up" && known(figure) && figure < 0 && /[1-9]/.test(text);
+    if (display === "pct" && unit === "money") return { main: share, loss: lost(cell.share, share), ...own };
+    const main = statementFigure(cell.value, unit, units, symbol);
+    return { main, loss: lost(cell.value, main), under: display === "both" && known(cell.value) && known(cell.share) ? share : undefined, ...own };
   }
   const pair = comparedIn(row, column.change, columns);
   // Its line under the figure keeps its room, so the row is as high before as after.
@@ -492,7 +496,7 @@ export function StatementTable({
             text.caution && "inline-flex items-center gap-1.5",
             column.change
               ? cn(result && text.tone !== "neutral" && "font-medium", CHANGE_TONE_CLASS[text.tone ?? "neutral"])
-              : cn(result && column.tone !== "muted" ? "font-semibold" : strong, column.bold && "font-semibold", (column.tone === "muted" || kind === "subtotal") && "text-muted-foreground"),
+              : cn(result && column.tone !== "muted" ? "font-semibold" : strong, column.bold && "font-semibold", text.loss && "text-verdict-red", (column.tone === "muted" || kind === "subtotal") && "text-muted-foreground"),
             (text.main === EMPTY || cell?.text != null) && "font-normal text-muted-foreground",
             (cell?.planned || cell?.text != null) && "italic",
             cell?.planned && "text-muted-foreground",

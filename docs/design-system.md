@@ -1052,7 +1052,7 @@ Data display.
 | The chart | `NumberChart`, with `ChartViewSwitch` in `ChartCard`'s `controls` |
 | The card behind a figure | `FigureCard`. The chart opens its own; a `DataTable` column takes `card`; anything else is wrapped in `FigureHover` |
 | How much it moved | `ChangeFigure`; `RatingPill` for a review rating; `TrendFigure` for the last weeks in a table cell, with a `TrendCard` behind it |
-| What a total is made of | `BreakdownCard`: table, bars or pie, one height, with more `columns` beside the value and `totals` under the parts |
+| What a total is made of | `BreakdownCard`: table, bars or pie, one height on a desktop, with more `columns` beside the value and `totals` under the parts |
 | A statement or a month grid | `StatementTable`; `FigurePanel` for what is behind a figure |
 | Figures as text | `formatFigure`, `formatDifference`, `formatCompact` |
 
@@ -1077,8 +1077,8 @@ Data display.
   to where it should land (`expected`). The card says To date, Expected and
   Estimate. Without `expected` the whole column is hatched.
 - **The plan is a mark across the column** and last year a lighter column beside
-  it. In the line view the plan is a thin ink line and last year is dashed. Over
-  stacked columns last year is a short blue mark.
+  it. In the line view the plan is a thin ink line and last year is dashed. Stacked
+  columns stay plain: last year is on the card.
 - **The second figure is an ink line on the right axis**, on the same gridlines
   and the same zero. Pass `second={null}` where one can be picked, so the chart
   keeps its size.
@@ -1091,15 +1091,22 @@ Data display.
   - *Groups of one figure* (levels, brands): lines on one axis with `endNames`, and
     the tiles over it pick the figure, one at a time, in ink. Names stand at the line
     ends because no tile names a group.
-  In all three the earlier period is on the card only.
+  In all three the earlier period is on the card only, and so is where an open month
+  should land. Figures on one axis count the same unit.
 - **A target or break-even is one thin line across the chart** (`fixed`), on a
   gridline when a round axis allows it. The card names it, unless everybody knows it
   (`quiet`).
 - **Days that still settle are dotted** (`settling`), so the end of a line is not
   read as a drop.
-- **A place in a list runs downward** (`rank`): 1 is on top, and less is better.
+- **A place in a list is a line that runs downward** (`rank`): 1 is on top, and less
+  is better.
+- **Some periods can stand on a tint** (`band`), like the days of a test. The card
+  names it.
 - **At most five gridlines**, columns always from zero, lines rounded without
-  passing a peak or a dip.
+  passing a peak or a dip. A loss under 5% of the tallest column has no gridline of
+  its own: it reaches a little below the zero line.
+- **A loss is red on a statement's results** (`result`, `headline`), and nowhere
+  else in it: not in the plan, a cost line or the percent under it.
 - **Loading and nothing found keep the size.** Pass `loading` to the tiles, the
   chart and the breakdown, never swap them for a spinner. With no figures the
   chart keeps its lines and labels only the zero.

@@ -28,6 +28,8 @@ export interface ChangeFigureProps {
   previous?: number | null;
   /** `"percent"` (default), or `"points"` between two percentages. */
   unit?: ChangeUnit;
+  /** Decimals of a change in points. Default 1. */
+  digits?: number;
   /** Which way is better: `"up"` (default), `"down"` (refund rate, CPA, returns) or `"none"` (spend, costs that follow revenue). */
   good?: MetricDirection;
   /** A change that is already worked out (`figureChange`, `changeOf`), in place of the two figures. */
@@ -45,8 +47,8 @@ export interface ChangeFigureProps {
 
 const SPOKEN = { up: "Up ", down: "Down ", flat: "" } as const;
 
-export function ChangeFigure({ current, previous, unit = "percent", good = "up", change, label, reason, empty = EMPTY, mark = "triangle", className }: ChangeFigureProps) {
-  const shown = change !== undefined ? change : figureChange(current, previous, { unit, good });
+export function ChangeFigure({ current, previous, unit = "percent", digits, good = "up", change, label, reason, empty = EMPTY, mark = "triangle", className }: ChangeFigureProps) {
+  const shown = change !== undefined ? change : figureChange(current, previous, { unit, good, digits });
   const base = "inline-flex items-center gap-1 whitespace-nowrap align-middle text-caption font-medium tabular-nums";
   let body: React.ReactElement | null;
   if (label != null) {

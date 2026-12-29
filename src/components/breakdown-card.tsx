@@ -62,8 +62,9 @@ export interface BreakdownTotal {
 }
 
 /**
- * BreakdownCard: what a total is made of, as a table, bars or a pie. The three
- * views are the same height, so switching moves nothing.
+ * BreakdownCard: what a total is made of, as a table, bars or a pie. Where the pie
+ * stands beside its list, the three views are the same height and switching moves
+ * nothing.
  *
  * <BreakdownCard title="Revenue by country" nameLabel="Country" valueLabel="Revenue" items={items} />
  */
@@ -171,6 +172,24 @@ function Name({ item, className }: { item: BreakdownCardItem; className?: string
   return <span className={text}>{item.label}</span>;
 }
 
+/** Beside the pie from the width where the figures leave the names their room. The more figures, the later. */
+const BESIDE = [
+  "@min-[480px]:flex-row",
+  "@min-[520px]:flex-row",
+  "@min-[560px]:flex-row",
+  "@min-[640px]:flex-row",
+];
+
+/** A name's own room beside figures that are as wide as they need: it ends in dots before it pushes one out, and never shrinks to nothing. */
+function Room({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <span aria-hidden className="block h-0 w-[88px]" />
+      <span className="flex w-0 min-w-full items-center gap-2">{children}</span>
+    </>
+  );
+}
+
 const Mark = ({ item }: { item: Slice }) => (item.icon ? <span className="shrink-0">{item.icon}</span> : <span aria-hidden className="size-2 shrink-0 rounded-xs" style={{ background: item.fill }} />);
 
 export function BreakdownCard({
@@ -235,7 +254,12 @@ export function BreakdownCard({
     (t.change !== undefined || t.previous !== undefined || t.changeLabel !== undefined) && (
       <ChangeFigure current={t.value} previous={t.previous} change={t.change} label={t.changeLabel} unit={unit === "percent" ? "points" : "percent"} good={t.good ?? good} />
     );
-  const listed = view === "pie" && (columns.length > 0 || totals.length > 0);
+  const more = columns.length > 0 || totals.length > 0;
+  const listed = view === "pie" && more;
+  // As high as the list beside the pie, the tallest of the views, so nothing moves when one is picked or when it has loaded.
+  const lines = Math.max(slices.length, loading && !slices.length ? 6 : 0) + totals.length;
+  const body = Math.max(244, more ? 24 + lines * (tall ? 44 : 36) + (totals.length && !tall ? 6 : 0) + 24 : 0);
+  const extras = columns.length + (hasChange ? 1 : 0);
   const barChange = view === "bars" && changeInBars && hasChange;
 
   const row = (s: Slice) => ({
@@ -245,7 +269,7 @@ export function BreakdownCard({
   });
 
   return (
-    <Card className={cn("@container min-w-0", className)} role="region" aria-labelledby={titleId} aria-busy={loading || undefined}>
+    <Card className={cn("@container min-w-0", className)} style={{ "--body": `${body}px` } as React.CSSProperties} role="region" aria-labelledby={titleId} aria-busy={loading || undefined}>
       <div className="flex h-[52px] items-center justify-between gap-3 pl-4 pr-3">
         <h2 id={titleId} className="m-0 line-clamp-2 min-w-0 text-body font-semibold">
           {title}
@@ -269,14 +293,15 @@ export function BreakdownCard({
       </div>
 
       {loading ? (
-        <Loading view={view} tall={tall} lines={listed ? Math.max(3, slices.length) + totals.length : undefined} />
+        <Loading view={view} tall={tall} lines={more ? lines - (view === "bars" ? totals.length : 0) : undefined} beside={listed ? BESIDE[Math.min(3, extras)] : undefined} />
       ) : slices.length === 0 ? (
-        <div className="grid h-[244px] place-items-center pb-13 text-body text-muted-foreground">{empty}</div>
+        <div className="grid h-[244px] place-items-center pb-13 @min-[480px]:h-[var(--body)] text-body text-muted-foreground">{empty}</div>
       ) : view === "table" ? (
-        <table className="w-full min-w-0 table-auto border-collapse @min-[480px]:table-fixed text-body @max-[480px]:mb-2 @min-[480px]:min-h-[244px]" aria-labelledby={titleId}>
+        <div className="overflow-x-auto @max-[480px]:mb-2 @min-[480px]:min-h-[var(--body)]">
+        <table className={cn("w-full min-w-0 table-auto border-collapse text-body", columns.length === 0 && "@min-[480px]:table-fixed", !more && "@min-[480px]:min-h-[244px]")} aria-labelledby={titleId}>
           <thead>
             <tr className="h-8 border-b border-border text-caption text-muted-foreground [&>th]:font-medium">
-              <th scope="col" className="w-full max-w-0 pl-4 pr-1 text-left @min-[480px]:w-auto @min-[480px]:max-w-none @min-[480px]:pr-2">
+              <th scope="col" className="w-full pl-4 pr-1 text-left @min-[480px]:w-auto @min-[480px]:pr-2">
                 {nameLabel}
               </th>
               <th scope="col" className="whitespace-nowrap px-1 text-right text-foreground @min-[480px]:w-[120px] @min-[480px]:px-2">
@@ -300,11 +325,11 @@ export function BreakdownCard({
           <tbody>
             {slices.map((s) => (
               <tr key={s.key} className={tall ? "h-11" : "h-9 @min-[480px]:h-[34px]"}>
-                <th scope="row" className="max-w-0 pl-4 pr-1 text-left font-normal @min-[480px]:max-w-none @min-[480px]:pr-2">
-                  <span className="flex min-w-0 items-center gap-2">
+                <th scope="row" className="pl-4 pr-1 text-left font-normal @min-[480px]:pr-2">
+                  <Room>
                     <Mark item={s} />
                     <Name item={s} />
-                  </span>
+                  </Room>
                 </th>
                 <td className={cn("px-1 @min-[480px]:px-2", figureClass(s.value))}>{tableValue(s.value)}</td>
                 {columns.map((c) => (
@@ -345,8 +370,9 @@ export function BreakdownCard({
             ))}
           </tbody>
         </table>
+        </div>
       ) : (
-        <div className={cn("flex flex-col items-center gap-4 px-4 pb-4 pt-2 @min-[480px]:min-h-[244px] @min-[480px]:flex-row", listed ? "@min-[480px]:gap-4" : "@min-[480px]:gap-6")}>
+        <div className={cn("flex flex-col items-center gap-4 px-4 pb-4 pt-2 @min-[480px]:min-h-[var(--body)]", listed ? BESIDE[Math.min(3, extras)] : "@min-[480px]:flex-row @min-[480px]:gap-6")}>
           {view === "pie" && (
             <div className="relative size-[200px] shrink-0" aria-hidden>
               <React.Suspense fallback={<Ring />}>{inBrowser && drawn.length > 0 ? <Donut slices={drawn} active={active} onActive={setActive} /> : <Ring />}</React.Suspense>
@@ -409,7 +435,8 @@ export function BreakdownCard({
     const cell = "whitespace-nowrap px-1 text-right tabular-nums";
     const end = "rounded-r-sm pr-1.5";
     return (
-      <table className="w-full min-w-0 flex-1 border-separate border-spacing-0 text-body" aria-labelledby={titleId}>
+      <div className="w-full min-w-0 flex-1 overflow-x-auto">
+      <table className="w-full border-separate border-spacing-0 text-body" aria-labelledby={titleId}>
         <thead>
           <tr className="h-6 text-caption text-muted-foreground [&>th]:font-medium">
             <th scope="col" className="w-full">
@@ -436,11 +463,11 @@ export function BreakdownCard({
         <tbody>
           {slices.map((s) => (
             <tr key={s.key} onPointerEnter={() => setActive(s.key)} onPointerLeave={() => setActive(null)} className={cn(tall ? "h-11" : "h-9", active === s.key && "[&>*]:bg-muted")}>
-              <th scope="row" className="max-w-0 rounded-l-sm pl-1.5 pr-1 text-left font-normal">
-                <span className="flex min-w-0 items-center gap-2">
+              <th scope="row" className="rounded-l-sm pl-1.5 pr-1 text-left font-normal">
+                <Room>
                   <Mark item={s} />
                   <Name item={s} />
-                </span>
+                </Room>
               </th>
               <td className={cn(cell, "font-medium")}>{shareText(s)}</td>
               {figures(s.value, s.figures)}
@@ -453,7 +480,7 @@ export function BreakdownCard({
           ))}
           {totals.map((t, i) => (
             <tr key={t.key} className={cn(tall ? "h-11" : i === 0 ? "h-[42px]" : "h-9", i === 0 && "[&>*]:border-t [&>*]:border-border")}>
-              <th scope="row" className="max-w-0 pl-1.5 pr-1 text-left font-normal">
+              <th scope="row" className="pl-1.5 pr-1 text-left font-normal">
                 {t.label}
               </th>
               <td className={cn(cell, "font-medium")}>{totalShare(t)}</td>
@@ -467,6 +494,7 @@ export function BreakdownCard({
           ))}
         </tbody>
       </table>
+      </div>
     );
 
     function figures(value: number | null | undefined, others: BreakdownCardItem["figures"]) {
@@ -484,16 +512,16 @@ export function BreakdownCard({
   }
 }
 
-function Loading({ view, tall, lines = 6 }: { view: BreakdownView; tall?: boolean; lines?: number }) {
+function Loading({ view, tall, lines = 6, beside }: { view: BreakdownView; tall?: boolean; lines?: number; beside?: string }) {
   return (
-    <div className={cn("flex flex-col items-center gap-4 px-4 pb-4 pt-2 @min-[480px]:min-h-[244px] @min-[480px]:flex-row @min-[480px]:gap-6")}>
+    <div className={cn("flex flex-col items-center gap-4 px-4 pb-4 pt-2 @min-[480px]:min-h-[var(--body)]", beside ?? "@min-[480px]:flex-row @min-[480px]:gap-6")}>
       {view === "pie" && (
         <div className="shrink-0">
           <Ring pulse />
         </div>
       )}
       <div className="w-full flex-1">
-        {[112, 76, 96, 84, 68, 90].slice(0, lines).map((width, i) => (
+        {Array.from({ length: lines }, (_, i) => [112, 76, 96, 84, 68, 90][i % 6]).map((width, i) => (
           <div key={i} className={cn("flex items-center gap-2", tall ? "h-11" : "h-9 sm:h-[34px]")}>
             <Skeleton width={8} height={8} />
             <Skeleton width={width} height={14} />

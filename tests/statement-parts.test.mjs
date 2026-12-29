@@ -556,3 +556,35 @@ test('views that are pages are links, and the one on show says so', async () => 
   const links = [...c.querySelectorAll('nav a')];
   assert.deepEqual(links.map((a) => [a.getAttribute('href'), a.getAttribute('aria-current')]), [['/plan', 'page'], ['/stock', null]]);
 });
+
+test('a page with a heading of its own can leave the name out', async () => {
+  const c = await mount(h(ds.ControlRow, { period: 'PERIOD' }));
+  assert.equal(c.querySelector('h1'), null);
+});
+
+test('a switch under the choices is a switch, not one more choice', async () => {
+  const log = [];
+  const c = await mount(h(ds.FilterMenu, { groups: [{ key: 'brand', label: 'Brand', all: 'All', options: [{ value: 'a', label: 'A' }] }], value: {}, onValueChange() {}, toggles: [{ key: 'side', label: 'Side by side', checked: true, onCheckedChange: (on) => log.push(on) }] }));
+  await click(byName(c, 'Filter'));
+  const row = document.querySelector('[role=switch]');
+  assert.equal(text(row), 'Side by side');
+  assert.equal(row.getAttribute('aria-checked'), 'true');
+  await click(row);
+  assert.deepEqual(log, [false]);
+});
+
+test('the longer reason of a note is reachable by keyboard and read out', async () => {
+  const c = await mount(h(ds.StatusNote, { hint: 'Last read at 6:40 AM' }, 'Amazon is 3 hours behind'));
+  assert.equal(text(c.querySelector('[tabindex="0"]')), 'Amazon is 3 hours behind');
+  assert.match(text(c.querySelector('[role=status]')), /Last read at 6:40 AM/);
+  const plain = await mount(h(ds.StatusNote, null, 'Updated'));
+  assert.equal(plain.querySelector('[tabindex]'), null);
+});
+
+test('a loss is red on a result row only, and never in the plan, a cost or the share', async () => {
+  const columns = [{ key: 'now', label: 'Total' }, { key: 'plan', label: 'Plan', tone: 'muted' }];
+  const row = (key, kind, value, more) => ({ key, kind, label: key, cells: { now: { value, share: -11.4, ...more }, plan: { value: -5_000, share: -2 } } });
+  const c = await mount(h(ds.StatementTable, { label: 'P&L', columns, rows: [row('Contribution margin', 'result', -17_000), row('EBITDA', 'headline', -43_000), row('Normalization', 'line', -56_000), row('Tiny', 'result', -200), row('Refunded', 'result', -9_000, { good: 'none' })] }));
+  const red = [...c.querySelectorAll('.text-verdict-red')].map((e) => text(e));
+  assert.deepEqual(red, ['−$17', '−$43', '−<$1']);
+});

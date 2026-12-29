@@ -2,6 +2,7 @@ import * as React from "react";
 import {
   BreakdownCard,
   ChartCard,
+  CHANNEL_COLOR,
   ChartViewSwitch,
   DataTable,
   figureChange,
@@ -192,6 +193,49 @@ export function RankDemo() {
         drawPrevious={false}
         metric={{ label: "Clicks", unit: "number", values: wave(4, 820, 210), previous: wave(9, 760, 180) }}
         second={{ label: "Position", unit: "number", digits: 1, rank: true, values: list((i) => 8.4 - i * 0.12 + 1.1 * Math.sin(i / 2.7)), previous: list((i) => 9.6 + 0.8 * Math.sin(i / 3.1)) }}
+      />
+    </ChartCard>
+  );
+}
+
+/** The days of a test, and what was expected without it. */
+export function TestDaysDemo() {
+  const usual = wave(5, 48_000, 9_000);
+  return (
+    <ChartCard title="Test vs expected">
+      <NumberChart
+        label="Sales by day"
+        periods={PERIODS}
+        periodNames={NAMES}
+        view="line"
+        band={{ from: 14, to: 27, label: "Test" }}
+        names={{ previous: "Expected" }}
+        metric={{ label: "Sales", values: usual.map((v, i) => Math.round(v * (i < 14 ? 1.01 : 1.14) + 1_400 * Math.sin(i * 2.3))), previous: usual }}
+      />
+    </ChartCard>
+  );
+}
+
+/** Small losses under a stack do not cost it half the height. */
+export function SmallLossDemo() {
+  const [shop, market, social] = [wave(2, 34_000, 11_000), wave(7, 22_000, 8_000), list((i) => (i % 9 === 4 ? -2_600 : i % 7 === 2 ? -900 : 1_300))];
+  const total = list((i) => shop[i] + market[i] + social[i]);
+  return (
+    <ChartCard title="CM">
+      <NumberChart
+        label="CM by day and channel"
+        {...time}
+        view="stacked"
+        metric={{
+          label: "CM",
+          values: total,
+          previous: list((i) => wave(9, 29_000, 9_000)[i] + wave(4, 17_000, 5_000)[i] + 700 + (i % 5) * 120),
+          parts: [
+            { key: "shopify", label: "Shopify", color: CHANNEL_COLOR.shopify, values: shop, previous: wave(9, 29_000, 9_000) },
+            { key: "amazon", label: "Amazon", color: CHANNEL_COLOR.amazon, values: market, previous: wave(4, 17_000, 5_000) },
+            { key: "tiktok", label: "TikTok", color: CHANNEL_COLOR.tiktok, values: social, previous: list((i) => 700 + (i % 5) * 120) },
+          ],
+        }}
       />
     </ChartCard>
   );

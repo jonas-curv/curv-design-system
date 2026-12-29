@@ -117,7 +117,9 @@ export function useSeriesColors(selected: readonly string[]): Record<string, Ser
 export function SelectorTiles({ items, selected: given, onSelectedChange, max = 2, perRow, loading, className, "aria-label": ariaLabel = "Figures" }: SelectorTilesProps) {
   const selected = given.filter((key) => !items.find((item) => item.key === key)?.onOpen);
   const dense = !perRow && items.length > 6;
-  const full = max > 2 && selected.length >= max;
+  // One that has no tile any more takes no place.
+  const shown = selected.filter((key) => items.some((i) => i.key === key));
+  const full = max > 2 && shown.length >= max;
   return (
     <div className={cn("@container", className)}>
       <div role="group" aria-label={ariaLabel} aria-busy={loading || undefined} className={cn("grid gap-1 p-2", SELECTOR_COLUMNS[perRow && items.length > perRow ? perRow : Math.min(8, Math.max(1, items.length))])}>
@@ -138,7 +140,7 @@ export function SelectorTiles({ items, selected: given, onSelectedChange, max = 
               aria-busy={item.loading || undefined}
               // Not `disabled`: the reason has to open on it.
               aria-disabled={item.disabled || spent || undefined}
-              onClick={() => !item.disabled && !spent && (item.onOpen ? item.onOpen() : onSelectedChange(nextSelected(selected, item.key, max), item.key))}
+              onClick={() => !item.disabled && !spent && (item.onOpen ? item.onOpen() : onSelectedChange(nextSelected(shown, item.key, max), item.key))}
               className={cn(
                 "relative flex min-w-0 flex-col items-stretch overflow-hidden whitespace-nowrap rounded-sm pb-2 pl-3 pr-1 pt-2 text-left @min-[540px]:pr-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
                 dense && "@min-[1200px]:pl-2 @min-[1200px]:pr-1",
@@ -179,6 +181,7 @@ export function SelectorTiles({ items, selected: given, onSelectedChange, max = 
                             previous={item.previous}
                             change={item.change}
                             unit={item.changeUnit ?? (item.unit === "percent" ? "points" : "percent")}
+                            digits={item.digits}
                             good={item.good}
                             empty={null}
                           />

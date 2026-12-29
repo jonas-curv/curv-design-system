@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button, ChartCard, ChartViewSwitch, ChoiceMenu, CompareMenu, ControlRow, DisplaySwitch, EmptyState, ExportMenu, FigurePanel, FilterMenu, MonthPeriodStepper, NumberChart, SegmentedControl, StatementTable, SummaryTiles, changeTone, figureChange, formatCompact, formatFigure, statementExport, type MonthPeriod, type NumberChartView, useFigurePanel, type FigureMove, type StatementCell, type StatementColumn, type StatementDisplay, type StatementRow, type StatementUnits } from "../src/index";
+import { Button, CHANNEL_COLOR, ChartCard, ChartViewSwitch, ChoiceMenu, CompareMenu, ControlRow, DisplaySwitch, EmptyState, ExportMenu, FigurePanel, FilterMenu, MonthPeriodStepper, NumberChart, SegmentedControl, StatementTable, SummaryTiles, changeTone, figureChange, formatCompact, formatFigure, statementExport, type MonthPeriod, type NumberChartView, useFigurePanel, type FigureMove, type StatementCell, type StatementColumn, type StatementDisplay, type StatementRow, type StatementUnits } from "../src/index";
 
 /* Every name and figure here is made up. */
 
@@ -302,5 +302,42 @@ export function StatementPageDemo({ view: firstView = "months", loading }: { vie
       {viewSwitch("sm:hidden flex w-full *:flex-1")}
       <StatementDemo view={view} display={display} loading={loading} />
     </div>
+  );
+}
+
+/** One month by channel, where a small one loses money. */
+export function StatementLossDemo() {
+  const channels = ["shopify", "amazon", "tiktok"] as const;
+  const names = { shopify: "Shopify", amazon: "Amazon", tiktok: "TikTok" };
+  const sales = [1_640_200, 988_400, 148_900];
+  const row = (label: string, kind: StatementRow["kind"], values: number[], plan: number): StatementRow => {
+    const sum = values.reduce((a, b) => a + b, 0);
+    const all = sales.reduce((a, b) => a + b, 0);
+    return {
+      key: label,
+      label,
+      kind,
+      cells: {
+        ...Object.fromEntries(channels.map((c, i) => [c, { value: values[i], share: (values[i] / sales[i]) * 100 }])),
+        total: { value: sum, share: (sum / all) * 100 },
+        plan: { value: plan, share: (plan / (all * 1.02)) * 100 },
+      },
+    };
+  };
+  const costsOf = [652_300, 247_100, 82_600];
+  const marketing = [815_900, 456_200, 83_400];
+  const margin = sales.map((s, i) => s - costsOf[i] - marketing[i]);
+  return (
+    <StatementTable
+      label="Profit and loss by channel"
+      display="both"
+      columns={[
+        ...channels.map((c) => ({ key: c, label: names[c], swatch: CHANNEL_COLOR[c] })),
+        { key: "total", label: "Total" },
+        { key: "plan", label: "Plan", tone: "muted" as const },
+        { key: "change", label: "vs Plan", change: { of: "total", against: "plan" } },
+      ]}
+      rows={[row("Revenue", "result", sales, 2_830_000), row("Landed COGS", "line", costsOf, 985_000), row("Marketing", "line", marketing, 1_290_000), row("Contribution margin", "headline", margin, 555_000)]}
+    />
   );
 }

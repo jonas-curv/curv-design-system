@@ -41,9 +41,9 @@ export function formatFigure(value: Figure, unit: FigureUnit = "money", digits?:
 }
 
 /** A difference with its sign: "+$57,729", "−$26,413", "+3.7 pts". */
-export function formatDifference(value: Figure, unit: FigureUnit = "money"): string {
+export function formatDifference(value: Figure, unit: FigureUnit = "money", digits?: number): string {
   if (!known(value)) return EMPTY;
-  const text = unit === "percent" ? `${formatNumber(value, { decimals: 1 })} pts` : formatFigure(value, unit);
+  const text = unit === "percent" ? `${digits === undefined ? formatNumber(value, { decimals: 1 }) : formatFigure(value, "number", digits)} pts` : formatFigure(value, unit, digits);
   return value > 0 && /[1-9]/.test(text) ? `+${text}` : text;
 }
 

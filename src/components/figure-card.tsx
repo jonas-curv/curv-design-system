@@ -97,14 +97,14 @@ export const FigureCard = React.forwardRef<HTMLDivElement, FigureCardProps>(
         className={cn(
           // eslint-disable-next-line curv/no-odd-spacing -- 14 at the sides: the approved card, so two columns of figures fit beside a column on a phone
           "grid w-max items-center gap-x-4 gap-y-1 whitespace-nowrap rounded-md border border-border bg-popover px-3.5 py-3 text-left text-body font-normal tabular-nums text-popover-foreground shadow-lg",
-          twoPeriods ? "grid-cols-[1fr_auto_auto_auto]" : "min-w-[216px] grid-cols-[1fr_auto_auto]",
+          twoPeriods ? "grid-cols-[minmax(0,1fr)_auto_auto_auto]" : "min-w-[216px] grid-cols-[minmax(0,1fr)_auto_auto]",
           className,
         )}
         {...props}
       >
         {twoPeriods ? (
           <>
-            <span className="col-span-2 mb-1 font-semibold">{title}</span>
+            <span className="col-span-2 mb-1 min-w-0 whitespace-normal font-semibold">{title}</span>
             <span className="mb-1 inline-flex items-center justify-end gap-1.5 text-muted-foreground">
               {previousTitle != null && previousMark && <SeriesMark {...previousMark} />}
               {previousTitle}
@@ -121,7 +121,7 @@ export const FigureCard = React.forwardRef<HTMLDivElement, FigureCardProps>(
         {rows.map((row, i) => (
           <React.Fragment key={row.key ?? i}>
             {row.divided && i > 0 && <span aria-hidden className="col-span-full my-1 h-px bg-border" />}
-            <span className={cn("flex items-center gap-2", row.strong ? "font-medium" : "text-muted-foreground")}>
+            <span className={cn("flex min-w-0 items-center gap-2 whitespace-normal", row.strong ? "font-medium" : "text-muted-foreground")}>
               {row.mark && <SeriesMark {...row.mark} />}
               {row.label}
             </span>

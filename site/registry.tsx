@@ -12,9 +12,9 @@ import {
   StatementChartDemo,
   TileKindsDemo,
 } from "./number-demos";
-import { BreakdownColumnsDemo, FixedLineDemo, NamedLinesDemo, OwnScaleDemo, RankDemo, TrendDemo, TwoColumnsDemo } from "./series-demos";
+import { BreakdownColumnsDemo, FixedLineDemo, NamedLinesDemo, OwnScaleDemo, RankDemo, SmallLossDemo, TestDaysDemo, TrendDemo, TwoColumnsDemo } from "./series-demos";
 import { DayControls, MonthControls, NavControls } from "./control-demos";
-import { MonthGridDemo, StatementDemo, StatementKindsDemo, StatementPageDemo } from "./statement-demos";
+import { MonthGridDemo, StatementDemo, StatementKindsDemo, StatementLossDemo, StatementPageDemo } from "./statement-demos";
 import {
   Bell,
   BookOpen,
@@ -1881,6 +1881,8 @@ const byPo = (line) => line.po;
       { title: "Groups on one axis, named at their ends", canvas: "plain", render: () => <NamedLinesDemo /> },
       { title: "A target, and days that may still change", canvas: "plain", render: () => <FixedLineDemo /> },
       { title: "A place in a list: 1 is on top", canvas: "plain", render: () => <RankDemo /> },
+      { title: "The days of a test", canvas: "plain", render: () => <TestDaysDemo /> },
+      { title: "A small loss under a stack", canvas: "plain", render: () => <SmallLossDemo /> },
       { title: "Losses, gaps, many columns, nothing found", canvas: "plain", render: () => <NumberChartStatesDemo /> },
     ],
   },
@@ -1935,6 +1937,7 @@ const byPo = (line) => line.po;
       { title: "Summary", canvas: "plain", render: () => <StatementDemo view="summary" /> },
       { title: "Brands side by side", canvas: "plain", render: () => <StatementDemo view="brands" /> },
       { title: "Twelve months in full dollars", canvas: "plain", render: () => <MonthGridDemo /> },
+      { title: "A channel that loses money", canvas: "plain", render: () => <StatementLossDemo /> },
       { title: "Every kind of line and figure", canvas: "plain", render: () => <StatementKindsDemo /> },
       { title: "Loading", canvas: "plain", render: () => <StatementDemo loading /> },
       { title: "Nothing found", canvas: "plain", render: () => <MonthGridDemo none /> },

@@ -12,10 +12,11 @@ import { Glyph } from "./glyphs";
 import { Menu, MenuItem, MenuRadioGroup, MenuRadioItem } from "./menu";
 import { Popover } from "./popover";
 import { SegmentedControl } from "./segmented-control";
+import { Tooltip } from "./tooltip";
 
 export interface ControlRowProps {
-  /** The page name, for screen readers only (a visually hidden <h1>). */
-  title: React.ReactNode;
+  /** The page name, for screen readers only (a visually hidden <h1>). Leave it out where the bar above already has one. */
+  title?: React.ReactNode;
   /** Pages under this one, first at the left: `<SegmentedNav>`. */
   lead?: React.ReactNode;
   /** `<MonthPeriodStepper>`, `<DayPeriodStepper>` or a `<PeriodStepper>` of your own. */
@@ -50,7 +51,7 @@ export function ControlRow({ title, lead, period, filter, compare, more, status,
   const beside = ((filter ? 1 : 0) + (actions ? 1 : 0)) * 52;
   return (
     <div className={cn("flex min-h-9 flex-wrap items-center gap-2", className)}>
-      <h1 className="sr-only">{title}</h1>
+      {title != null && title !== "" && <h1 className="sr-only">{title}</h1>}
       {lead && <div className={cn("min-w-0 max-w-full max-sm:order-first max-sm:w-full", fill)}>{lead}</div>}
       {period && (
         <div className={cn("min-w-0 max-sm:grow max-sm:basis-[calc(100%-var(--beside))]", fill)} style={{ "--beside": `${beside}px` } as React.CSSProperties}>
@@ -251,9 +252,11 @@ export function FilterMenu({ groups, value, onValueChange, toggles, label = "Fil
       {toggles?.length ? (
         <div className="-mx-1.5 mt-1.5 border-t border-border px-1.5 pt-1.5">
           {toggles.map((t) => (
-            <button key={t.key} type="button" role="checkbox" aria-checked={t.checked} onClick={() => t.onCheckedChange(!t.checked)} className={ROW}>
-              <Tick on={t.checked} />
+            <button key={t.key} type="button" role="switch" aria-checked={t.checked} onClick={() => t.onCheckedChange(!t.checked)} className={cn(ROW, "justify-between")}>
               {t.label}
+              <span aria-hidden className={cn("inline-flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors", t.checked ? "bg-data-1" : "bg-foreground/25")}>
+                <span className={cn("size-3 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none", t.checked && "translate-x-3")} />
+              </span>
             </button>
           ))}
         </div>
@@ -469,11 +472,17 @@ export function ExportMenu({ table, filename, title, subtitle, items, disabled, 
 }
 
 /** StatusNote: what to know about the figures right now, in a few words: "Shopify is 3 hours behind". A yellow dot, or none when nothing is wrong. */
-export function StatusNote({ children, caution = true, action, className }: { children: React.ReactNode; caution?: boolean; action?: { label: string; onClick: () => void }; className?: string }) {
+export function StatusNote({ children, caution = true, hint, action, className }: { children: React.ReactNode; caution?: boolean; /** The longer reason, on hover and focus. */ hint?: string; action?: { label: string; onClick: () => void }; className?: string }) {
+  const text = (
+    <span tabIndex={hint ? 0 : undefined} className={cn("min-w-0 truncate", hint && "rounded-xs underline decoration-muted-foreground/50 decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring")}>
+      {children}
+    </span>
+  );
   return (
     <p role="status" className={cn("flex min-h-9 items-center gap-2 text-body text-muted-foreground", className)}>
       {caution && <span aria-hidden className="size-2 shrink-0 rounded-full bg-data-5" />}
-      <span className="min-w-0 truncate">{children}</span>
+      {hint ? <Tooltip content={hint}>{text}</Tooltip> : text}
+      {hint && <span className="sr-only">{hint}</span>}
       {action && (
         <button type="button" onClick={action.onClick} className={buttonClasses({ variant: "ghost", size: "sm", className: "shrink-0 px-2 text-foreground" })}>
           {action.label}

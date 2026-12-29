@@ -10,6 +10,8 @@ const known = (n: number | null | undefined): n is number => typeof n === "numbe
 export const MAX_GRIDLINES = 5;
 
 const STEPS = [1, 2, 2.5, 5, 10];
+// With figures on both sides of zero, so a loss of some size does not cost half the height.
+const STEPS_ACROSS = [1, 2, 2.5, 3, 5, 10];
 // The second axis shares the first one's gridlines, so it needs more steps to fill them.
 const SECOND_STEPS = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
 
@@ -26,7 +28,7 @@ function niceStep(size: number, steps: readonly number[], { through, whole }: Ch
   return unit * power;
 }
 
-const SLIVER = 0.02;
+const SLIVER = 0.05;
 
 interface Range {
   low: number;
@@ -96,12 +98,13 @@ export function chartScale(first: ChartValues, second?: ChartValues | null, opti
     if ((range.high > 0 && up === 0) || (range.low < 0 && down === 0)) return null;
     return niceStep(Math.max(up ? range.high / up : 0, down ? -range.low / down : 0), steps, asked);
   };
+  const steps = a.low < 0 && a.high > 0 ? STEPS_ACROSS : STEPS;
   let best: { score: number; first: ChartAxis; second: ChartAxis | null } | null = null;
   for (let down = 0; down < MAX_GRIDLINES; down++) {
     for (let up = 0; down + up < MAX_GRIDLINES; up++) {
       const lines = down + up;
       if (lines < 2) continue;
-      const stepA = stepFor(a, down, up, STEPS, options.first);
+      const stepA = stepFor(a, down, up, steps, options.first);
       const stepB = b ? stepFor(b, down, up, SECOND_STEPS, options.second) : null;
       if (stepA == null || (b && stepB == null)) continue;
       const fill = (range: Range, step: number) => (range.high - range.low) / (lines * step);
