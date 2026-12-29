@@ -7,6 +7,8 @@ export interface ColumnSize {
   min: number;
   /** What it takes when there is room, px. */
   roomy: number;
+  /** Air after it, at the card's edge, px. */
+  end?: number;
   /** Stays at the right while the others scroll. */
   pinned: boolean;
 }
@@ -38,27 +40,31 @@ export function repeating(sizes: readonly number[]): number {
  * spare they grow to their roomy width and the names take the rest.
  */
 export function statementWidths(columns: readonly ColumnSize[], label: number): StatementWidths {
-  const pinned = columns.reduce((sum, c) => sum + (c.pinned ? c.roomy : 0), 0);
+  const end = (c: ColumnSize) => c.end ?? 0;
+  const pinned = columns.reduce((sum, c) => sum + (c.pinned ? c.roomy + end(c) : 0), 0);
   const moving = columns.filter((c) => !c.pinned);
   const least = moving.reduce((sum, c) => sum + c.min, 0);
   const spare = moving.reduce((sum, c) => sum + c.roomy - c.min, 0);
   const step = repeating(moving.map((c) => c.min));
   const unit = moving.slice(0, step).reduce((sum, c) => sum + c.min, 0);
-  const fitted = unit > 0 ? `max(${unit}px, round(down, 100cqw - ${label + pinned}px, ${unit}px))` : `100cqw - ${label + pinned}px`;
+  // What stands still beside the scrolling columns, the air after the last of them included.
+  const still = pinned + moving.reduce((sum, c) => sum + end(c), 0);
+  const fitted = unit > 0 ? `max(${unit}px, round(down, 100cqw - ${label + still}px, ${unit}px))` : `100cqw - ${label + still}px`;
   let right = pinned;
   return {
     pinned,
     columns: columns.map((c) => {
-      if (c.pinned) return `${c.roomy}px`;
-      if (spare === 0 || c.roomy === c.min) return `${c.min}px`;
-      return `clamp(${c.min}px, calc(${c.min}px + (100cqw - ${label + pinned + least}px) * ${((c.roomy - c.min) / spare).toFixed(4)}), ${c.roomy}px)`;
+      const [min, roomy] = [c.min + end(c), c.roomy + end(c)];
+      if (c.pinned) return `${roomy}px`;
+      if (spare === 0 || roomy === min) return `${min}px`;
+      return `clamp(${min}px, calc(${min}px + (100cqw - ${label + still + least}px) * ${((roomy - min) / spare).toFixed(4)}), ${roomy}px)`;
     }),
     offsets: columns.map((c) => {
       if (!c.pinned) return 0;
-      right -= c.roomy;
+      right -= c.roomy + end(c);
       return right;
     }),
     table: `calc(100cqw - (${fitted}) + ${least}px)`,
-    label: `calc(100cqw - ${pinned}px - (${fitted}))`,
+    label: `calc(100cqw - ${still}px - (${fitted}))`,
   };
 }

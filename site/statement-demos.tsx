@@ -236,7 +236,7 @@ export function StatementKindsDemo() {
       rows={[
         { key: "s1", label: "Income", kind: "section" },
         { key: "sales", label: "Net sales", kind: "result", cells: { shop: { value: 812_400 }, tiktok: { value: 64_120 }, amazon: { value: 540_080 }, total: { value: 1_416_600, against: { value: 1_380_000, label: "Plan" } } } },
-        { key: "returns", label: "Returns", good: "down", hint: "Refunded in the period, whenever it was sold", cells: { shop: { value: -31_900 }, tiktok: { value: null, reason: "TikTok has not reported returns yet" }, amazon: { value: -28_410, estimated: true, reason: "Estimated from the last three months" }, total: { value: -60_310, against: { value: -52_000, label: "Plan" } } } },
+        { key: "returns", label: "Returns", good: "up", hint: "Refunded in the period, whenever it was sold", cells: { shop: { value: -31_900 }, tiktok: { value: null, reason: "TikTok has not reported returns yet" }, amazon: { value: -28_410, estimated: true, reason: "Estimated from the last three months" }, total: { value: -60_310, against: { value: -52_000, label: "Plan" } } } },
         { key: "margin", label: "Gross margin", kind: "subtotal", unit: "percent", good: "up", cells: { shop: { value: 54.2 }, tiktok: { value: 41.8 }, amazon: { value: 38.6 }, total: { value: 47.7, against: { value: 49.1, label: "Plan" } } } },
         { key: "s2", label: "Costs", kind: "section" },
         { key: "ads", label: "Ad spend", cells: { shop: { value: 214_300 }, tiktok: { value: 22_640 }, amazon: { value: 96_520 }, total: { value: 333_460, against: { value: 320_000, label: "Plan" } } } },
