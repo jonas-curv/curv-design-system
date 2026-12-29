@@ -1088,6 +1088,8 @@ Data display.
   chart and the breakdown, never swap them for a spinner. With no figures the
   chart keeps its lines and labels only the zero.
 
+- **Money is whole dollars.** A price per something small (CPM, CPA) is
+  `unit="cents"`: "$27.94".
 - **Every figure is written by the shared formatters**: `formatFigure` in full,
   `formatCompact` where it is a reference ("vs plan $8.28M"), `formatDifference`
   with its sign. Server code takes them from `@curvgroup/design-system/table`.

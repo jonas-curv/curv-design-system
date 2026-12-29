@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn";
-import { changeTone, figureChange, type MetricDirection } from "../lib/change";
+import { changeTone, figureChange, type ChangeUnit, type MetricDirection } from "../lib/change";
 import { chartScale, lineRuns, roundedPath, shownLabels, type ChartPoint, type ChartValues } from "../lib/chart-scale";
 import { formatAxis, formatDifference, formatFigure, type FigureUnit } from "../lib/figure-format";
 import { hatch, partColors, type SeriesColor } from "../lib/series";
@@ -28,6 +28,8 @@ export interface NumberChartMetric {
   unit?: FigureUnit;
   /** Which way is better: `"up"` (default), `"down"` or `"none"`. */
   good?: MetricDirection;
+  /** How its change is told. Default points between percentages, otherwise percent. Say the same on its tile. */
+  changeUnit?: ChangeUnit;
   /** A brand or a channel shown alone keeps its own. Default the chart blue. Not for a second figure, which is always ink. */
   color?: SeriesColor;
   values: ChartValues;
@@ -123,6 +125,8 @@ const lastIndex = (values: ChartValues, test: (v: number) => boolean = () => tru
   for (let i = values.length - 1; i >= 0; i--) if (known(values[i]) && test(values[i]!)) return i;
   return -1;
 };
+
+const changeUnit = (m: NumberChartMetric): ChangeUnit => m.changeUnit ?? (m.unit === "percent" ? "points" : "percent");
 
 const INK: SeriesColor = "var(--foreground)";
 const MAIN: SeriesColor = "var(--data-1)";
@@ -302,15 +306,14 @@ export function NumberChart({
             value: value(at(p.values, i)),
             ...(previous && {
               previous: value(at(p.previous, i)),
-              change: figureChange(at(p.values, i), at(p.previous, i), { unit: unit === "percent" ? "points" : "percent", good: metric.good }),
+              change: figureChange(at(p.values, i), at(p.previous, i), { unit: changeUnit(metric), good: metric.good }),
             }),
           }))
         : [];
-    const against = (m: NumberChartMetric) => figureChange(at(m.values, i), at(m.previous, i), { unit: m.unit === "percent" ? "points" : "percent", good: m.good });
+    const against = (m: NumberChartMetric) => figureChange(at(m.values, i), at(m.previous, i), { unit: changeUnit(m), good: m.good });
 
     if (previousPeriodNames) {
       const landing = at(metric.expected, i);
-      const mix = unit === "percent" ? ("points" as const) : ("percent" as const);
       return (
         <FigureCard
           title={periodNames[i]}
@@ -329,7 +332,7 @@ export function NumberChart({
               change: known(landing) ? null : against(metric),
             },
             ...partRows(true),
-            ...(known(landing) ? [{ key: "expected", label: name.expected, mark: stacked ? undefined : { kind: "open" as const, color: tint }, value: value(landing), change: figureChange(landing, at(metric.previous, i), { unit: mix, good: metric.good }) }] : []),
+            ...(known(landing) ? [{ key: "expected", label: name.expected, mark: stacked ? undefined : { kind: "open" as const, color: tint }, value: value(landing), change: figureChange(landing, at(metric.previous, i), { unit: changeUnit(metric), good: metric.good }) }] : []),
             ...(some(metric.plan) ? [{ key: "plan", label: name.plan, mark: { kind: "plan" as const }, value: value(at(metric.plan, i)) }] : []),
             ...(second
               ? [{ key: "second", label: second.label, strong: true, divided: stacked, mark: { kind: "line" as const, color: INK }, value: formatFigure(at(second.values, i), second.unit), previous: formatFigure(at(second.previous, i), second.unit), change: against(second) }]
@@ -360,7 +363,7 @@ export function NumberChart({
     const differs = (from: number | null, text: string): FigureCardDifference[] => {
       if (!known(stands) || !known(from)) return [];
       const d = stands - from;
-      const percent = unit === "percent" || unit === "ratio" ? null : figureChange(stands, from, { good: metric.good });
+      const percent = metric.changeUnit !== "percent" && (unit === "percent" || unit === "ratio") ? null : figureChange(stands, from, { good: metric.good });
       const printed = formatDifference(d, unit);
       // One that prints as zero has no color either.
       return [{ label: text, value: printed, percent: percent?.signedText, tone: changeTone(/[1-9]/.test(printed) ? d : 0, metric.good) }];

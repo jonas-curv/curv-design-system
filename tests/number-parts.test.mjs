@@ -564,3 +564,32 @@ test('bars can carry the change, or a word for it, and rows can be 44 high in ev
   for (const view of ['bars', 'table', 'pie']) assert.ok((await lines({ view, tall: true })).every((l) => /\bh-11\b/.test(l.className)), view);
   assert.match(text((await lines({ view: 'table' }))[1]), /n\/m/);
 });
+
+test('money can be written to the cent, on a tile, an axis, a card and in the table for a screen reader', async () => {
+  assert.deepEqual([0.67, 27.94, -0.4, 1234.5, 0, null].map((v) => ds.formatFigure(v, 'cents')), ['$0.67', '$27.94', '−$0.40', '$1,234.50', '$0.00', '—']);
+  assert.deepEqual([0.05, -0.05, 0.001].map((v) => ds.formatDifference(v, 'cents')), ['+$0.05', '−$0.05', '$0.00']);
+  assert.deepEqual([0, 0.25, 0.5, 1, 27.5, 1500].map((v) => ds.formatAxis(v, 'cents')), ['$0', '$0.25', '$0.50', '$1', '$27.50', '$1.5K']);
+  assert.deepEqual([12.4, 15_600].map((v) => ds.formatCompact(v, 'cents')), ['$12.40', '$16K']);
+  assert.equal(ds.formatFigure(0.67), '$1', 'whole dollars stay whole');
+  const c = await mount(h(ds.NumberChart, { label: 'CPM', periods: ['Oct', 'Nov'], metric: { label: 'CPM', unit: 'cents', values: [0.67, 0.9], previous: [0.5, 0.8] } }));
+  assert.match(text(c), /\$0\.67/);
+  assert.match(text(c), /\$0\.50/);
+});
+
+test('a chart tells the change of a percentage the way its tile does', async () => {
+  const card = async (changeUnit) => {
+    const c = await mount(h(ds.NumberChart, { label: 'CTR', periods: ['Oct', 'Nov'], previousPeriodNames: ['Aug', 'Sep'], metric: { label: 'CTR', unit: 'percent', changeUnit, values: [2, 3], previous: [1, 2] } }));
+    await act(async () => { c.querySelector('[role=group]').dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })); });
+    return text(c);
+  };
+  assert.match(await card(), /1\.0 pts/);
+  const percent = await card('percent');
+  assert.match(percent, /50\.0%/);
+  assert.doesNotMatch(percent, /pts/);
+});
+
+test('seven tiles stand in one row where there is room', async () => {
+  const items = Array.from({ length: 7 }, (_, i) => ({ key: `t${i}`, label: `Tile ${i}`, value: i }));
+  const c = await mount(h(ds.SelectorTiles, { items, selected: ['t0'], onSelectedChange() {} }));
+  assert.match(c.querySelector('[role=group]').className, /grid-cols-7/);
+});

@@ -293,7 +293,9 @@ it open a list instead of a chart line, and `loading` of its own. A `NumberChart
 metric takes a `color`, so a brand shown alone keeps its own. `FigureHover` is
 `interactive` when its card has something to press (`FigureCard`'s `action`), and
 `StatusPill` is `plain` for a result in a table of figures. `BreakdownCard`'s
-bars make room for the longest name, and take `changeInBars` and `tall`.
+bars make room for the longest name, and take `changeInBars` and `tall`. The unit
+`"cents"` writes money to the cent in every number part. `SelectorTiles` holds up to
+eight tiles, and a chart's `changeUnit` tells a change the way its tile does.
 
 **New:** two lint rules, `curv/no-raw-recharts` and `curv/no-hand-made-number`
 (warnings in the default and migration presets, errors in `strict`), with

@@ -19,6 +19,8 @@ const SELECTOR_COLUMNS: Record<number, string> = {
   4: "grid-cols-2 @min-[720px]:grid-cols-4",
   5: "grid-cols-2 @min-[540px]:grid-cols-3 @min-[900px]:grid-cols-5",
   6: "grid-cols-2 @min-[540px]:grid-cols-3 @min-[1080px]:grid-cols-6",
+  7: "grid-cols-2 @min-[540px]:grid-cols-3 @min-[720px]:grid-cols-4 @min-[1240px]:grid-cols-7",
+  8: "grid-cols-2 @min-[720px]:grid-cols-4",
 };
 
 const FIGURE = "text-section font-semibold leading-[26px] tracking-tight tabular-nums @min-[356px]:text-lg @min-[356px]:leading-[26px] @min-[540px]:text-title @min-[540px]:leading-[26px]";
@@ -86,7 +88,7 @@ export function nextSelected(selected: readonly string[], key: string, max: 1 | 
 export function SelectorTiles({ items, selected, onSelectedChange, max = 2, loading, className, "aria-label": ariaLabel = "Figures" }: SelectorTilesProps) {
   return (
     <div className={cn("@container", className)}>
-      <div role="group" aria-label={ariaLabel} aria-busy={loading || undefined} className={cn("grid gap-1 p-2", SELECTOR_COLUMNS[Math.min(6, Math.max(1, items.length))])}>
+      <div role="group" aria-label={ariaLabel} aria-busy={loading || undefined} className={cn("grid gap-1 p-2", SELECTOR_COLUMNS[Math.min(8, Math.max(1, items.length))])}>
         {items.map((item) => {
           const place = selected.indexOf(item.key);
           const on = place >= 0 && !item.onOpen;
