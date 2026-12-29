@@ -282,6 +282,12 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.13.2
+
+Nothing looks different. A change cell of a `StatementTable` takes
+`percentTone: "change"` beside `percentText`, for a text that is an amount ("+$36"
+against a loss): it has the color of the difference then, not gray.
+
 ## Upgrading to 0.13.0
 
 Take 0.13.1: it is the same, with the hints of a `StatementTable` out of its headings' text.

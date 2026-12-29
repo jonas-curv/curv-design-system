@@ -692,3 +692,27 @@ test('a word in place of a percent is gray on the card too', async () => {
   assert.equal(word.length, 1);
   assert.doesNotMatch(word[0].className, /verdict/);
 });
+
+test('an amount in place of a percent has the color of the difference', async () => {
+  const by = (percentText, tone) => ({ percentText, ...(tone && { percentTone: 'change' }) });
+  const rows = [
+    { key: 'up', label: 'Up', kind: 'result', cells: { now: { value: 900 }, was: { value: -40 }, by: by('+$940', true) } },
+    { key: 'down', label: 'Down', kind: 'result', cells: { now: { value: -80 }, was: { value: -40 }, by: by('-$40', true) } },
+    { key: 'zero', label: 'Zero', kind: 'result', cells: { now: { value: 36 }, was: { value: 0 }, by: by('+$36', true) } },
+    { key: 'returns', label: 'Returns', kind: 'result', good: 'down', cells: { now: { value: 36 }, was: { value: 0 }, by: by('+$36', true) } },
+    { key: 'cost', label: 'Cost', cells: { now: { value: 36 }, was: { value: 0 }, by: by('+$36', true) } },
+    { key: 'word', label: 'Word', kind: 'result', cells: { now: { value: 900 }, was: { value: -40 }, by: by('n/m') } },
+  ];
+  const columns = [{ key: 'now', label: '2026' }, { key: 'was', label: '2025' }, { key: 'by', label: 'Change', change: { of: 'now', against: 'was' } }];
+  const c = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', columns, rows, display: 'usd', units: 'full' }));
+  const color = (el) => /verdict-(green|red)/.exec(el.className)?.[1] ?? 'gray';
+  const last = (name) => [...[...rowOf(c, name).querySelectorAll('td')].at(-1).querySelectorAll('span')].find((el) => !el.children.length && /[$n]/.test(text(el)));
+  assert.deepEqual(rows.map((r) => color(last(r.label))), ['green', 'red', 'green', 'red', 'gray', 'gray']);
+  const cell = [...rowOf(c, 'Up').querySelectorAll('td')].at(-1).querySelector('[data-figure-cell], [tabindex]');
+  await act(async () => { cell.dispatchEvent(new window.PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); });
+  await wait(400);
+  const words = [...document.querySelectorAll('.shadow-lg span')].filter((el) => text(el) === '+$940');
+  assert.ok(words.length > 0);
+  assert.ok(words.every((el) => color(el) === 'green'), 'and on the card');
+  assert.deepEqual(ds.statementExport({ columns, rows, display: 'usd' }).rows.map((r) => r.at(-1)), ['+$940', '-$40', '+$36', '+$36', '+$36', 'n/m']);
+});

@@ -1038,7 +1038,9 @@ A statement is a *reading* surface, not a spreadsheet. It is a number page (see
   cents and every decimal: `ExportMenu` tells `table` which file is asked for, so the
   CSV can be exact and the PDF as on the page.
 - **A percent that says nothing is a word.** `percentText: "n/m"` on a change
-  replaces the percent alone, in the column, under the dollars and on the card.
+  replaces the percent alone, in the column, under the dollars and on the card. It is
+  gray. Against a loss or a zero a page may print the dollars there instead: with
+  `percentTone: "change"` they are green or red like the difference.
 
 `ReportTable` still draws the statements built before 0.11.0. New ones use
 `StatementTable`, and a page moves over when it is next worked on.

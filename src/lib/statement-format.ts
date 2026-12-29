@@ -109,6 +109,7 @@ export interface StatementPair {
   loading?: boolean;
   /** What the page prints in place of the percent: "n/m". */
   percentText?: string;
+  percentTone?: "change";
 }
 
 /** What a change column compares. The table, its cards and the file all ask here, so they never disagree. */
@@ -121,20 +122,21 @@ export function comparedIn(row: StatementRow, change: NonNullable<StatementColum
   const now = own && against?.now ? { ...own, text: undefined, value: against.now.value, share: against.now.share } : own;
   const note = against?.now?.note;
   const at = columns.find((c) => c.change === change)?.key;
-  const percentText = at === undefined ? undefined : row.cells?.[at]?.percentText;
-  return own?.loading || other?.loading ? { unit, note, loading: true } : { now, against, unit, note, percentText };
+  const { percentText, percentTone } = (at !== undefined && row.cells?.[at]) || {};
+  return own?.loading || other?.loading ? { unit, note, loading: true } : { now, against, unit, note, percentText, percentTone };
 }
 
 /** Between two percentages, and between two shares, a change is in points. */
 export const inPoints = (unit: FigureUnit, display: StatementDisplay): boolean => unit === "percent" || (display === "pct" && unit === "money");
 
 /** The change between a pair as a percent, or in points where the figures are percentages. */
-export function statementChange({ now, against, unit, percentText }: StatementPair, display: StatementDisplay, good: MetricDirection = "up"): StatementChange {
+export function statementChange({ now, against, unit, percentText, percentTone }: StatementPair, display: StatementDisplay, good: MetricDirection = "up"): StatementChange {
   if (!now || !against) return NONE;
   const value = now.text ? null : now.value;
   if (!inPoints(unit, display)) {
     const change = statementPercentChange(value, against.value, good, unit);
-    return percentText == null || change.text === EMPTY ? change : { ...change, text: percentText, tone: "neutral" };
+    if (percentText == null || change.text === EMPTY) return change;
+    return { ...change, text: percentText, tone: percentTone === "change" ? statementAmountChange(value, against.value, { unit, good }).tone : "neutral" };
   }
   if (unit === "percent") return statementPointsChange(value, against.value, good);
   if (now.share === undefined) return known(value) ? NONE : UNKNOWN;
