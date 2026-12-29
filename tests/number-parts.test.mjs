@@ -462,11 +462,16 @@ test('a selector tile can say more: lines under its figure, and what it is made 
   assert.match(text(document.querySelector('[role=tooltip]')), /Refunds−\$31,900/);
 });
 
-test('an earlier period behind a stack is a mark, in the scale and on the card', async () => {
-  const chart = (previous) => renderToString(h(ds.NumberChart, { label: 'Revenue', periods: ['Oct', 'Nov'], view: 'stacked', metric: { label: 'Revenue', values: [10, 12], previous, parts: [{ key: 'a', label: 'A', values: [6, 7] }, { key: 'b', label: 'B', values: [4, 5] }] } }));
-  assert.equal(chart([90, 95]).match(/bg-data-prev-edge/g).length, 2);
-  assert.match(chart([90, 95]), /\$100/);
-  assert.doesNotMatch(chart(undefined), /bg-data-prev-edge/);
+test('a stack is plain: the earlier period is on the card, and a mark only when a page asks', async () => {
+  const props = { label: 'Revenue', periods: ['Oct', 'Nov'], view: 'stacked', metric: { label: 'Revenue', values: [10, 12], previous: [90, 95], parts: [{ key: 'a', label: 'A', values: [6, 7] }, { key: 'b', label: 'B', values: [4, 5] }] } };
+  const c = await mount(h(ds.NumberChart, props));
+  assert.equal(c.querySelectorAll('.bg-data-prev-edge').length, 0);
+  assert.doesNotMatch(text(c), /\$100/, 'and it does not stretch the axis');
+  await key(plot(c), 'End');
+  assert.match(text(c), /Previous ?\$95/);
+  const marked = renderToString(h(ds.NumberChart, { ...props, drawPrevious: true }));
+  assert.equal(marked.match(/bg-data-prev-edge/g).length, 2);
+  assert.match(marked, /\$100/);
 });
 
 test('a tile can hold a marker of its own, open a list in place of a chart line, or load alone', async () => {
@@ -636,4 +641,359 @@ test('a tile with a mark keeps its button while it loads, and a tile that opens 
   assert.deepEqual(picked, [['s', 'o']]);
   await act(async () => root.unmount());
   c.remove();
+});
+
+/* ---- several figures in one chart (0.13.0) ---- */
+
+const THREE = ['Apr 1', 'Apr 2', 'Apr 3'];
+const FULL = ['Wed, Apr 1', 'Thu, Apr 2', 'Fri, Apr 3'];
+const EARLIER = ['Mar 1', 'Mar 2', 'Mar 3'];
+const plot = (c) => c.querySelector('[role=figure],[role=group][tabindex],[tabindex="0"]');
+const line = (c, color) => [...c.querySelectorAll('path')].filter((p) => p.getAttribute('stroke') === color);
+
+test('two figures stand side by side as columns, and the card names both and the line', async () => {
+  const c = await mount(h(ds.NumberChart, {
+    label: 'By day', periods: THREE, periodNames: FULL, previousPeriodNames: EARLIER,
+    metric: { label: 'CM', values: [100, 200, 300], previous: [90, 250, 200] },
+    more: [{ label: 'Spend', good: 'none', values: [40, 50, null], previous: [30, 60, 40] }],
+    second: { label: 'Units', unit: 'number', values: [10, 20, 30], previous: [9, 25, 20] },
+  }));
+  const bars = [...c.querySelectorAll('div')].filter((d) => /^var\(--data-[12]\)$/.test(d.style.background));
+  assert.equal(bars.length, 5, 'three and two: a missing figure is a gap');
+  assert.equal(c.querySelectorAll('.bg-data-prev').length, 0, 'the earlier period is on the card only');
+  await key(plot(c), 'ArrowLeft');
+  await key(plot(c), 'ArrowLeft');
+  const card = text(c);
+  assert.match(card, /Thu, Apr 2 ?Mar 2/);
+  assert.match(card, /CM\$200\$250/);
+  assert.match(card, /Spend\$50\$60/);
+  assert.match(card, /Units2025/);
+  assert.match(c.querySelector('table').textContent, /Spend, /);
+});
+
+test('lines on their own scale have no axis numbers, keep their gaps, and compare on the card', async () => {
+  const c = await mount(h(ds.NumberChart, {
+    label: 'By day', periods: THREE, periodNames: FULL, previousPeriodNames: EARLIER, scale: 'own',
+    metric: { label: 'Asked', unit: 'number', color: 'var(--data-1)', values: [1000, null, 2000], previous: [900, 900, 900] },
+    more: [{ label: 'Joined', unit: 'number', color: 'var(--data-3)', values: [1, 2, 4], previous: [2, 2, 2] }],
+  }));
+  assert.equal(line(c, 'var(--data-1)').length, 2, 'two runs around the gap');
+  assert.equal(line(c, 'var(--data-3)').length, 1);
+  const shown = [...c.querySelectorAll('span')].filter((s) => !s.closest('table') && /^[\d.,]+K?$/.test(s.textContent.trim()));
+  assert.equal(shown.length, 0);
+  // Both largest figures stand at the same height.
+  const last = (p) => p.getAttribute('d').trim().split(/[ ,]/).at(-1);
+  assert.equal(last(line(c, 'var(--data-1)')[1]) === '0' || /0h0$/.test(line(c, 'var(--data-1)')[1].getAttribute('d')), true);
+  assert.equal(last(line(c, 'var(--data-3)')[0]), '0');
+});
+
+test('groups have their name at the end of their line', async () => {
+  const c = await mount(h(ds.NumberChart, {
+    label: 'By level', periods: THREE, periodNames: FULL, view: 'line', endNames: true,
+    metric: { label: 'Gold', values: [10, 20, 30] },
+    more: [{ label: 'Silver', values: [10, 20, 31] }, { label: 'Bronze', values: [5, 6, null] }],
+  }));
+  const names = [...c.querySelectorAll('span')].filter((s) => /^(Gold|Silver|Bronze)$/.test(s.textContent) && s.style.top);
+  assert.equal(names.length, 3);
+  const top = (label) => parseFloat(names.find((s) => s.textContent === label).style.top);
+  assert.ok(top('Gold') - top('Silver') >= 16, 'two that end together do not touch');
+});
+
+test('a fixed line lies on a gridline and is on the card, unless everybody knows it', async () => {
+  const chart = (quiet) => h(ds.NumberChart, {
+    label: 'Spend and return', periods: THREE, periodNames: FULL, previousPeriodNames: EARLIER,
+    metric: { label: 'Spend', values: [1500, 1700, 1600] },
+    second: { label: 'ROCM', unit: 'ratio', values: [1.4, 1.1, 1.7], fixed: { label: 'Target', value: 1.2, quiet }, settling: 2 },
+  });
+  const c = await mount(chart());
+  const fixed = c.querySelector('[class*="border-t-[1.5px]"]');
+  const grid = [...c.querySelectorAll('div')].filter((d) => /h-px/.test(d.className) && d.style.top).map((d) => parseFloat(d.style.top).toFixed(2));
+  assert.ok(grid.includes(parseFloat(fixed.style.top).toFixed(2)), `${fixed.style.top} is one of ${grid}`);
+  await key(plot(c), 'ArrowLeft');
+  assert.match(text(c), /Target1\.20x/);
+  assert.match(c.querySelector('caption').textContent, /Target 1\.20x/);
+  const quiet = await mount(chart(true));
+  await key(plot(quiet), 'ArrowLeft');
+  assert.doesNotMatch(text(quiet.querySelector('[id]') ?? quiet).replace(quiet.querySelector('table').textContent, ''), /Target1\.20x/);
+});
+
+test('periods that may still change are dotted, and the table says so', async () => {
+  const c = await mount(h(ds.NumberChart, {
+    label: 'Return', periods: THREE, periodNames: FULL,
+    metric: { label: 'Spend', values: [15, 17, 16] },
+    second: { label: 'ROAS', unit: 'ratio', values: [1.4, 1.1, 1.7], settling: 1 },
+  }));
+  const ink = line(c, 'var(--foreground)');
+  assert.deepEqual(ink.map((p) => p.getAttribute('stroke-dasharray')), [null, '1 5']);
+  assert.match(c.querySelector('table').textContent, /1\.70x, may still change/);
+  assert.doesNotMatch(c.querySelector('table').textContent, /1\.10x, may/);
+});
+
+test('a place in a list has 1 on top, whole steps, and less is better', async () => {
+  const c = await mount(h(ds.NumberChart, {
+    label: 'Clicks and position', periods: THREE, periodNames: FULL, previousPeriodNames: EARLIER, drawPrevious: false,
+    metric: { label: 'Clicks', unit: 'number', values: [900, 1100, 1000], previous: [800, 900, 1000] },
+    second: { label: 'Position', unit: 'number', digits: 1, rank: true, values: [8.4, 6.2, 3.1], previous: [9, 9, 9] },
+  }));
+  assert.equal(c.querySelectorAll('.bg-data-prev').length, 0);
+  const rows = [...c.querySelectorAll('div')].filter((d) => /h-px/.test(d.className) && d.style.top);
+  const right = rows.map((d) => [parseFloat(d.style.top), d.lastElementChild.textContent]).sort((a, b) => a[0] - b[0]);
+  assert.deepEqual(right.map(([, t]) => t), ['1', '4', '7', '10']);
+  await key(plot(c), 'ArrowLeft');
+  assert.match(text(c), /Position3\.19\.0/);
+  assert.match(text(c), /65\.6%/);
+  assert.ok([...c.querySelectorAll('.text-verdict-green')].some((e) => /65\.6%/.test(e.textContent)), 'a better place is green');
+});
+
+/* ---- tiles with a color of their own ---- */
+
+test('up to five are picked, a sixth changes nothing, and the last one stays', () => {
+  assert.deepEqual(ds.nextSelected(['a', 'b'], 'c', 5), ['a', 'b', 'c']);
+  assert.deepEqual(ds.nextSelected(['a', 'b', 'c', 'd', 'e'], 'f', 5), ['a', 'b', 'c', 'd', 'e']);
+  assert.deepEqual(ds.nextSelected(['a', 'b', 'c'], 'b', 5), ['a', 'c']);
+  assert.deepEqual(ds.nextSelected(['a'], 'a', 5), ['a']);
+});
+
+test('a picked tile keeps its color while others come and go', async () => {
+  let colors;
+  function Page({ picked }) {
+    colors = ds.useSeriesColors(picked);
+    return null;
+  }
+  const c = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(c);
+  const show = (picked) => act(async () => root.render(h(Page, { picked })));
+  await show(['a', 'b', 'c']);
+  assert.deepEqual(colors, { a: 'var(--data-1)', b: 'var(--data-2)', c: 'var(--data-3)' });
+  await show(['b', 'c']);
+  assert.deepEqual(colors, { b: 'var(--data-2)', c: 'var(--data-3)' });
+  await show(['b', 'c', 'd']);
+  assert.equal(colors.d, 'var(--data-1)', 'the first that is free');
+  assert.equal(colors.b, 'var(--data-2)');
+  await act(async () => root.unmount());
+});
+
+test('with every line in use another tile says it cannot be picked', async () => {
+  const picks = [];
+  const items = ['a', 'b', 'c', 'd'].map((k) => ({ key: k, label: k.toUpperCase(), value: 1, color: k === 'a' ? 'var(--data-4)' : undefined }));
+  const c = await mount(h(ds.SelectorTiles, { max: 3, items, selected: ['a', 'b', 'c'], onSelectedChange: (...args) => picks.push(args) }));
+  const box = (label) => [...c.querySelectorAll('[role=checkbox]')].find((b) => b.textContent.startsWith(label));
+  assert.equal(box('D').getAttribute('aria-disabled'), 'true');
+  await click(box('D'));
+  assert.deepEqual(picks, []);
+  await click(box('B'));
+  assert.deepEqual(picks, [[['a', 'c'], 'b']]);
+  assert.match(box('A').innerHTML, /--data-4/);
+});
+
+test('seven and eight tiles share one row where there is room, or two rows of four when asked', async () => {
+  const items = Array.from({ length: 8 }, (_, i) => ({ key: `k${i}`, label: `Figure ${i}`, value: i }));
+  const html = (props) => renderToString(h(ds.SelectorTiles, { items, selected: ['k0'], onSelectedChange() {}, ...props }));
+  assert.match(html({}), /grid-cols-8/);
+  assert.doesNotMatch(html({ perRow: 4 }), /grid-cols-8/);
+});
+
+test('a figure can have other decimals than its unit, on its tile and in the chart', async () => {
+  assert.equal(ds.formatFigure(1.236, 'percent', 2), '1.24%');
+  assert.equal(ds.formatFigure(8, 'number', 1), '8.0');
+  assert.doesNotMatch(ds.formatFigure(-0.004, 'percent', 2), /−/, 'no minus on a zero');
+  assert.equal(ds.formatFigure(null, 'percent', 2), '—');
+  const c = await mount(h(ds.SelectorTiles, { items: [{ key: 'ctr', label: 'CTR', unit: 'percent', digits: 2, value: 1.236 }], selected: ['ctr'], onSelectedChange() {} }));
+  assert.match(text(c), /1\.24%/);
+});
+
+/* ---- breakdown columns and the small trend ---- */
+
+test('a breakdown can hold more figures and lines under its parts, in the table and beside the pie', async () => {
+  const props = {
+    title: 'Who makes the ads', nameLabel: 'Maker', valueLabel: 'Spend', short: true,
+    columns: [{ key: 'roas', label: 'ROAS', unit: 'ratio' }],
+    items: [{ key: 'a', label: 'Studio', value: 612_000, figures: { roas: 1.84 } }, { key: 'b', label: 'Team', value: 388_000, figures: { roas: null } }],
+    totals: [{ key: 't', label: 'Total', value: 1_000_000, share: 100, previous: 900_000 }, { key: 'm', label: 'Made by creators', share: 66.8 }],
+  };
+  const table = await mount(h(ds.BreakdownCard, { ...props, defaultView: 'table' }));
+  assert.match(text(table), /Maker ?Spend ?ROAS ?Share/);
+  assert.match(text(table), /\$612,000/);
+  assert.match(text(table), /1\.84x/);
+  assert.match(text(table), /Made by creators ?66\.8%/);
+  assert.match(text(table), /100%/);
+  const pie = await mount(h(ds.BreakdownCard, { ...props, defaultView: 'pie' }));
+  const list = pie.querySelector('table');
+  assert.match(text(list), /Share ?Spend ?ROAS/);
+  assert.match(text(list), /Studio ?61\.2% ?\$612K ?1\.84x/);
+  assert.match(text(list), /Team ?38\.8% ?\$388K ?—/);
+  assert.match(text(list), /Total ?100% ?\$1\.00M/);
+  const plain = await mount(h(ds.BreakdownCard, { ...props, columns: undefined, totals: undefined, defaultView: 'pie' }));
+  assert.ok(!plain.querySelector('table') && plain.querySelector('ul'), 'without them the list is what it was');
+});
+
+test('a small trend keeps the latest apart, and its card has every week with its change', async () => {
+  const c = await mount(h(ds.TrendFigure, { values: [2, 3, null, 6], previous: 2.5 }));
+  const bars = [...c.querySelector('[aria-hidden]').children];
+  assert.deepEqual(bars.map((b) => b.style.height), ['6px', '9px', '0px', '18px']);
+  assert.ok(bars[3].className.includes('bg-data-1') && !bars[0].className.includes('bg-data-1'));
+  assert.match(text(c), /140\.0%/);
+  const card = await mount(h(ds.TrendCard, { title: 'Referrals', label: 'New creators', periods: ['W1', 'W2', 'W3'], values: [2, 3, 4], unit: 'number' }));
+  assert.match(text(card), /Referrals ?New creators/);
+  assert.match(text(card), /W22?3.*50\.0%|W23.*50\.0%/);
+  assert.match(text(card), /33\.3%/);
+});
+
+/* ---- what the review of 0.13.0 found, and what the pages asked for since ---- */
+
+const axisLabels = (c) => [...c.querySelectorAll('div')].filter((d) => /h-px/.test(d.className) && d.style.top).map((d) => d.textContent).filter(Boolean);
+
+test('a small loss takes no gridline of its own, and a larger one takes a third, not half', async () => {
+  const chart = (low, high) => mount(h(ds.NumberChart, { label: 'CM', periods: ['A', 'B'], metric: { label: 'CM', values: [low, high] } }));
+  assert.deepEqual(axisLabels(await chart(-2_613, 79_900)), ['$0', '$20K', '$40K', '$60K', '$80K']);
+  assert.deepEqual(axisLabels(await chart(-18_569, 80_000)), ['−$30K', '$0', '$30K', '$60K', '$90K']);
+  assert.deepEqual(axisLabels(await chart(1, 11_500)), axisLabels(await chart(2, 11_500)));
+  assert.ok(!axisLabels(await chart(1, 88_000)).includes('$30K'), 'without a loss the axis is what it was');
+});
+
+test('some periods can stand on a tint, with their name on the card and in the table', async () => {
+  const c = await mount(h(ds.NumberChart, { label: 'Sales', periods: THREE, periodNames: FULL, view: 'line', band: { from: 1, to: 9, label: 'Test' }, metric: { label: 'Sales', values: [1, 2, 3] } }));
+  const band = c.querySelector('.bg-data-soft');
+  assert.ok(Math.abs(parseFloat(band.style.left) - 33.333) < 0.01 && Math.abs(parseFloat(band.style.width) - 66.667) < 0.01, 'it ends with the last period');
+  assert.match(c.querySelector('caption').textContent, new RegExp(`Test ${FULL[1]} to ${FULL[2]}`));
+  await key(plot(c), 'Home');
+  assert.doesNotMatch(text(c.querySelector('.shadow-lg')), /Test/);
+  await key(plot(c), 'End');
+  assert.match(text(c.querySelector('.shadow-lg')), /Test/);
+});
+
+test('an open month among several figures is compared by where it will land', async () => {
+  const c = await mount(h(ds.NumberChart, {
+    label: 'Revenue', periods: THREE, periodNames: FULL, previousPeriodNames: EARLIER, open: 2,
+    metric: { label: 'Revenue', values: [90, 95, 40], expected: [null, null, 130], previous: [80, 85, 100] },
+    more: [{ label: 'CM', values: [30, 31, 12], previous: [20, 21, 24] }],
+  }));
+  await key(plot(c), 'End');
+  const card = text(c.querySelector('.shadow-lg'));
+  assert.match(card, /Revenue, to date/);
+  assert.match(card, /Expected ?\$130/);
+  assert.match(card, /30\.0%/);
+  assert.doesNotMatch(card, /60\.0%/);
+  assert.match(c.querySelector('table').textContent, /Revenue, expected/);
+});
+
+test('the earlier period is on the card whenever it is known, drawn or not', async () => {
+  const open = async (props) => {
+    const c = await mount(h(ds.NumberChart, { label: 'x', periods: THREE, metric: { label: 'Revenue', values: [70, 80, 90], previous: [80, 90, 100] }, ...props }));
+    await key(plot(c), 'End');
+    return text(c.querySelector('.shadow-lg'));
+  };
+  for (const props of [{}, { drawPrevious: false }, { more: [{ label: 'CM', values: [1, 2, 3] }] }]) {
+    assert.match(await open(props), /\$100/);
+    assert.match(await open(props), /10\.0%/);
+  }
+});
+
+test('one period on its own is a dot, also while it may still change', () => {
+  const dots = (props) => (renderToString(h(ds.NumberChart, { label: 'x', ...props })).match(/h0"/g) ?? []).length;
+  assert.equal(dots({ periods: ['a', 'b', 'c', 'd'], scale: 'own', metric: { label: 'R', values: [5, 6, null, 9], settling: 1 } }), 1);
+  assert.equal(dots({ periods: ['Today'], scale: 'own', open: 0, metric: { label: 'R', values: [4] } }), 1);
+});
+
+test('a fixed line stays inside the chart, for every figure that has one', async () => {
+  const lines = (c) => [...c.querySelectorAll('.border-foreground\\/55')].filter((e) => e.style.top).map((e) => parseFloat(e.style.top));
+  const stack = await mount(h(ds.NumberChart, { label: 'x', periods: THREE, view: 'stacked', metric: { label: 'R', values: [60, 50, 40], parts: [{ key: 'a', label: 'A', values: [60, 50, 40] }], fixed: { label: 'Target', value: 200 } } }));
+  assert.deepEqual(lines(stack), [0]);
+  const two = await mount(h(ds.NumberChart, { label: 'x', periods: THREE, view: 'line', metric: { label: 'R', unit: 'ratio', values: [1, 2, 3] }, more: [{ label: 'S', unit: 'ratio', values: [2, 2, 2], fixed: { label: 'Target', value: 2 } }] }));
+  assert.equal(lines(two).length, 1);
+  const own = await mount(h(ds.NumberChart, { label: 'x', periods: THREE, scale: 'own', metric: { label: 'R', values: [1, 2, 3], fixed: { label: 'Target', value: 2 } } }));
+  assert.doesNotMatch(own.querySelector('caption').textContent, /Target/, 'what is not drawn is not read out');
+});
+
+test('a place is always a line with the best on top, first place included', async () => {
+  const c = await mount(h(ds.NumberChart, { label: 'x', periods: THREE, view: 'columns', metric: { label: 'Place', rank: true, values: [1, 1, 1] } }));
+  assert.ok(c.querySelector('svg path[stroke]'));
+  assert.deepEqual(axisLabels(c), ['1']);
+  const own = renderToString(h(ds.NumberChart, { label: 'x', periods: THREE, scale: 'own', metric: { label: 'Place', rank: true, values: [1, 5, 10] } }));
+  const d = own.match(/<path d="M[\d.]+ ([\d.]+)C.* ([\d.]+)"/);
+  assert.ok(Number(d[1]) < Number(d[2]), 'place 1 is above place 10');
+});
+
+test('decimals reach the change in points', () => {
+  assert.equal(ds.figureChange(1.24, 1.2, { unit: 'points', digits: 2 }).text, '0.04 pts');
+  assert.equal(ds.figureChange(1.24, 1.2, { unit: 'points' }).text, '0 pts');
+  assert.equal(ds.figureChange(124, 120, { digits: 2 }).text, '3.3%', 'a percent keeps its one');
+  assert.equal(ds.formatDifference(0.03, 'percent', 2), '+0.03 pts');
+  const tile = renderToString(h(ds.SelectorTiles, { 'aria-label': 'x', selected: [], onSelectedChange() {}, items: [{ key: 'a', label: 'CTR', unit: 'percent', digits: 2, value: 1.24, previous: 1.2 }] }));
+  assert.match(tile, /0\.04 pts/);
+});
+
+test('a picked figure that has no tile any more takes no place', async () => {
+  const picked = [];
+  const items = ['a', 'b', 'c'].map((k) => ({ key: k, label: k.toUpperCase(), value: 1 }));
+  const c = await mount(h(ds.SelectorTiles, { 'aria-label': 'x', items, max: 3, selected: ['gone', 'a', 'b'], onSelectedChange: (next) => picked.push(next) }));
+  await click([...c.querySelectorAll('[role=checkbox]')][2]);
+  assert.deepEqual(picked, [['a', 'b', 'c']]);
+});
+
+test('a loss in a small trend hangs under zero, and a rate moves in points', async () => {
+  const c = await mount(h(ds.TrendFigure, { values: [10, -10, 0], previous: 5, unit: 'percent' }));
+  const bars = [...c.querySelector('[aria-hidden]').children].map((b) => [parseFloat(b.style.height), parseFloat(b.style.marginTop)]);
+  assert.deepEqual(bars, [[9, 0], [9, 9], [2, 7]]);
+  assert.match(text(c), /5\.0 pts/);
+});
+
+test('a breakdown with more figures has one height in every view and while it loads', () => {
+  const card = (props) => renderToString(h(ds.BreakdownCard, { title: 't', nameLabel: 'n', valueLabel: 'v', items: [1, 2, 3, 4, 5, 6].map((i) => ({ key: `${i}`, label: `P${i}`, value: i })), columns: [{ key: 'r', label: 'R' }], totals: [{ key: 'a', label: 'A' }, { key: 'b', label: 'B' }], ...props })).match(/--body:(\d+)px/)[1];
+  const heights = new Set(['table', 'bars', 'pie'].flatMap((view) => [card({ view }), card({ view, loading: true })]));
+  assert.deepEqual([...heights], ['342']);
+  assert.equal(card({ view: 'pie', columns: undefined, totals: undefined }), '244', 'without them it is what it was');
+});
+
+test('a tint is only between two periods that are there, and it is read out', async () => {
+  const chart = (band) => h(ds.NumberChart, { label: 'Sales', periods: THREE, periodNames: FULL, view: 'line', band: { label: 'Test', ...band }, metric: { label: 'Sales', values: [1, 2, 3] } });
+  for (const band of [{ from: -1, to: 2 }, { from: 0.5, to: 1.5 }, { from: 2, to: 1 }, { from: 3, to: 4 }]) {
+    const c = await mount(chart(band));
+    assert.equal(c.querySelector('.bg-data-soft'), null, JSON.stringify(band));
+  }
+  const c = await mount(chart({ from: 0, to: 0 }));
+  const plot = c.querySelector('[tabindex="0"]');
+  await act(async () => { plot.focus(); plot.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })); });
+  assert.match(c.querySelector('[aria-live]').textContent, /, Test: Sales \$1/);
+});
+
+test('a small loss takes its room from the plot, so the chart keeps its height', async () => {
+  for (const more of [undefined, [{ label: 'Orders', values: [1, 2, 3] }]]) {
+    const size = async (values) => {
+      const c = await mount(h(ds.NumberChart, { label: 'Sales', periods: THREE, periodNames: FULL, metric: { label: 'Sales', values }, more, scale: more ? 'own' : 'shared' }));
+      const plot = [...c.querySelectorAll('[aria-hidden]')].find((el) => /^[\d.]+px$/.test(el.style.height) && parseFloat(el.style.height) > 100);
+      return [parseFloat(plot.style.height), parseFloat(plot.nextElementSibling.style.marginTop) || 6];
+    };
+    const [plain, loss] = [await size([100, 50, 30]), await size([100, 50, -4.9])];
+    assert.deepEqual(plain, [176, 6]);
+    assert.ok(loss[1] > 10, 'the dates are clear of it');
+    assert.ok(Math.abs(loss[0] + loss[1] - 182) < 0.01, `${loss}`);
+  }
+});
+
+test('a trend of a click rate shows its change with the decimals it needs', async () => {
+  const c = await mount(h(ds.TrendFigure, { values: [1.2, 1.24], previous: 1.2, unit: 'percent', digits: 2 }));
+  assert.match(text(c), /0\.04 pts/);
+});
+
+test('a result tile can have a card, and a marker of its own beside its figure', async () => {
+  const [picked, marked] = [[], []];
+  const mark = h('button', { type: 'button', 'aria-label': 'Costs missing', onClick: () => marked.push(1) }, '!');
+  const items = [
+    { key: 'cm', label: 'Contribution margin', value: 5_000, share: '47.1%', shareLabel: 'margin', mark, card: () => h(ds.FigureCard, { title: 'Contribution margin', rows: [{ key: 'goal', label: 'Goal', value: '$5,270' }] }) },
+    { key: 'rev', label: 'Revenue', value: 9_000 },
+  ];
+  const c = await mount(h(ds.SummaryTiles, { items, selected: 'cm', onSelect: (key) => picked.push(key) }));
+  const button = c.querySelector('[aria-label="Costs missing"]');
+  assert.equal(button.closest('[aria-pressed]'), null, 'a button never stands inside a button');
+  await click(button);
+  assert.deepEqual([picked, marked], [[], [1]]);
+  const tile = c.querySelector('[aria-pressed=true]');
+  await click(tile);
+  assert.deepEqual(picked, ['cm']);
+  await act(async () => { tile.dispatchEvent(new window.PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); });
+  await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+  assert.match(document.body.textContent, /Goal\$5,270/);
+  const waiting = await mount(h(ds.SummaryTiles, { items, loading: true }));
+  assert.equal(waiting.querySelector('[aria-label="Costs missing"]').closest('[hidden]') !== null, true, 'no marker without its figure');
 });

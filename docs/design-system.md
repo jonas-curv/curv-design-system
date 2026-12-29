@@ -1034,7 +1034,11 @@ A statement is a *reading* surface, not a spreadsheet. It is a number page (see
   page has a switch for them. Results always show.
 - **Editing lives with the data, not the view.** Setting targets is its own page.
 - **The file holds every line.** `statementExport` writes whole dollars and plain
-  numbers, open lines or not, whatever the table prints.
+  numbers, open lines or not, whatever the table prints. With `exact` it keeps the
+  cents and every decimal: `ExportMenu` tells `table` which file is asked for, so the
+  CSV can be exact and the PDF as on the page.
+- **A percent that says nothing is a word.** `percentText: "n/m"` on a change
+  replaces the percent alone, in the column, under the dollars and on the card.
 
 `ReportTable` still draws the statements built before 0.11.0. New ones use
 `StatementTable`, and a page moves over when it is next worked on.
@@ -1048,11 +1052,11 @@ Data display.
 | Part | Component |
 | --- | --- |
 | The controls on top | `ControlRow`: period, filter, compare at the left; view, `$`/`%`, export at the right |
-| The figures over the chart | `SelectorTiles` (one or two picked) or `SummaryTiles` (a statement's results, one picked), in `ChartCard`'s `tiles` slot |
+| The figures over the chart | `SelectorTiles` (one or two picked, up to five with `max`) or `SummaryTiles` (a statement's results, one picked), in `ChartCard`'s `tiles` slot |
 | The chart | `NumberChart`, with `ChartViewSwitch` in `ChartCard`'s `controls` |
 | The card behind a figure | `FigureCard`. The chart opens its own; a `DataTable` column takes `card`; anything else is wrapped in `FigureHover` |
-| How much it moved | `ChangeFigure`; `RatingPill` for a review rating |
-| What a total is made of | `BreakdownCard`: table, bars or pie, one height |
+| How much it moved | `ChangeFigure`; `RatingPill` for a review rating; `TrendFigure` for the last weeks in a table cell, with a `TrendCard` behind it |
+| What a total is made of | `BreakdownCard`: table, bars or pie, one height where the pie has its list beside it, with more `columns` beside the value and `totals` under the parts |
 | A statement or a month grid | `StatementTable`; `FigurePanel` for what is behind a figure |
 | Figures as text | `formatFigure`, `formatDifference`, `formatCompact` |
 
@@ -1077,19 +1081,43 @@ Data display.
   to where it should land (`expected`). The card says To date, Expected and
   Estimate. Without `expected` the whole column is hatched.
 - **The plan is a mark across the column** and last year a lighter column beside
-  it. In the line view the plan is a thin ink line and last year is dashed. Over
-  stacked columns last year is a short blue mark.
+  it. In the line view the plan is a thin ink line and last year is dashed. Stacked
+  columns stay plain: last year is on the card.
 - **The second figure is an ink line on the right axis**, on the same gridlines
   and the same zero. Pass `second={null}` where one can be picked, so the chart
   keeps its size.
+- **More than two figures** go in `more`, each in a color of its own that its tile
+  shares (`useSeriesColors`). Pick the picture by what they are:
+  - *Same unit, both amounts* (CM and spend): columns side by side, two at most. A
+    third of another unit is still the ink line.
+  - *Different sizes* (messages, orders, days): lines with `scale="own"`. Each fills
+    the height by itself, so there are no axis numbers and the card has the figures.
+  - *Groups of one figure* (levels, brands): lines on one axis with `endNames`, and
+    the tiles over it pick the figure, one at a time, in ink. Names stand at the line
+    ends because no tile names a group.
+  In all three the earlier period is on the card only, and so is where an open month
+  should land. Figures on one axis count the same unit.
+- **A target or break-even is one thin line across the chart** (`fixed`), on a
+  gridline when a round axis allows it. The card names it, unless everybody knows it
+  (`quiet`).
+- **Days that still settle are dotted** (`settling`), so the end of a line is not
+  read as a drop.
+- **A place in a list is a line that runs downward** (`rank`): 1 is on top, and less
+  is better.
+- **Some periods can stand on a tint** (`band`), like the days of a test. The card
+  names it.
 - **At most five gridlines**, columns always from zero, lines rounded without
-  passing a peak or a dip.
+  passing a peak or a dip. A loss under 5% of the tallest column has no gridline of
+  its own: it reaches a little below the zero line.
+- **A loss is red on a statement's results** (`result`, `headline`), and nowhere
+  else in it: not in the plan, a cost line or the percent under it.
 - **Loading and nothing found keep the size.** Pass `loading` to the tiles, the
   chart and the breakdown, never swap them for a spinner. With no figures the
   chart keeps its lines and labels only the zero.
 
 - **Money is whole dollars.** A price per something small (CPM, CPA) is
-  `unit="cents"`: "$27.94".
+  `unit="cents"`: "$27.94". An average such as an order's value is `unit="price"`:
+  "$3,215" in full, also where the statement around it is in thousands.
 - **Every figure is written by the shared formatters**: `formatFigure` in full,
   `formatCompact` where it is a reference ("vs plan $8.28M"), `formatDifference`
   with its sign. Server code takes them from `@curvgroup/design-system/table`.
@@ -1314,7 +1342,7 @@ system and add it below — the second copy is the signal to extract, never to f
   `BarChart`, `BarBreakdown`, `ChartCard`, `StatementTable` (P&L / month grid),
   the number page parts (`NumberChart`, `ChartViewSwitch`, `SelectorTiles`,
   `SummaryTiles`, `BreakdownCard`, `FigureCard`, `FigureHover`, `ChangeFigure`,
-  `RatingPill`; see [Number pages](#number-pages)),
+  `RatingPill`, `TrendFigure`; see [Number pages](#number-pages)),
   `KanbanBoard` / `KanbanColumn` / `KanbanCard`, `HScroll`.
 - **Kits (own entries)**: `@curvgroup/design-system/home` (Home pieces,
   docs/home.md); `@curvgroup/design-system/morph` — `MorphStack`, a one-line

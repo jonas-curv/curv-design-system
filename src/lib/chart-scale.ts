@@ -10,17 +10,25 @@ const known = (n: number | null | undefined): n is number => typeof n === "numbe
 export const MAX_GRIDLINES = 5;
 
 const STEPS = [1, 2, 2.5, 5, 10];
+// With figures on both sides of zero, so a loss of some size does not cost half the height.
+const STEPS_ACROSS = [1, 2, 2.5, 3, 5, 10];
 // The second axis shares the first one's gridlines, so it needs more steps to fill them.
 const SECOND_STEPS = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
 
-function niceStep(least: number, steps: readonly number[]): number {
-  if (!(least > 0)) return 1;
+const isWhole = (n: number) => Math.abs(n - Math.round(n)) < 1e-6;
+
+function niceStep(size: number, steps: readonly number[], { through, whole }: ChartAxisOptions & { whole?: boolean } = {}): number {
+  if (!(size > 0)) return 1;
+  // There is no place between the first and the second.
+  const least = whole ? Math.max(1, size) : size;
   const power = 10 ** Math.floor(Math.log10(least));
-  const unit = steps.find((s) => s * power >= least * 0.9999) ?? 10;
+  const wide = [...steps, ...steps.map((s) => s * 10)].filter((s) => s * power >= least * 0.9999 && (!whole || isWhole(s * power)));
+  // A fixed line lies on a gridline when a round step allows it.
+  const unit = (through ? wide.find((s) => isWhole(through / (s * power))) : undefined) ?? wide[0] ?? 10;
   return unit * power;
 }
 
-const SLIVER = 0.02;
+const SLIVER = 0.05;
 
 interface Range {
   low: number;
@@ -47,7 +55,22 @@ export interface ChartAxis {
   max: number;
   /** Bottom to top. */
   ticks: number[];
+  /** The smallest figure is on top. */
+  down?: boolean;
 }
+
+export interface ChartAxisOptions {
+  /** A figure with a fixed line of its own, which a gridline should carry. */
+  through?: number | null;
+  /** Places in a list, where 1 is best: the axis runs downward from 1. */
+  rank?: boolean;
+}
+
+/** How far down a figure stands on its axis, in percent. */
+export const placeOn = (axis: ChartAxis, value: number): number => ((axis.down ? value - axis.min : axis.max - value) / (axis.max - axis.min)) * 100;
+
+const fromOne = (values: ChartValues): ChartValues => values.map((v) => (known(v) ? v - 1 : v));
+const downFromOne = (axis: ChartAxis): ChartAxis => ({ min: axis.min + 1, max: axis.max + 1, ticks: [...axis.ticks].reverse().map((t) => t + 1), down: true });
 
 const axisOf = (step: number, down: number, up: number): ChartAxis => ({
   min: -down * step || 0,
@@ -60,27 +83,35 @@ const axisOf = (step: number, down: number, up: number): ChartAxis => ({
  * lines, on round steps, filled as well as they can be. With no figures at all
  * the lines stay and only zero is labelled (`empty`).
  */
-export function chartScale(first: ChartValues, second?: ChartValues | null): { first: ChartAxis; second: ChartAxis | null; empty: boolean } {
+export function chartScale(first: ChartValues, second?: ChartValues | null, options: { first?: ChartAxisOptions & { whole?: boolean }; second?: ChartAxisOptions & { whole?: boolean } } = {}): { first: ChartAxis; second: ChartAxis | null; empty: boolean } {
+  if (options.first?.rank || options.second?.rank) {
+    const { first: x, second: y } = options;
+    const scale = chartScale(x?.rank ? fromOne(first) : first, second && y?.rank ? fromOne(second) : second, { first: x?.rank ? { whole: true } : x, second: y?.rank ? { whole: true } : y });
+    return { ...scale, first: x?.rank ? downFromOne(scale.first) : scale.first, second: scale.second && y?.rank ? downFromOne(scale.second) : scale.second };
+  }
   const a = rangeOf(first);
   const b = second ? rangeOf(second) : null;
   const empty = a.low === a.high && (!b || b.low === b.high);
   if (empty) return { first: axisOf(1, 0, 3), second: b ? axisOf(1, 0, 3) : null, empty };
 
-  const stepFor = (range: Range, down: number, up: number, steps: readonly number[]) => {
+  const stepFor = (range: Range, down: number, up: number, steps: readonly number[], asked?: ChartAxisOptions & { whole?: boolean }) => {
     if ((range.high > 0 && up === 0) || (range.low < 0 && down === 0)) return null;
-    return niceStep(Math.max(up ? range.high / up : 0, down ? -range.low / down : 0), steps);
+    return niceStep(Math.max(up ? range.high / up : 0, down ? -range.low / down : 0), steps, asked);
   };
+  const steps = a.low < 0 && a.high > 0 ? STEPS_ACROSS : STEPS;
   let best: { score: number; first: ChartAxis; second: ChartAxis | null } | null = null;
   for (let down = 0; down < MAX_GRIDLINES; down++) {
     for (let up = 0; down + up < MAX_GRIDLINES; up++) {
       const lines = down + up;
       if (lines < 2) continue;
-      const stepA = stepFor(a, down, up, STEPS);
-      const stepB = b ? stepFor(b, down, up, SECOND_STEPS) : null;
+      const stepA = stepFor(a, down, up, steps, options.first);
+      const stepB = b ? stepFor(b, down, up, SECOND_STEPS, options.second) : null;
       if (stepA == null || (b && stepB == null)) continue;
       const fill = (range: Range, step: number) => (range.high - range.low) / (lines * step);
       // How full the plot is, and a little for each line, so a full plot on two bare lines does not win.
-      const score = fill(a, stepA) + (b && stepB ? fill(b, stepB) * 0.5 : 0) + lines * 0.12;
+      // And for a fixed line that lies on one of them.
+      const carried = (axis: ChartAxisOptions | undefined, step: number | null) => (axis?.through && step && isWhole(axis.through / step) ? 0.6 : 0);
+      const score = fill(a, stepA) + (b && stepB ? fill(b, stepB) * 0.5 : 0) + lines * 0.12 + carried(options.first, stepA) + carried(options.second, stepB);
       if (!best || score > best.score) best = { score, first: axisOf(stepA, down, up), second: b && stepB ? axisOf(stepB, down, up) : null };
     }
   }
@@ -139,6 +170,20 @@ export function roundedPath(points: readonly ChartPoint[]): string {
     d += `C${n3(p.x + third)} ${n3(p.y + tangent[i] * third)} ${n3(q.x - third)} ${n3(q.y - tangent[i + 1] * third)} ${n3(q.x)} ${n3(q.y)}`;
   }
   return d;
+}
+
+/**
+ * Where names stand beside the ends of their lines, in pixels from the top: each
+ * at its line, moved just enough that no two touch and none leaves the plot.
+ */
+export function spreadNames(ends: readonly number[], height: number, gap = 17): number[] {
+  const order = ends.map((_, i) => i).sort((a, b) => ends[a] - ends[b]);
+  const places = [...ends];
+  order.forEach((i, n) => {
+    if (n > 0) places[i] = Math.max(places[i], places[order[n - 1]] + gap);
+  });
+  for (let n = order.length - 1, most = height; n >= 0; n--, most -= gap) places[order[n]] = Math.min(places[order[n]], most);
+  return places;
 }
 
 /**

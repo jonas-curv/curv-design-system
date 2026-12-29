@@ -233,7 +233,7 @@ test('one cell can still load, carry a line, need a look or be close enough to i
   const c = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', columns, rows, unitsMenu: false }));
   assert.deepEqual(cellsOf(c, 'Revenue'), ['$5Feb to Mar', '$98', '−2.0%']);
   assert.doesNotMatch([...rowOf(c, 'Revenue').querySelectorAll('td')].at(-1).innerHTML, /verdict/, 'within its plan it is gray');
-  assert.deepEqual(cellsOf(c, 'Freight'), ['Needs a look: 7', '', ''], 'nothing reads as a figure that is not there yet');
+  assert.deepEqual(cellsOf(c, 'Freight'), ['Needs a look: 7', 'Loading', 'Loading'], 'nothing reads as a figure that is not there yet');
   assert.equal(rowOf(c, 'Freight').querySelectorAll('.curv-skeleton, [class*=animate], [class*=skeleton]').length >= 2, true);
   await click(rowOf(c, 'Revenue').querySelector('th button'));
   assert.deepEqual(opened, ['revenue']);
@@ -555,4 +555,129 @@ test('views that are pages are links, and the one on show says so', async () => 
   const c = await mount(h(ds.SegmentedNav, { 'aria-label': 'Views', items: [{ href: '/plan', label: 'Plan', active: true }, { href: '/stock', label: 'Stock' }] }));
   const links = [...c.querySelectorAll('nav a')];
   assert.deepEqual(links.map((a) => [a.getAttribute('href'), a.getAttribute('aria-current')]), [['/plan', 'page'], ['/stock', null]]);
+});
+
+test('a page with a heading of its own can leave the name out', async () => {
+  const c = await mount(h(ds.ControlRow, { period: 'PERIOD' }));
+  assert.equal(c.querySelector('h1'), null);
+});
+
+test('a switch under the choices is a switch, not one more choice', async () => {
+  const log = [];
+  const c = await mount(h(ds.FilterMenu, { groups: [{ key: 'brand', label: 'Brand', all: 'All', options: [{ value: 'a', label: 'A' }] }], value: {}, onValueChange() {}, toggles: [{ key: 'side', label: 'Side by side', checked: true, onCheckedChange: (on) => log.push(on) }] }));
+  await click(byName(c, 'Filter'));
+  const row = document.querySelector('[role=switch]');
+  assert.equal(text(row), 'Side by side');
+  assert.equal(row.getAttribute('aria-checked'), 'true');
+  await click(row);
+  assert.deepEqual(log, [false]);
+});
+
+test('the longer reason of a note is reachable by keyboard and read out', async () => {
+  const c = await mount(h(ds.StatusNote, { hint: 'Last read at 6:40 AM' }, 'Amazon is 3 hours behind'));
+  assert.equal(text(c.querySelector('[tabindex="0"]')), 'Amazon is 3 hours behind');
+  assert.match(text(c.querySelector('[role=status]')), /Last read at 6:40 AM/);
+  const plain = await mount(h(ds.StatusNote, null, 'Updated'));
+  assert.equal(plain.querySelector('[tabindex]'), null);
+});
+
+test('a loss is red on a result row only, and never in the plan, a cost or the share', async () => {
+  const columns = [{ key: 'now', label: 'Total' }, { key: 'plan', label: 'Plan', tone: 'muted' }];
+  const row = (key, kind, value, more) => ({ key, kind, label: key, cells: { now: { value, share: -11.4, ...more }, plan: { value: -5_000, share: -2 } } });
+  const c = await mount(h(ds.StatementTable, { label: 'P&L', columns, rows: [row('Contribution margin', 'result', -17_000), row('EBITDA', 'headline', -43_000), row('Normalization', 'line', -56_000), row('Tiny', 'result', -200), row('Refunded', 'result', -9_000, { good: 'none' })] }));
+  const red = [...c.querySelectorAll('.text-verdict-red')].map((e) => text(e));
+  assert.deepEqual(red, ['−$17', '−$43', '−<$1']);
+});
+
+test('a price prints in full in every unit and every view, on the card and in the file', async () => {
+  const columns = [{ key: 'now', label: 'Nov' }, { key: 'plan', label: 'Plan' }, { key: 'by', label: 'Change', change: { of: 'now', against: 'plan', as: 'amount' } }];
+  const rows = [
+    { key: 'sales', label: 'Sales', kind: 'result', cells: { now: { value: 1_286_000, share: 100 }, plan: { value: 1_250_000, share: 100 } } },
+    { key: 'aov', label: 'Average order', unit: 'price', good: 'up', cells: { now: { value: 3_215.4 }, plan: { value: 3_000 } } },
+  ];
+  for (const display of ['usd', 'both', 'pct']) {
+    const c = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', columns, rows, display, units: 'thousands' }));
+    assert.deepEqual(cellsOf(c, 'Average order').slice(0, 2), ['$3,215', '$3,000'], display);
+    if (display === 'usd') assert.equal(cellsOf(c, 'Average order')[2], '+$215');
+  }
+  assert.equal(ds.formatCompact(3_215.4, 'price'), '$3,215');
+  assert.equal(ds.formatDifference(-215.4, 'price'), '−$215');
+  assert.deepEqual(ds.statementExport({ columns, rows, display: 'usd' }).rows[1].slice(1), [3215, 3000, 215]);
+});
+
+test('a change too small for the units has no sign and no color, and the file still has it', () => {
+  const small = ds.statementAmountChange(1_000_400, 1_000_000, { units: 'thousands', symbol: false });
+  assert.deepEqual(small, { text: '<1', tone: 'neutral', value: 400 });
+  assert.equal(ds.statementAmountChange(1_000_000, 1_000_400, { units: 'thousands' }).text, '<$1');
+  assert.equal(ds.statementAmountChange(1_000_400, 1_000_000, { units: 'full' }).text, '+$400');
+});
+
+test('what a name means is read out with it, and a figure on its way says so', async () => {
+  const columns = [{ key: 'now', label: 'Nov', hint: 'Sales by order date' }, { key: 'late', label: 'Dec' }];
+  const rows = [{ key: 'returns', label: 'Returns', hint: 'Refunded in the period', cells: { now: { value: -9_000 }, late: { loading: true } } }, { key: 'plain', label: 'Freight', cells: { now: { value: 3_000 } } }];
+  const c = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', columns, rows }));
+  const said = (el) => c.querySelector(`[id="${el.getAttribute('aria-describedby')}"]`).textContent;
+  assert.equal(said(rowOf(c, 'Returns').querySelector('[aria-describedby]')), 'Refunded in the period');
+  assert.equal(said(c.querySelector('thead [aria-describedby]')), 'Sales by order date');
+  assert.equal(rowOf(c, 'Freight').querySelector('th [aria-describedby]'), null);
+  assert.equal(cellsOf(c, 'Returns')[1], 'Loading');
+});
+
+const FAR = {
+  columns: [{ key: 'now', label: '2026' }, { key: 'was', label: '2025' }, { key: 'by', label: 'Change', beside: 'Change %', change: { of: 'now', against: 'was', as: 'amount' } }],
+  rows: [
+    { key: 'sales', label: 'Sales', kind: 'result', cells: { now: { value: 1_286_000.456, share: 100 }, was: { value: 1_250_000.12, share: 100 } } },
+    { key: 'fees', label: 'Fees', cells: { now: { value: 48_100.25, share: 3.7403 }, was: { value: 310.5, share: 0.0248 }, by: { percentText: 'n/m' } } },
+    { key: 'credit', label: 'Credits', cells: { now: { value: 900 }, was: { value: -40 }, by: { percentText: 'n/m' } } },
+    { key: 'rate', label: 'Return rate', unit: 'percent', cells: { now: { value: 4.25 }, was: { value: 3.125 }, by: { percentText: 'n/m' } } },
+    { key: 'open', label: 'Rent', cells: { now: { text: 'Not closed' }, was: { value: 5_000 }, by: { percentText: 'n/m' } } },
+    { key: 'word', label: 'Other', cells: { now: { value: 12.345, text: 'n/a' }, was: { value: 10 } } },
+  ],
+};
+
+test('a page can put a word in place of the percent alone', async () => {
+  const c = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', ...FAR, display: 'both', units: 'full' }));
+  const change = (name) => cellsOf(c, name).slice(-2);
+  assert.match(change('Sales')[0], /^\+\$36,000/);
+  assert.match(change('Fees')[0], /^\+47,790/);
+  assert.equal(change('Fees')[1], 'n/m');
+  assert.equal(change('Credits')[1], 'n/m', 'also where the table itself would leave it blank');
+  assert.doesNotMatch(change('Return rate').join(' '), /n\/m/, 'points always say something');
+  assert.doesNotMatch(change('Rent').join(' '), /n\/m/, 'nothing to compare yet');
+  const usd = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', ...FAR, columns: FAR.columns.map((x) => (x.change ? { ...x, beside: undefined, change: { of: 'now', against: 'was' } } : x)), display: 'usd' }));
+  assert.equal(cellsOf(usd, 'Fees').at(-1), 'n/m');
+});
+
+test('an exact file keeps cents, decimals and the figure behind a word', () => {
+  const file = ds.statementExport({ ...FAR, display: 'both', exact: true });
+  const line = (name) => Object.fromEntries(file.headers.map((head, i) => [head, file.rows.find((r) => r[0] === name)[i]]));
+  assert.deepEqual([line('Sales')['2026'], line('Sales')['Change']], [1286000.46, 36000.34]);
+  assert.equal(line('Fees')['2026, % of revenue'], 3.7403);
+  assert.equal(Math.round(line('Fees')['Change, %'] * 1000), 15391224, 'the percent itself, not the word');
+  assert.equal(line('Credits')['Change, %'], 'n/m', 'a word where there is no percent');
+  assert.equal(line('Return rate')['Change'], 1.125);
+  assert.deepEqual([line('Rent')['2026'], line('Rent')['Change']], ['Not closed', '']);
+  assert.equal(line('Other')['2026'], 12.35);
+  const plain = ds.statementExport({ ...FAR, display: 'both' });
+  assert.deepEqual(plain.headers, file.headers);
+  assert.deepEqual(plain.rows[1], ['Fees', 48100, 3.7, 311, 0, 47790, 'n/m']);
+  assert.equal(plain.rows[5][1], 'n/a');
+});
+
+test('the export menu says which file it needs', async () => {
+  const asked = [];
+  const stop = (file) => { asked.push(file); throw new Error('no file in a test'); };
+  const c = await mount(h(ds.ExportMenu, { filename: 'pnl', table: stop, onError: () => {} }));
+  const pick = async (name) => {
+    await click(byName(c, 'Export'));
+    await wait(30);
+    const item = [...document.querySelectorAll('[role=menuitem]')].find((el) => text(el) === name);
+    try { await click(item); } catch { /* CSV has no onError */ }
+    await wait(30);
+  };
+  const quiet = (event) => event.preventDefault();
+  window.addEventListener('error', quiet);
+  await pick('PDF');
+  window.removeEventListener('error', quiet);
+  assert.deepEqual(asked, ['pdf']);
 });

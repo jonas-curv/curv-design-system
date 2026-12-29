@@ -87,7 +87,7 @@ export function DayControls() {
           custom={{ value: "custom", children: <DayRangeCalendar months={1} value={custom} max={last} onValueChange={setCustom} className="p-0" /> }}
         />
       }
-      status={<StatusNote action={{ label: "Retry", onClick: () => {} }}>Amazon is 3 hours behind</StatusNote>}
+      status={<StatusNote hint="Last read at 6:40 AM. The next try is at 10:00 AM." action={{ label: "Retry", onClick: () => {} }}>Amazon is 3 hours behind</StatusNote>}
     />
   );
 }

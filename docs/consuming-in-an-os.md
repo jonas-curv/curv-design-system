@@ -282,6 +282,37 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.13.0
+
+**Looks different after vendoring, with no code change:** seven or eight
+`SelectorTiles` stand in one row from 1200 pixels, with slightly smaller figures until
+1440. On a phone, a chart's card is never wider than the screen: names and dates wrap,
+and where that is not enough a name stands over its figures. Stacked columns no longer show the earlier period as a mark; it is on the
+card. A small loss no longer costs a chart half its height. In a `StatementTable` a
+loss on a result row is red, and a change in dollars too small for its units prints
+"<1", gray and without a sign (it was "+<1"). `FilterMenu`'s `toggles` are switches.
+
+**New in `NumberChart`:** `more` holds up to four more figures, as columns side by
+side or as lines; `scale="own"` for figures of different sizes; `endNames` for groups;
+`drawPrevious={false}` keeps the earlier period on the card only; `band` is a tint
+behind some periods. A metric takes a `fixed`
+line (a target, break-even), `settling` for the last periods that may still change,
+`rank` for a place in a list, and `digits`.
+
+**New in `StatementTable`:** the unit `"price"` prints an average in full in every
+view. `startAtEnd` keeps the newest column in view when the columns or the width
+change, until someone scrolls or columns are added. Screen readers get a name's `hint`, which a tap opens too, and "Loading" for
+a figure on its way. `percentText` on a change prints a word in place of its percent
+alone. `statementExport({ exact: true })` keeps cents and decimals, and `ExportMenu`
+tells its `table` which file is asked for: `"csv"` or `"pdf"`.
+
+**New elsewhere:** `SelectorTiles` picks up to five (`max`), each in a color of its own
+from `useSeriesColors`, and `perRow={4}` gives eight long figures two rows. A `SummaryTiles` tile takes a
+`card` and a `mark`, as one of `SelectorTiles` does.
+`onSelectedChange` also gets the tile that was pressed. `BreakdownCard` takes `columns`,
+`totals` and `short`. `ControlRow` can leave out its `title` where the bar above has
+one, and `StatusNote` takes a `hint`. `TrendFigure` and `TrendCard` are the last weeks in a table cell.
+
 ## Upgrading to 0.12.0
 
 The [guide](design-system.md#number-pages) describes number pages and statements as

@@ -63,12 +63,17 @@ const toned = (text: string, amount: number, unit: FigureUnit, good: MetricDirec
   value: statementNumber(amount, unit),
 });
 
-/** The difference in what the figure counts: dollars in the statement's units, orders, points. */
+/**
+ * The difference in what the figure counts: dollars in the statement's units, orders,
+ * points. One too small for those units is "<1", gray and without a sign.
+ */
 export function statementAmountChange(now: Figure, against: Figure, options: { unit?: FigureUnit; units?: StatementUnits; symbol?: boolean; good?: MetricDirection } = {}): StatementChange {
   if (!known(now) || !known(against)) return UNKNOWN;
   const { unit = "money", units = "full", symbol = true, good = "up" } = options;
   if (unit === "percent") return statementPointsChange(now, against, good);
-  return toned(statementFigure(now - against, unit, units, symbol), now - against, unit, good);
+  const text = statementFigure(now - against, unit, units, symbol);
+  if (text.includes("<")) return { text: text.replace(MINUS, ""), tone: "neutral", value: statementNumber(now - against, unit) };
+  return toned(text, now - against, unit, good);
 }
 
 /**
@@ -102,6 +107,8 @@ export interface StatementPair {
   /** The months the two have in common, when that is not the whole column. */
   note?: string;
   loading?: boolean;
+  /** What the page prints in place of the percent: "n/m". */
+  percentText?: string;
 }
 
 /** What a change column compares. The table, its cards and the file all ask here, so they never disagree. */
@@ -113,23 +120,45 @@ export function comparedIn(row: StatementRow, change: NonNullable<StatementColum
   // A plan for two months is held against the same two, not against the whole column.
   const now = own && against?.now ? { ...own, text: undefined, value: against.now.value, share: against.now.share } : own;
   const note = against?.now?.note;
-  return own?.loading || other?.loading ? { unit, note, loading: true } : { now, against, unit, note };
+  const at = columns.find((c) => c.change === change)?.key;
+  const percentText = at === undefined ? undefined : row.cells?.[at]?.percentText;
+  return own?.loading || other?.loading ? { unit, note, loading: true } : { now, against, unit, note, percentText };
 }
 
 /** Between two percentages, and between two shares, a change is in points. */
 export const inPoints = (unit: FigureUnit, display: StatementDisplay): boolean => unit === "percent" || (display === "pct" && unit === "money");
 
 /** The change between a pair as a percent, or in points where the figures are percentages. */
-export function statementChange({ now, against, unit }: StatementPair, display: StatementDisplay, good: MetricDirection = "up"): StatementChange {
+export function statementChange({ now, against, unit, percentText }: StatementPair, display: StatementDisplay, good: MetricDirection = "up"): StatementChange {
   if (!now || !against) return NONE;
   const value = now.text ? null : now.value;
-  if (!inPoints(unit, display)) return statementPercentChange(value, against.value, good, unit);
+  if (!inPoints(unit, display)) {
+    const change = statementPercentChange(value, against.value, good, unit);
+    return percentText == null || change.text === EMPTY ? change : { ...change, text: percentText, tone: "neutral" };
+  }
   if (unit === "percent") return statementPointsChange(value, against.value, good);
   if (now.share === undefined) return known(value) ? NONE : UNKNOWN;
   return statementPointsChange(now.text ? null : now.share, against.share, good);
 }
 
-/** Any figure in a statement: money by the statement's units, the rest by what it counts. */
+/** A figure for a file that keeps everything: dollars to the cent, the rest as it is, without the noise of a computer's sums. */
+export function exactNumber(value: Figure, unit: FigureUnit): number | null {
+  if (!known(value)) return null;
+  const dollars = unit === "money" || unit === "cents" || unit === "price";
+  return (dollars ? Math.round(value * 100) / 100 : Number(value.toPrecision(15))) + 0;
+}
+
+/** The change `statementChange` prints, before it is rounded. Null wherever that one is. */
+export function exactChange(pair: StatementPair, display: StatementDisplay): number | null {
+  if (statementChange(pair, display).value === null) return null;
+  const { now, against, unit } = pair;
+  if (inPoints(unit, display) && unit !== "percent") return exactNumber(now!.share! - against!.share!, "percent");
+  const [a, b] = [now!.value!, against!.value!];
+  if (unit === "percent") return exactNumber(a - b, "percent");
+  return printsAsZero(a, unit) && printsAsZero(b, unit) ? 0 : exactNumber(((a - b) / b) * 100, "percent");
+}
+
+/** Any figure in a statement: money by the statement's units, the rest, a price too, in full. */
 export function statementFigure(value: Figure, unit: FigureUnit, units: StatementUnits, symbol: boolean): string {
   if (unit === "money") return statementMoney(value, units, symbol);
   return unit === "percent" ? statementPercent(value) : formatFigure(value, unit);

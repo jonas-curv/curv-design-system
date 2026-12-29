@@ -60,6 +60,8 @@ export interface StatementCell {
   good?: MetricDirection;
   /** Printed in place of the figure: "Not closed". */
   text?: string;
+  /** On a change: printed in place of its percent alone, where that says nothing: "n/m". */
+  percentText?: string;
   /** Why there is no figure, or what to know about it. On the card. */
   reason?: string;
   /** A small line under the figure, always in view: the months it covers. */
@@ -183,7 +185,7 @@ export interface StatementTableProps {
   expanded?: ReadonlySet<string>;
   defaultExpanded?: Iterable<string>;
   onExpandedChange?: (expanded: ReadonlySet<string>) => void;
-  /** Opens on the newest column, at the right. */
+  /** Opens on the newest column, at the right, and stays there until someone scrolls. New columns start it over. */
   startAtEnd?: boolean;
   /** Px from the top of the page where the head stays: the height of the app's top bar. */
   stickyTop?: number;
@@ -213,6 +215,8 @@ interface Printed {
   note?: string;
   caution?: boolean;
   loading?: boolean;
+  /** A result below zero. */
+  loss?: boolean;
 }
 
 const known = (n: number | null | undefined): n is number => typeof n === "number" && Number.isFinite(n);
@@ -245,8 +249,10 @@ function print(row: StatementRow, column: StatementColumn, columns: readonly Sta
     // A figure that is not known is a dash in every view.
     const share = cell.share === undefined && known(cell.value) ? "" : statementPercent(cell.share);
     // A count or a rate has no other way to be read.
-    if (display === "pct" && unit === "money") return { main: share, ...own };
-    return { main: statementFigure(cell.value, unit, units, symbol), under: display === "both" && known(cell.value) && known(cell.share) ? share : undefined, ...own };
+    const lost = (figure: number | null | undefined, text: string) => RESULT.has(row.kind ?? "line") && unit !== "number" && (cell.good ?? goodOf(row)) === "up" && known(figure) && figure < 0 && /[1-9]/.test(text);
+    if (display === "pct" && unit === "money") return { main: share, loss: lost(cell.share, share), ...own };
+    const main = statementFigure(cell.value, unit, units, symbol);
+    return { main, loss: lost(cell.value, main), under: display === "both" && known(cell.value) && known(cell.share) ? share : undefined, ...own };
   }
   const pair = comparedIn(row, column.change, columns);
   // Its line under the figure keeps its room, so the row is as high before as after.
@@ -292,7 +298,7 @@ function figureCard(row: StatementRow, column: StatementColumn, cell: StatementC
         ]}
         difference={
           difference
-            ? { label: "Difference", value: unit === "percent" ? difference.text : formatDifference(amount, unit), percent: unit === "percent" ? undefined : difference.text || undefined, tone: unit === "percent" ? difference.tone : tone }
+            ? { label: "Difference", value: unit === "percent" ? difference.text : formatDifference(amount, unit), percent: unit === "percent" ? undefined : (cell.percentText ?? (difference.text || undefined)), tone: unit === "percent" ? difference.tone : tone }
             : undefined
         }
         notes={notes.length ? notes : undefined}
@@ -439,19 +445,43 @@ export function StatementTable({
   const keys = useFigureGrid(root, !loading && !nothing);
   // With every column in view nothing scrolls, and the head can stay under the top bar.
   const [fits, setFits] = React.useState(false);
+  const atEnd = React.useRef(!!startAtEnd);
+  const end = React.useRef({ left: 0, room: "" });
+  const toEnd = React.useCallback(() => {
+    const el = scroller.current;
+    if (!el) return;
+    el.scrollLeft = el.scrollWidth;
+    end.current = { left: el.scrollLeft, room: `${el.scrollWidth}/${el.clientWidth}` };
+  }, []);
   React.useEffect(() => {
     const el = scroller.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const measure = () => setFits(el.scrollWidth <= el.clientWidth + 1);
+    const measure = () => {
+      // Out of view, in a closed tab: it keeps its place.
+      if (!el.getClientRects().length) return;
+      setFits(el.scrollWidth <= el.clientWidth + 1);
+      if (atEnd.current) toEnd();
+      else end.current = { left: el.scrollWidth - el.clientWidth, room: `${el.scrollWidth}/${el.clientWidth}` };
+    };
+    // A turn of the phone moves the columns too: only a scroll within the same widths is someone's.
+    const scrolled = () => {
+      if (`${el.scrollWidth}/${el.clientWidth}` === end.current.room) atEnd.current = Math.abs(el.scrollLeft - end.current.left) < 2;
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     if (root.current) observer.observe(root.current);
-    return () => observer.disconnect();
-  }, []);
+    el.addEventListener("scroll", scrolled, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", scrolled);
+    };
+  }, [toEnd]);
+  // While every column is in view nothing can scroll, so it goes there again once they are not.
   React.useEffect(() => {
-    if (startAtEnd && scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth;
-  }, [startAtEnd, columns.length, loading]);
+    atEnd.current = !!startAtEnd;
+    if (startAtEnd) toEnd();
+  }, [startAtEnd, columns.length, fits, toEnd]);
 
   const firstPinned = drawn.findIndex((d) => d.column.pinned);
   const line = (d: Drawn, i: number) => d.part === "main" && (d.column.divider ?? i === firstPinned);
@@ -469,13 +499,13 @@ export function StatementTable({
       const of = columns.find((c) => c.key === column.change!.of);
       const own = row.cells?.[column.change.of];
       if (!of || own?.card !== undefined) return own?.card ?? null;
-      return figureCard(row, of, own && { ...own, good: cell?.good ?? own.good }, comparedIn(row, column.change, columns).against, columns.find((c) => c.key === column.change!.against)?.label, cardLabel, false);
+      return figureCard(row, of, own && { ...own, good: cell?.good ?? own.good, percentText: cell?.percentText }, comparedIn(row, column.change, columns).against, columns.find((c) => c.key === column.change!.against)?.label, cardLabel, false);
     }
     // A figure that has a change column stands beside the same thing on its card.
     const mate = columns.find((c) => c.change?.of === column.key && !!c.change.against === !cell?.against);
     const change = cell?.against ? undefined : mate?.change;
     const against = change ? comparedIn(row, change, columns).against : cell?.against;
-    return figureCard(row, column, cell && { ...cell, good: (mate && row.cells?.[mate.key]?.good) ?? cell.good }, against, columns.find((c) => c.key === change?.against)?.label, cardLabel, units === "full" && display !== "pct");
+    return figureCard(row, column, cell && { ...cell, good: (mate && row.cells?.[mate.key]?.good) ?? cell.good, percentText: mate && row.cells?.[mate.key]?.percentText }, against, columns.find((c) => c.key === change?.against)?.label, cardLabel, units === "full" && display !== "pct");
   };
 
   const figure = (row: StatementRow, column: StatementColumn, text: Printed, gap: boolean, noted: boolean, i: number) => {
@@ -492,7 +522,7 @@ export function StatementTable({
             text.caution && "inline-flex items-center gap-1.5",
             column.change
               ? cn(result && text.tone !== "neutral" && "font-medium", CHANGE_TONE_CLASS[text.tone ?? "neutral"])
-              : cn(result && column.tone !== "muted" ? "font-semibold" : strong, column.bold && "font-semibold", (column.tone === "muted" || kind === "subtotal") && "text-muted-foreground"),
+              : cn(result && column.tone !== "muted" ? "font-semibold" : strong, column.bold && "font-semibold", text.loss && "text-verdict-red", (column.tone === "muted" || kind === "subtotal") && "text-muted-foreground"),
             (text.main === EMPTY || cell?.text != null) && "font-normal text-muted-foreground",
             (cell?.planned || cell?.text != null) && "italic",
             cell?.planned && "text-muted-foreground",
@@ -675,11 +705,11 @@ export function StatementTable({
                             </button>
                           ) : (
                             column.hint && d.part === "main" ? (
-                              <Tooltip content={column.hint}>
+                              <Hinted hint={column.hint} tap>
                                 <span tabIndex={0} className="rounded-xs underline decoration-muted-foreground/50 decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring">
                                   {name}
                                 </span>
-                              </Tooltip>
+                              </Hinted>
                             ) : (
                               name
                             )
@@ -747,6 +777,7 @@ export function StatementTable({
                           >
                             {loading || text.loading ? (
                               <span className={cn("absolute inset-0 flex flex-col items-end", edge(i), seat(gap, noted))}>
+                                <span className="sr-only">Loading</span>
                                 <Skeleton height={10} width={d.column.change || d.part === "beside" ? 36 : 44} className={cn(both && "mt-1", kind === "headline" && "bg-foreground/8")} />
                                 {both && d.part === "main" && !d.column.change && <Skeleton height={8} width={30} className={cn("mt-2", d.column.beside && "@min-[700px]:hidden", kind === "headline" && "bg-foreground/8")} />}
                               </span>
@@ -797,6 +828,19 @@ function Named({ label, after }: { label: string; after?: React.ReactNode }) {
   );
 }
 
+/** What a name means, on hover, and read out when the name has the focus. */
+function Hinted({ hint, tap, children }: { hint: string; /** The name is not a button. */ tap?: boolean; children: React.ReactElement<{ "aria-describedby"?: string }> }) {
+  const id = React.useId();
+  return (
+    <>
+      <Tooltip content={hint} tap={tap}>{React.cloneElement(children, { "aria-describedby": id })}</Tooltip>
+      <span id={id} hidden>
+        {hint}
+      </span>
+    </>
+  );
+}
+
 /** A line's name: it opens the lines under it, or puts the line in the chart, or both. */
 function RowName({ row, kind, open, onToggle }: { row: StatementRow; kind: string; open: boolean; onToggle: () => void }) {
   const { chart, children, hint, lock } = row;
@@ -824,7 +868,7 @@ function RowName({ row, kind, open, onToggle }: { row: StatementRow; kind: strin
     ) : null;
   // The whole name cell takes the press.
   const press = "flex min-w-0 items-start gap-2 rounded-xs outline-none after:absolute after:inset-0 focus-visible:after:rounded-sm focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring";
-  let name: React.ReactElement;
+  let name: React.ReactElement<{ "aria-describedby"?: string }>;
   if (children?.length) {
     name = (
       <button type="button" aria-expanded={open} onClick={onToggle} className={press}>
@@ -857,7 +901,7 @@ function RowName({ row, kind, open, onToggle }: { row: StatementRow; kind: strin
   return (
     <span className="flex min-w-0 flex-col">
       <span className="flex min-w-0 items-start">
-        {hint ? <Tooltip content={hint}>{name}</Tooltip> : name}
+        {hint ? <Hinted hint={hint} tap={!children?.length && !chart && !row.onOpen}>{name}</Hinted> : name}
         {(children?.length || chart || row.onOpen) && locked}
         {children?.length && chart ? (
           <button type="button" aria-pressed={chart.active} aria-label={`Show ${row.label} in the chart`} onClick={chart.onSelect} className={cn("relative z-1 ml-2 mt-0.5 rounded-xs text-muted-foreground opacity-0 outline-none transition-opacity after:absolute after:-inset-1.5 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/row:opacity-100", chart.active && "text-data-1 opacity-100")}>
