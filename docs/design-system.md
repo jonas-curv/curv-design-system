@@ -1056,7 +1056,7 @@ Data display.
 | The chart | `NumberChart`, with `ChartViewSwitch` in `ChartCard`'s `controls` |
 | The card behind a figure | `FigureCard`. The chart opens its own; a `DataTable` column takes `card`; anything else is wrapped in `FigureHover` |
 | How much it moved | `ChangeFigure`; `RatingPill` for a review rating; `TrendFigure` for the last weeks in a table cell, with a `TrendCard` behind it |
-| What a total is made of | `BreakdownCard`: table, bars or pie, one height on a desktop, with more `columns` beside the value and `totals` under the parts |
+| What a total is made of | `BreakdownCard`: table, bars or pie, one height where the pie has its list beside it, with more `columns` beside the value and `totals` under the parts |
 | A statement or a month grid | `StatementTable`; `FigurePanel` for what is behind a figure |
 | Figures as text | `formatFigure`, `formatDifference`, `formatCompact` |
 

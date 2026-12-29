@@ -28,6 +28,8 @@ export interface TrendFigureProps {
   change?: FigureChange | null;
   /** What the weeks count. A percentage moves in points. */
   unit?: FigureUnit;
+  /** Decimals of a change in points, when the figure needs more than its unit has: 2 for a click rate. */
+  digits?: number;
   /** Default: by `unit`. */
   changeUnit?: ChangeUnit;
   /** Which way is better. Default `"up"`. */
@@ -35,7 +37,7 @@ export interface TrendFigureProps {
   className?: string;
 }
 
-export function TrendFigure({ values, previous, change, unit, changeUnit = unit === "percent" ? "points" : "percent", good, className }: TrendFigureProps) {
+export function TrendFigure({ values, previous, change, unit, digits, changeUnit = unit === "percent" ? "points" : "percent", good, className }: TrendFigureProps) {
   const most = Math.max(0, ...values.filter(known));
   const least = Math.min(0, ...values.filter(known));
   // Where zero is, from the top: a loss hangs under it.
@@ -55,7 +57,7 @@ export function TrendFigure({ values, previous, change, unit, changeUnit = unit 
       </span>
       {(change !== undefined || previous !== undefined) && (
         <span className="flex min-w-[58px] justify-end">
-          <ChangeFigure current={values[last]} previous={previous} change={change} unit={changeUnit} good={good} />
+          <ChangeFigure current={values[last]} previous={previous} change={change} unit={changeUnit} good={good} digits={digits} />
         </span>
       )}
     </span>

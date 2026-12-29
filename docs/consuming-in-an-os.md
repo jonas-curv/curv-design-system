@@ -286,8 +286,8 @@ be 300px wide.
 
 **Looks different after vendoring, with no code change:** seven or eight
 `SelectorTiles` stand in one row from 1200 pixels, with slightly smaller figures until
-1440. On a phone, a chart's card is as wide as its figures need and never wider than
-the screen. Stacked columns no longer show the earlier period as a mark; it is on the
+1440. On a phone, a chart's card is never wider than the screen: names and dates wrap,
+and where that is not enough a name stands over its figures. Stacked columns no longer show the earlier period as a mark; it is on the
 card. A small loss no longer costs a chart half its height. In a `StatementTable` a
 loss on a result row is red, and a change in dollars too small for its units prints
 "<1", gray and without a sign (it was "+<1"). `FilterMenu`'s `toggles` are switches.
@@ -301,7 +301,7 @@ line (a target, break-even), `settling` for the last periods that may still chan
 
 **New in `StatementTable`:** the unit `"price"` prints an average in full in every
 view. `startAtEnd` keeps the newest column in view when the columns or the width
-change, until someone scrolls. Screen readers get a name's `hint`, and "Loading" for
+change, until someone scrolls or columns are added. Screen readers get a name's `hint`, which a tap opens too, and "Loading" for
 a figure on its way. `percentText` on a change prints a word in place of its percent
 alone. `statementExport({ exact: true })` keeps cents and decimals, and `ExportMenu`
 tells its `table` which file is asked for: `"csv"` or `"pdf"`.

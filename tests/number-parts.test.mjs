@@ -944,3 +944,34 @@ test('a breakdown with more figures has one height in every view and while it lo
   assert.deepEqual([...heights], ['342']);
   assert.equal(card({ view: 'pie', columns: undefined, totals: undefined }), '244', 'without them it is what it was');
 });
+
+test('a tint is only between two periods that are there, and it is read out', async () => {
+  const chart = (band) => h(ds.NumberChart, { label: 'Sales', periods: THREE, periodNames: FULL, view: 'line', band: { label: 'Test', ...band }, metric: { label: 'Sales', values: [1, 2, 3] } });
+  for (const band of [{ from: -1, to: 2 }, { from: 0.5, to: 1.5 }, { from: 2, to: 1 }, { from: 3, to: 4 }]) {
+    const c = await mount(chart(band));
+    assert.equal(c.querySelector('.bg-data-soft'), null, JSON.stringify(band));
+  }
+  const c = await mount(chart({ from: 0, to: 0 }));
+  const plot = c.querySelector('[tabindex="0"]');
+  await act(async () => { plot.focus(); plot.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })); });
+  assert.match(c.querySelector('[aria-live]').textContent, /, Test: Sales \$1/);
+});
+
+test('a small loss takes its room from the plot, so the chart keeps its height', async () => {
+  for (const more of [undefined, [{ label: 'Orders', values: [1, 2, 3] }]]) {
+    const size = async (values) => {
+      const c = await mount(h(ds.NumberChart, { label: 'Sales', periods: THREE, periodNames: FULL, metric: { label: 'Sales', values }, more, scale: more ? 'own' : 'shared' }));
+      const plot = [...c.querySelectorAll('[aria-hidden]')].find((el) => /^[\d.]+px$/.test(el.style.height) && parseFloat(el.style.height) > 100);
+      return [parseFloat(plot.style.height), parseFloat(plot.nextElementSibling.style.marginTop) || 6];
+    };
+    const [plain, loss] = [await size([100, 50, 30]), await size([100, 50, -4.9])];
+    assert.deepEqual(plain, [176, 6]);
+    assert.ok(loss[1] > 10, 'the dates are clear of it');
+    assert.ok(Math.abs(loss[0] + loss[1] - 182) < 0.01, `${loss}`);
+  }
+});
+
+test('a trend of a click rate shows its change with the decimals it needs', async () => {
+  const c = await mount(h(ds.TrendFigure, { values: [1.2, 1.24], previous: 1.2, unit: 'percent', digits: 2 }));
+  assert.match(text(c), /0\.04 pts/);
+});

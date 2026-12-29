@@ -48,14 +48,28 @@ export interface TooltipProps {
   sideOffset?: number;
   /** Per-tooltip hover delay override (ms). */
   delay?: number;
+  /** A tap opens it too. Only for words that do nothing else when pressed. */
+  tap?: boolean;
 }
 
-export function Tooltip({ content, children, side = "top", sideOffset = 6, delay }: TooltipProps) {
+export function Tooltip({ content, children, side = "top", sideOffset = 6, delay, tap = false }: TooltipProps) {
   const providerDelay = React.useContext(DelayContext);
+  const [open, setOpen] = React.useState(false);
+  const touch = React.useRef(false);
   if (content == null || content === "") return children;
   return (
-    <T.Root>
-      <T.Trigger delay={delay ?? providerDelay ?? DEFAULT_DELAY} render={children} />
+    <T.Root {...(tap && { open, onOpenChange: setOpen })}>
+      <T.Trigger
+        delay={delay ?? providerDelay ?? DEFAULT_DELAY}
+        render={children}
+        {...(tap && {
+          closeOnClick: false,
+          onPointerDown: (event: React.PointerEvent) => {
+            touch.current = event.pointerType === "touch";
+          },
+          onClick: () => touch.current && setOpen((now) => !now),
+        })}
+      />
       <T.Portal>
         <T.Positioner side={side} sideOffset={sideOffset} className="z-50">
           <T.Popup

@@ -472,7 +472,7 @@ export function ExportMenu({ table, filename, title, subtitle, items, disabled, 
 }
 
 /** StatusNote: what to know about the figures right now, in a few words: "Shopify is 3 hours behind". A yellow dot, or none when nothing is wrong. */
-export function StatusNote({ children, caution = true, hint, action, className }: { children: React.ReactNode; caution?: boolean; /** The longer reason, on hover and focus. */ hint?: string; action?: { label: string; onClick: () => void }; className?: string }) {
+export function StatusNote({ children, caution = true, hint, action, className }: { children: React.ReactNode; caution?: boolean; /** The longer reason, on hover, focus and a tap. */ hint?: string; action?: { label: string; onClick: () => void }; className?: string }) {
   const text = (
     <span tabIndex={hint ? 0 : undefined} className={cn("min-w-0 truncate", hint && "rounded-xs underline decoration-muted-foreground/50 decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring")}>
       {children}
@@ -481,7 +481,7 @@ export function StatusNote({ children, caution = true, hint, action, className }
   return (
     <p role="status" className={cn("flex min-h-9 items-center gap-2 text-body text-muted-foreground", className)}>
       {caution && <span aria-hidden className="size-2 shrink-0 rounded-full bg-data-5" />}
-      {hint ? <Tooltip content={hint}>{text}</Tooltip> : text}
+      {hint ? <Tooltip content={hint} tap>{text}</Tooltip> : text}
       {hint && <span className="sr-only">{hint}</span>}
       {action && (
         <button type="button" onClick={action.onClick} className={buttonClasses({ variant: "ghost", size: "sm", className: "shrink-0 px-2 text-foreground" })}>

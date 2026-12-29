@@ -185,7 +185,7 @@ export interface StatementTableProps {
   expanded?: ReadonlySet<string>;
   defaultExpanded?: Iterable<string>;
   onExpandedChange?: (expanded: ReadonlySet<string>) => void;
-  /** Opens on the newest column, at the right, and stays there until someone scrolls. */
+  /** Opens on the newest column, at the right, and stays there until someone scrolls. New columns start it over. */
   startAtEnd?: boolean;
   /** Px from the top of the page where the head stays: the height of the app's top bar. */
   stickyTop?: number;
@@ -457,8 +457,11 @@ export function StatementTable({
     const el = scroller.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     const measure = () => {
+      // Out of view, in a closed tab: it keeps its place.
+      if (!el.getClientRects().length) return;
       setFits(el.scrollWidth <= el.clientWidth + 1);
       if (atEnd.current) toEnd();
+      else end.current = { left: el.scrollWidth - el.clientWidth, room: `${el.scrollWidth}/${el.clientWidth}` };
     };
     // A turn of the phone moves the columns too: only a scroll within the same widths is someone's.
     const scrolled = () => {
@@ -702,7 +705,7 @@ export function StatementTable({
                             </button>
                           ) : (
                             column.hint && d.part === "main" ? (
-                              <Hinted hint={column.hint}>
+                              <Hinted hint={column.hint} tap>
                                 <span tabIndex={0} className="rounded-xs underline decoration-muted-foreground/50 decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring">
                                   {name}
                                 </span>
@@ -826,11 +829,11 @@ function Named({ label, after }: { label: string; after?: React.ReactNode }) {
 }
 
 /** What a name means, on hover, and read out when the name has the focus. */
-function Hinted({ hint, children }: { hint: string; children: React.ReactElement<{ "aria-describedby"?: string }> }) {
+function Hinted({ hint, tap, children }: { hint: string; /** The name is not a button. */ tap?: boolean; children: React.ReactElement<{ "aria-describedby"?: string }> }) {
   const id = React.useId();
   return (
     <>
-      <Tooltip content={hint}>{React.cloneElement(children, { "aria-describedby": id })}</Tooltip>
+      <Tooltip content={hint} tap={tap}>{React.cloneElement(children, { "aria-describedby": id })}</Tooltip>
       <span id={id} hidden>
         {hint}
       </span>
@@ -898,7 +901,7 @@ function RowName({ row, kind, open, onToggle }: { row: StatementRow; kind: strin
   return (
     <span className="flex min-w-0 flex-col">
       <span className="flex min-w-0 items-start">
-        {hint ? <Hinted hint={hint}>{name}</Hinted> : name}
+        {hint ? <Hinted hint={hint} tap={!children?.length && !chart && !row.onOpen}>{name}</Hinted> : name}
         {(children?.length || chart || row.onOpen) && locked}
         {children?.length && chart ? (
           <button type="button" aria-pressed={chart.active} aria-label={`Show ${row.label} in the chart`} onClick={chart.onSelect} className={cn("relative z-1 ml-2 mt-0.5 rounded-xs text-muted-foreground opacity-0 outline-none transition-opacity after:absolute after:-inset-1.5 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/row:opacity-100", chart.active && "text-data-1 opacity-100")}>

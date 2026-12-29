@@ -109,7 +109,7 @@ export interface NumberChartProps {
   endNames?: boolean;
   /** Whether the earlier period is drawn, or on the card only. Default: drawn, but not over a stack, where it is a mark. */
   drawPrevious?: boolean;
-  /** A tint behind some periods, by index and both included: the days of a test. The label is on their card. */
+  /** A tint behind some periods, by index and both included: the days of a test. The label is on their card; a `renderCard` says it itself. */
   band?: { from: number; to: number; label: string } | null;
   /** Default `"columns"`. */
   view?: NumberChartView;
@@ -204,7 +204,7 @@ export function NumberChart({
   onSelect,
   notes,
   renderCard,
-  height = 176,
+  height: room = 176,
   loading,
   className,
 }: NumberChartProps) {
@@ -273,9 +273,13 @@ export function NumberChart({
     right: right && !(right.down ? right.ticks[i] < 1 || (scale.empty && right.ticks[i] !== 1) : scale.empty && value !== 0) ? formatAxis(right.ticks[i], second?.unit) : "",
     base: first.down ? i === 0 : value === 0,
   }));
-  // A small loss with no gridline of its own reaches a little below the lowest one: the labels make room.
-  const dip = loading || own ? 0 : (Math.max(0, ...drawn.filter(known).map((v) => y(v) - 100), ...(right ? second!.values.filter(known).map((v) => y2(v) - 100) : [])) / 100) * height;
-  const banded = band && count > 0 && band.to >= band.from && band.from < count && band.to >= 0 ? { ...band, from: Math.max(0, band.from), to: Math.min(count - 1, band.to) } : null;
+  // A small loss with no gridline of its own reaches a little below the lowest one. The labels make
+  // room, and the plot gives it, so the chart is as high as while it loaded.
+  const under = loading ? 0 : Math.max(0, ...drawn.filter(known).map((v) => y(v) - 100), ...(right ? second!.values.filter(known).map((v) => y2(v) - 100) : [])) / 100;
+  const height = under * room > 2 ? (room + 2) / (1 + under) : room;
+  const dip = under * height;
+  // Only between two periods that are there: a search that found nothing gives -1.
+  const banded = band && Number.isInteger(band.from) && Number.isInteger(band.to) && band.from >= 0 && band.from < count && band.to >= band.from ? { ...band, to: Math.min(count - 1, band.to) } : null;
   const widest = (labels: string[]) => Math.max(0, ...labels.map((l) => l.length)) * 6.6 + 14;
   const named = !!endNames && lines && !second;
   const hasRight = second !== undefined && !named;
@@ -572,7 +576,7 @@ export function NumberChart({
           )}
         </div>
 
-        <div className="relative mt-1.5 h-4 text-micro text-muted-foreground" style={dip > 4 ? { marginTop: dip + 2 } : undefined} aria-hidden>
+        <div className="relative mt-1.5 h-4 text-micro text-muted-foreground" style={dip > 2 ? { marginTop: dip + 4 } : undefined} aria-hidden>
           {!loading &&
             periods.map(
               (p, i) =>
@@ -809,7 +813,7 @@ export function NumberChart({
     const cell = (s: (typeof series)[number], i: number) => (known(at(s.values, i)) ? `${formatFigure(at(s.values, i), s.unit, s.digits)}${i >= count - (s.settling ?? 0) ? ", may still change" : ""}` : "not known");
     return (
       <div className="sr-only">
-        <div aria-live="polite">{active != null && `${periodNames[active]}: ${series.map((s) => `${s.label} ${cell(s, active)}`).join(", ")}`}</div>
+        <div aria-live="polite">{active != null && `${periodNames[active]}${banded && active >= banded.from && active <= banded.to ? `, ${banded.label}` : ""}: ${series.map((s) => `${s.label} ${cell(s, active)}`).join(", ")}`}</div>
         <table>
           <caption>{[label, ...fixed, ...(banded ? [`${banded.label} ${periodNames[banded.from]} to ${periodNames[banded.to]}`] : [])].join(", ")}</caption>
           <thead>

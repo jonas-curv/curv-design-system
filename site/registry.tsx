@@ -1854,7 +1854,7 @@ const byPo = (line) => line.po;
     group: "Data display",
     isNew: true,
     summary:
-      "One figure over time: columns, a rounded line, or columns stacked by channel, with a second figure as an ink line on its own right axis. No color key: pointing at a column, tapping it or walking there with the arrow keys opens the card that names everything in it. The tiles above it pick what it shows. `more` puts up to five figures in one chart, side by side or as lines, and a target can run across it.",
+      "One figure over time: columns, a rounded line, or columns stacked by channel, with a second figure as an ink line on its own right axis. No color key: pointing at a column, tapping it or walking there with the arrow keys opens the card that names everything in it. The tiles above it pick what it shows. It holds up to five figures, side by side or as lines, and a target can run across it.",
     usage: `import { ChartCard, ChartViewSwitch, NumberChart, SelectorTiles } from "@curvgroup/design-system";
 
 <ChartCard

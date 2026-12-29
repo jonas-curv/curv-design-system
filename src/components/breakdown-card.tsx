@@ -175,9 +175,11 @@ function Name({ item, className }: { item: BreakdownCardItem; className?: string
 /** Beside the pie from the width where the figures leave the names their room. The more figures, the later. */
 const BESIDE = [
   "@min-[480px]:flex-row",
-  "@min-[520px]:flex-row",
-  "@min-[560px]:flex-row",
-  "@min-[640px]:flex-row",
+  "@min-[540px]:flex-row",
+  "@min-[620px]:flex-row",
+  "@min-[660px]:flex-row",
+  "@min-[720px]:flex-row",
+  "@min-[800px]:flex-row",
 ];
 
 /** A name's own room beside figures that are as wide as they need: it ends in dots before it pushes one out, and never shrinks to nothing. */
@@ -293,7 +295,7 @@ export function BreakdownCard({
       </div>
 
       {loading ? (
-        <Loading view={view} tall={tall} lines={more ? lines - (view === "bars" ? totals.length : 0) : undefined} beside={listed ? BESIDE[Math.min(3, extras)] : undefined} />
+        <Loading view={view} tall={tall} lines={more ? lines - (view === "bars" ? totals.length : 0) : undefined} beside={listed ? BESIDE[Math.min(BESIDE.length - 1, extras)] : undefined} />
       ) : slices.length === 0 ? (
         <div className="grid h-[244px] place-items-center pb-13 @min-[480px]:h-[var(--body)] text-body text-muted-foreground">{empty}</div>
       ) : view === "table" ? (
@@ -372,7 +374,7 @@ export function BreakdownCard({
         </table>
         </div>
       ) : (
-        <div className={cn("flex flex-col items-center gap-4 px-4 pb-4 pt-2 @min-[480px]:min-h-[var(--body)]", listed ? BESIDE[Math.min(3, extras)] : "@min-[480px]:flex-row @min-[480px]:gap-6")}>
+        <div className={cn("flex flex-col items-center gap-4 px-4 pb-4 pt-2 @min-[480px]:min-h-[var(--body)]", listed ? BESIDE[Math.min(BESIDE.length - 1, extras)] : "@min-[480px]:flex-row @min-[480px]:gap-6")}>
           {view === "pie" && (
             <div className="relative size-[200px] shrink-0" aria-hidden>
               <React.Suspense fallback={<Ring />}>{inBrowser && drawn.length > 0 ? <Donut slices={drawn} active={active} onActive={setActive} /> : <Ring />}</React.Suspense>

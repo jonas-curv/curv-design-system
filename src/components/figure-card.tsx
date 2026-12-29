@@ -87,25 +87,43 @@ export interface FigureCardProps extends Omit<React.HTMLAttributes<HTMLDivElemen
   action?: React.ReactNode;
 }
 
+const useIsomorphicLayoutEffect = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
+
 export const FigureCard = React.forwardRef<HTMLDivElement, FigureCardProps>(
   ({ title, period, previousTitle, previousMark, tag, rows, difference, notes, action, className, ...props }, ref) => {
     const twoPeriods = previousTitle != null || rows.some((r) => r.previous !== undefined || r.change !== undefined);
     const differences = difference == null ? [] : Array.isArray(difference) ? difference : [difference];
+    const own = React.useRef<HTMLDivElement | null>(null);
+    React.useImperativeHandle(ref, () => own.current!, []);
+    // Two periods and a change are more than a phone has room for: names and dates wrap, and when
+    // that is not enough a name stands over its figures.
+    useIsomorphicLayoutEffect(() => {
+      const card = own.current;
+      if (!card || !twoPeriods) return;
+      card.removeAttribute("data-fit");
+      const style = getComputedStyle(card);
+      const room = card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) + 1;
+      const needs = () => {
+        const tracks = style.gridTemplateColumns.split(" ").map(parseFloat);
+        return tracks.reduce((sum, track) => sum + track, parseFloat(style.columnGap) * (tracks.length - 1));
+      };
+      for (const fit of ["wrap", "stack"]) if (needs() > room) card.setAttribute("data-fit", fit);
+    });
     return (
       <div
-        ref={ref}
+        ref={own}
         className={cn(
           // eslint-disable-next-line curv/no-odd-spacing -- 14 at the sides: the approved card, so two columns of figures fit beside a column on a phone
-          "grid w-max items-center gap-x-4 gap-y-1 whitespace-nowrap rounded-md border border-border bg-popover px-3.5 py-3 text-left text-body font-normal tabular-nums text-popover-foreground shadow-lg",
-          twoPeriods ? "grid-cols-[minmax(0,1fr)_auto_auto_auto]" : "min-w-[216px] grid-cols-[minmax(0,1fr)_auto_auto]",
+          "group/card grid w-max items-center gap-x-4 gap-y-1 whitespace-nowrap rounded-md border border-border bg-popover px-3.5 py-3 text-left text-body font-normal tabular-nums text-popover-foreground shadow-lg",
+          twoPeriods ? "grid-cols-[minmax(max-content,1fr)_auto_auto_auto] data-[fit=wrap]:grid-cols-[auto_auto_auto_auto] data-[fit=stack]:grid-cols-[minmax(0,1fr)_auto_auto]" : "min-w-[216px] grid-cols-[minmax(0,1fr)_auto_auto]",
           className,
         )}
         {...props}
       >
         {twoPeriods ? (
           <>
-            <span className="col-span-2 mb-1 min-w-0 whitespace-normal font-semibold">{title}</span>
-            <span className="mb-1 inline-flex items-center justify-end gap-1.5 text-muted-foreground">
+            <span className="col-span-2 mb-1 whitespace-normal font-semibold group-data-[fit=stack]/card:col-span-1">{title}</span>
+            <span className="mb-1 inline-flex items-center justify-end gap-1.5 text-right text-muted-foreground group-data-fit/card:whitespace-normal">
               {previousTitle != null && previousMark && <SeriesMark {...previousMark} />}
               {previousTitle}
             </span>
@@ -121,11 +139,11 @@ export const FigureCard = React.forwardRef<HTMLDivElement, FigureCardProps>(
         {rows.map((row, i) => (
           <React.Fragment key={row.key ?? i}>
             {row.divided && i > 0 && <span aria-hidden className="col-span-full my-1 h-px bg-border" />}
-            <span className={cn("flex min-w-0 items-center gap-2 whitespace-normal", row.strong ? "font-medium" : "text-muted-foreground")}>
+            <span className={cn("flex items-center gap-2 whitespace-normal group-data-[fit=stack]/card:col-span-full", i > 0 && !row.divided && "group-data-[fit=stack]/card:mt-1", !twoPeriods && "min-w-0", row.strong ? "font-medium" : "text-muted-foreground")}>
               {row.mark && <SeriesMark {...row.mark} />}
               {row.label}
             </span>
-            <span className={cn("text-right", row.strong ? "font-semibold" : !twoPeriods && "font-medium")}>{row.value}</span>
+            <span className={cn("text-right group-data-[fit=stack]/card:text-left", row.strong ? "font-semibold" : !twoPeriods && "font-medium")}>{row.value}</span>
             {twoPeriods ? (
               <>
                 <span className="text-right text-muted-foreground">{row.previous}</span>
@@ -141,9 +159,9 @@ export const FigureCard = React.forwardRef<HTMLDivElement, FigureCardProps>(
           const space = i === 0 && "mt-2";
           return (
             <React.Fragment key={i}>
-              <span className={cn(space)}>{d.label}</span>
-              <span className={cn("text-right font-medium", tone, space)}>{d.value}</span>
-              <span className={cn("text-right", twoPeriods && "col-span-2", tone ?? "text-muted-foreground", space)}>{d.percent}</span>
+              <span className={cn("group-data-[fit=stack]/card:col-span-full", space)}>{d.label}</span>
+              <span className={cn("text-right font-medium group-data-[fit=stack]/card:mt-0 group-data-[fit=stack]/card:text-left", tone, space)}>{d.value}</span>
+              <span className={cn("text-right group-data-[fit=stack]/card:mt-0", twoPeriods && "col-span-2", tone ?? "text-muted-foreground", space)}>{d.percent}</span>
             </React.Fragment>
           );
         })}
