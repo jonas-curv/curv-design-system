@@ -17,6 +17,7 @@ import {
   formatDifference,
   formatFigure,
   NumberChart,
+  NumberPart,
   Popover,
   RatingPill,
   SelectorTiles,
@@ -120,7 +121,9 @@ export function NumberPageDemo({ loading, start = "stacked", hub = true }: { loa
       </ChartCard>
       {hub && (
         <>
-          <ProductsDemo loading={loading} />
+          <NumberPart>
+            <ProductsDemo loading={loading} />
+          </NumberPart>
           <BreakdownDemo loading={loading} />
         </>
       )}

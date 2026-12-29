@@ -11,6 +11,7 @@ import { FigureHover } from "./figure-hover";
 import { Glyph } from "./glyphs";
 import { Skeleton } from "./skeleton";
 import { Tooltip } from "./tooltip";
+import { Grows } from "./number-part";
 
 // One row when every tile fits its figure; before that three across, and two on a phone.
 const SELECTOR_COLUMNS: Record<number, string> = {
@@ -121,111 +122,113 @@ export function SelectorTiles({ items, selected: given, onSelectedChange, max = 
   const shown = selected.filter((key) => items.some((i) => i.key === key));
   const full = max > 2 && shown.length >= max;
   return (
-    <div className={cn("@container", className)}>
-      <div role="group" aria-label={ariaLabel} aria-busy={loading || undefined} className={cn("grid gap-1 p-2", SELECTOR_COLUMNS[perRow && items.length > perRow ? perRow : Math.min(8, Math.max(1, items.length))])}>
-        {items.map((item) => {
-          const place = selected.indexOf(item.key);
-          const on = place >= 0;
-          const color = item.color ?? (max > 2 ? seriesColor(place) : place === 1 ? INK : "var(--data-1)");
-          // Every line is in use: another figure has to be put back first.
-          const spent = full && !on && !item.onOpen;
-          const missing = item.value == null || !Number.isFinite(item.value);
-          const busy = loading || item.loading;
-          const figure = <span className={cn(FIGURE, dense && DENSE, missing ? "text-muted-foreground/60" : "text-foreground")}>{missing ? EMPTY : formatFigure(item.value, item.unit, item.digits)}</span>;
-          const tile = (
-            <button
-              key={item.key}
-              type="button"
-              {...(item.onOpen ? { "aria-haspopup": "dialog" as const } : { role: "checkbox", "aria-checked": on })}
-              aria-busy={item.loading || undefined}
-              // Not `disabled`: the reason has to open on it.
-              aria-disabled={item.disabled || spent || undefined}
-              onClick={() => !item.disabled && !spent && (item.onOpen ? item.onOpen() : onSelectedChange(nextSelected(shown, item.key, max), item.key))}
-              className={cn(
-                "relative flex min-w-0 flex-col items-stretch overflow-hidden whitespace-nowrap rounded-sm pb-2 pl-3 pr-1 pt-2 text-left @min-[540px]:pr-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
-                dense && "@min-[1200px]:pl-2 @min-[1200px]:pr-1",
-                on ? "bg-muted" : !item.disabled && !spent && "hover:bg-muted/50",
-                spent && !item.disabled && "aria-disabled:cursor-default aria-disabled:opacity-100",
-              )}
-            >
-              <span className={cn("flex items-center gap-2 text-body leading-[18px]", on ? "font-medium text-foreground" : "text-muted-foreground")}>
-                {!item.onOpen && (
-                  <span
-                    aria-hidden
-                    className={cn("grid size-3.5 shrink-0 place-items-center rounded-xs border", on ? (color === INK ? "text-background" : "text-white") : "border-foreground/25")}
-                    style={on ? { background: color, borderColor: color } : undefined}
-                  >
-                    {on && (
-                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M20 6 9 17l-5-5" />
-                      </svg>
-                    )}
-                  </span>
+    <Grows>
+      <div className={cn("@container", className)}>
+        <div role="group" aria-label={ariaLabel} aria-busy={loading || undefined} className={cn("grid gap-1 p-2", SELECTOR_COLUMNS[perRow && items.length > perRow ? perRow : Math.min(8, Math.max(1, items.length))])}>
+          {items.map((item) => {
+            const place = selected.indexOf(item.key);
+            const on = place >= 0;
+            const color = item.color ?? (max > 2 ? seriesColor(place) : place === 1 ? INK : "var(--data-1)");
+            // Every line is in use: another figure has to be put back first.
+            const spent = full && !on && !item.onOpen;
+            const missing = item.value == null || !Number.isFinite(item.value);
+            const busy = loading || item.loading;
+            const figure = <span className={cn(FIGURE, dense && DENSE, missing ? "text-muted-foreground/60" : "text-foreground")}>{missing ? EMPTY : formatFigure(item.value, item.unit, item.digits)}</span>;
+            const tile = (
+              <button
+                key={item.key}
+                type="button"
+                {...(item.onOpen ? { "aria-haspopup": "dialog" as const } : { role: "checkbox", "aria-checked": on })}
+                aria-busy={item.loading || undefined}
+                // Not `disabled`: the reason has to open on it.
+                aria-disabled={item.disabled || spent || undefined}
+                onClick={() => !item.disabled && !spent && (item.onOpen ? item.onOpen() : onSelectedChange(nextSelected(shown, item.key, max), item.key))}
+                className={cn(
+                  "relative flex min-w-0 flex-col items-stretch overflow-hidden whitespace-nowrap rounded-sm pb-2 pl-3 pr-1 pt-2 text-left @min-[540px]:pr-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
+                  dense && "@min-[1200px]:pl-2 @min-[1200px]:pr-1",
+                  on ? "bg-muted" : !item.disabled && !spent && "hover:bg-muted/50",
+                  spent && !item.disabled && "aria-disabled:cursor-default aria-disabled:opacity-100",
                 )}
-                <span className="truncate">{item.label}</span>
-                {item.onOpen && <Glyph name="right" size={12} />}
-              </span>
-              <span className="mt-1 flex min-h-[26px] items-center">
-                {busy ? (
-                  <Skeleton width={104} height={20} className={cn(on && "bg-foreground/10")} />
-                ) : (
-                  // The change drops under a figure that leaves it no room; it is never cut.
-                  <span className={cn(FIGURE_LINE, dense && DENSE_LINE)}>
-                    {figure}
-                    {item.mark != null && <span className="size-5 self-center" />}
-                    {missing
-                      ? item.reason && <span className="text-caption text-muted-foreground">{item.reason}</span>
-                      : (item.change !== undefined || item.previous !== undefined) && (
-                          <ChangeFigure
-                            current={item.value}
-                            previous={item.previous}
-                            change={item.change}
-                            unit={item.changeUnit ?? (item.unit === "percent" ? "points" : "percent")}
-                            digits={item.digits}
-                            good={item.good}
-                            empty={null}
-                          />
-                        )}
-                  </span>
-                )}
-              </span>
-              {busy ? <NotesLoading count={item.notes?.length ?? 0} /> : !missing && <Notes notes={item.notes} />}
-              {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5" style={{ background: color }} />}
-            </button>
-          );
-          const whole =
-            item.card != null ? (
-              <FigureHover key={item.key} card={item.card} align="start" disabled={busy}>
-                {tile}
-              </FigureHover>
-            ) : item.reasonDetail ? (
-              <Tooltip key={item.key} content={item.reasonDetail}>
-                {tile}
-              </Tooltip>
-            ) : (
-              tile
-            );
-          if (item.mark == null) return whole;
-          // Also while it loads, or the button would be a new one and lose the focus. The same lines again, unseen and out of the way, so the mark lands in the gap the button leaves for it.
-          return (
-            <div key={item.key} className="relative grid min-w-0">
-              {whole}
-              <div hidden={busy} className={cn("pointer-events-none absolute inset-0 whitespace-nowrap pb-2 pl-3 pr-1 pt-2 @min-[540px]:pr-3", dense && "@min-[1200px]:pl-2 @min-[1200px]:pr-1")}>
-                <div aria-hidden className="h-[18px]" />
-                <div className="mt-1 flex min-h-[26px] items-center">
-                  <div className={cn(FIGURE_LINE, dense && DENSE_LINE)}>
-                    <span aria-hidden className="invisible">
-                      {figure}
+              >
+                <span className={cn("flex items-center gap-2 text-body leading-[18px]", on ? "font-medium text-foreground" : "text-muted-foreground")}>
+                  {!item.onOpen && (
+                    <span
+                      aria-hidden
+                      className={cn("grid size-3.5 shrink-0 place-items-center rounded-xs border", on ? (color === INK ? "text-background" : "text-white") : "border-foreground/25")}
+                      style={on ? { background: color, borderColor: color } : undefined}
+                    >
+                      {on && (
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M20 6 9 17l-5-5" />
+                        </svg>
+                      )}
                     </span>
-                    <span className="pointer-events-auto relative z-1 grid size-5 place-items-center self-center">{item.mark}</span>
+                  )}
+                  <span className="truncate">{item.label}</span>
+                  {item.onOpen && <Glyph name="right" size={12} />}
+                </span>
+                <span className="mt-1 flex min-h-[26px] items-center">
+                  {busy ? (
+                    <Skeleton width={104} height={20} className={cn(on && "bg-foreground/10")} />
+                  ) : (
+                    // The change drops under a figure that leaves it no room; it is never cut.
+                    <span className={cn(FIGURE_LINE, dense && DENSE_LINE)}>
+                      {figure}
+                      {item.mark != null && <span className="size-5 self-center" />}
+                      {missing
+                        ? item.reason && <span className="text-caption text-muted-foreground">{item.reason}</span>
+                        : (item.change !== undefined || item.previous !== undefined) && (
+                            <ChangeFigure
+                              current={item.value}
+                              previous={item.previous}
+                              change={item.change}
+                              unit={item.changeUnit ?? (item.unit === "percent" ? "points" : "percent")}
+                              digits={item.digits}
+                              good={item.good}
+                              empty={null}
+                            />
+                          )}
+                    </span>
+                  )}
+                </span>
+                {busy ? <NotesLoading count={item.notes?.length ?? 0} /> : !missing && <Notes notes={item.notes} />}
+                {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5" style={{ background: color }} />}
+              </button>
+            );
+            const whole =
+              item.card != null ? (
+                <FigureHover key={item.key} card={item.card} align="start" disabled={busy}>
+                  {tile}
+                </FigureHover>
+              ) : item.reasonDetail ? (
+                <Tooltip key={item.key} content={item.reasonDetail}>
+                  {tile}
+                </Tooltip>
+              ) : (
+                tile
+              );
+            if (item.mark == null) return whole;
+            // Also while it loads, or the button would be a new one and lose the focus. The same lines again, unseen and out of the way, so the mark lands in the gap the button leaves for it.
+            return (
+              <div key={item.key} className="relative grid min-w-0">
+                {whole}
+                <div hidden={busy} className={cn("pointer-events-none absolute inset-0 whitespace-nowrap pb-2 pl-3 pr-1 pt-2 @min-[540px]:pr-3", dense && "@min-[1200px]:pl-2 @min-[1200px]:pr-1")}>
+                  <div aria-hidden className="h-[18px]" />
+                  <div className="mt-1 flex min-h-[26px] items-center">
+                    <div className={cn(FIGURE_LINE, dense && DENSE_LINE)}>
+                      <span aria-hidden className="invisible">
+                        {figure}
+                      </span>
+                      <span className="pointer-events-auto relative z-1 grid size-5 place-items-center self-center">{item.mark}</span>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
-    </div>
+    </Grows>
   );
 }
 
@@ -301,94 +304,96 @@ export interface SummaryTilesProps {
 
 export function SummaryTiles({ items, selected, onSelect, loading, className, "aria-label": ariaLabel = "Results" }: SummaryTilesProps) {
   return (
-    <div className={cn("@container overflow-hidden rounded-t-lg", className)}>
-      {/* Each tile draws its own left and top hairline; the grid hides the ones on the outer edge. */}
-      <div role="group" aria-label={ariaLabel} aria-busy={loading || undefined} className={cn("-ml-px -mt-px grid", SUMMARY_COLUMNS[Math.min(6, Math.max(1, items.length))])}>
-        {items.map((item) => {
-          const on = item.key === selected;
-          const busy = loading || item.loading;
-          const missing = item.value == null || !Number.isFinite(item.value);
-          const figure = (
-            <span className={cn("text-lg font-semibold leading-8 tracking-tight tabular-nums @min-[540px]:text-figure", missing ? "text-muted-foreground/60" : "text-foreground")}>
-              {missing ? EMPTY : formatFigure(item.value, item.unit, item.digits)}
-            </span>
-          );
-          const body = (
-            <>
-              {on && <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-data-1" />}
-              <span className="flex items-baseline justify-between gap-2 text-caption font-medium text-muted-foreground">
-                <span className={cn("truncate", on && "text-data-1")}>{item.label}</span>
-                {!busy && item.share != null && <span className="hidden shrink-0 tabular-nums @min-[540px]:inline">{item.shareLabel ? `${item.share} ${item.shareLabel}` : item.share}</span>}
+    <Grows>
+      <div className={cn("@container overflow-hidden rounded-t-lg", className)}>
+        {/* Each tile draws its own left and top hairline; the grid hides the ones on the outer edge. */}
+        <div role="group" aria-label={ariaLabel} aria-busy={loading || undefined} className={cn("-ml-px -mt-px grid", SUMMARY_COLUMNS[Math.min(6, Math.max(1, items.length))])}>
+          {items.map((item) => {
+            const on = item.key === selected;
+            const busy = loading || item.loading;
+            const missing = item.value == null || !Number.isFinite(item.value);
+            const figure = (
+              <span className={cn("text-lg font-semibold leading-8 tracking-tight tabular-nums @min-[540px]:text-figure", missing ? "text-muted-foreground/60" : "text-foreground")}>
+                {missing ? EMPTY : formatFigure(item.value, item.unit, item.digits)}
               </span>
-              {/* A share that does not fit beside its figure stands under it, whole. */}
-              <span className="mt-1 flex min-h-8 flex-wrap items-center justify-between gap-x-2">
-                {busy ? (
-                  <Skeleton width={120} height={22} />
-                ) : item.mark != null ? (
-                  <span className="flex items-center gap-1.5">
-                    {figure}
-                    <span className="size-5" />
-                  </span>
-                ) : (
-                  figure
-                )}
-                {!busy && item.share != null && <span className="shrink-0 text-caption font-medium tabular-nums text-muted-foreground @min-[540px]:hidden">{item.share}</span>}
-              </span>
-              {busy ? (
-                <NotesLoading count={Math.max(1, item.notes?.length ?? 0)} />
-              ) : missing && item.reason ? (
-                <span className="mt-1 block whitespace-normal text-caption text-muted-foreground">{item.reason}</span>
-              ) : (
-                <Notes notes={item.notes} />
-              )}
-            </>
-          );
-          // From the top, so a tile with fewer lines than its neighbor keeps its figure level.
-          const shared = "relative flex min-w-0 flex-col items-stretch justify-start whitespace-nowrap border-l border-t border-border px-3.5 pb-3 pt-3.5 text-left @min-[540px]:px-4";
-          const tile = onSelect ? (
-            <button
-              key={item.key}
-              type="button"
-              aria-pressed={on}
-              disabled={item.disabled}
-              onClick={() => onSelect(item.key)}
-              className={cn(shared, "outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none")}
-            >
-              {body}
-            </button>
-          ) : (
-            <div key={item.key} className={cn(shared, item.card != null && "focus-visible:ring-inset")}>
-              {body}
-            </div>
-          );
-          const whole =
-            item.card != null ? (
-              <FigureHover key={item.key} card={item.card} align="start" disabled={busy}>
-                {tile}
-              </FigureHover>
-            ) : (
-              tile
             );
-          if (item.mark == null) return whole;
-          // As in SelectorTiles: the same line again, unseen, so the mark lands in the gap the tile leaves for it.
-          return (
-            <div key={item.key} className="relative grid min-w-0">
-              {whole}
-              <div hidden={busy} className={cn(shared, "pointer-events-none absolute inset-0 border-transparent")}>
-                <span aria-hidden className="invisible text-caption font-medium">
-                  {item.label}
+            const body = (
+              <>
+                {on && <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-data-1" />}
+                <span className="flex items-baseline justify-between gap-2 text-caption font-medium text-muted-foreground">
+                  <span className={cn("truncate", on && "text-data-1")}>{item.label}</span>
+                  {!busy && item.share != null && <span className="hidden shrink-0 tabular-nums @min-[540px]:inline">{item.shareLabel ? `${item.share} ${item.shareLabel}` : item.share}</span>}
                 </span>
-                <div className="mt-1 flex min-h-8 items-center gap-1.5">
-                  <span aria-hidden className="invisible">
-                    {figure}
+                {/* A share that does not fit beside its figure stands under it, whole. */}
+                <span className="mt-1 flex min-h-8 flex-wrap items-center justify-between gap-x-2">
+                  {busy ? (
+                    <Skeleton width={120} height={22} />
+                  ) : item.mark != null ? (
+                    <span className="flex items-center gap-1.5">
+                      {figure}
+                      <span className="size-5" />
+                    </span>
+                  ) : (
+                    figure
+                  )}
+                  {!busy && item.share != null && <span className="shrink-0 text-caption font-medium tabular-nums text-muted-foreground @min-[540px]:hidden">{item.share}</span>}
+                </span>
+                {busy ? (
+                  <NotesLoading count={Math.max(1, item.notes?.length ?? 0)} />
+                ) : missing && item.reason ? (
+                  <span className="mt-1 block whitespace-normal text-caption text-muted-foreground">{item.reason}</span>
+                ) : (
+                  <Notes notes={item.notes} />
+                )}
+              </>
+            );
+            // From the top, so a tile with fewer lines than its neighbor keeps its figure level.
+            const shared = "relative flex min-w-0 flex-col items-stretch justify-start whitespace-nowrap border-l border-t border-border px-3.5 pb-3 pt-3.5 text-left @min-[540px]:px-4";
+            const tile = onSelect ? (
+              <button
+                key={item.key}
+                type="button"
+                aria-pressed={on}
+                disabled={item.disabled}
+                onClick={() => onSelect(item.key)}
+                className={cn(shared, "outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none")}
+              >
+                {body}
+              </button>
+            ) : (
+              <div key={item.key} className={cn(shared, item.card != null && "focus-visible:ring-inset")}>
+                {body}
+              </div>
+            );
+            const whole =
+              item.card != null ? (
+                <FigureHover key={item.key} card={item.card} align="start" disabled={busy}>
+                  {tile}
+                </FigureHover>
+              ) : (
+                tile
+              );
+            if (item.mark == null) return whole;
+            // As in SelectorTiles: the same line again, unseen, so the mark lands in the gap the tile leaves for it.
+            return (
+              <div key={item.key} className="relative grid min-w-0">
+                {whole}
+                <div hidden={busy} className={cn(shared, "pointer-events-none absolute inset-0 border-transparent")}>
+                  <span aria-hidden className="invisible text-caption font-medium">
+                    {item.label}
                   </span>
-                  <span className="pointer-events-auto relative z-1 grid size-5 place-items-center">{item.mark}</span>
+                  <div className="mt-1 flex min-h-8 items-center gap-1.5">
+                    <span aria-hidden className="invisible">
+                      {figure}
+                    </span>
+                    <span className="pointer-events-auto relative z-1 grid size-5 place-items-center">{item.mark}</span>
+                  </div>
                 </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
-    </div>
+    </Grows>
   );
 }

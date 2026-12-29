@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Combobox as C } from "@base-ui/react/combobox";
 import { cn } from "../lib/cn";
+import { usePopupSize } from "./number-part";
 
 /**
  * MultiSelect — pick several options (the Linear filter pattern, on base-ui
@@ -41,6 +42,7 @@ export function MultiSelect({
   disabled,
   className,
 }: MultiSelectProps) {
+  const size = usePopupSize();
   const [internal, setInternal] = React.useState<string[]>(defaultValue ?? []);
   const selectedVals = value ?? internal;
   const selectedOptions = React.useMemo(
@@ -94,8 +96,9 @@ export function MultiSelect({
       <C.Portal>
         <C.Positioner side="bottom" align="start" sideOffset={6} className="z-50">
           <C.Popup
+            {...size}
             className={cn(
-              "max-h-[min(24rem,var(--available-height))] w-[max(var(--anchor-width),12rem)] origin-[var(--transform-origin)] overflow-hidden rounded-lg border border-border bg-popover text-body text-popover-foreground shadow-lg outline-none",
+              "max-h-[min(24rem,var(--available-height)/var(--number-scale,1))] w-[max(var(--anchor-width)/var(--number-scale,1),12rem)] origin-[var(--transform-origin)] overflow-hidden rounded-lg border border-border bg-popover text-body text-popover-foreground shadow-lg outline-none",
               "transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] data-[ending-style]:duration-100",
               "data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 motion-safe:data-[starting-style]:scale-95 motion-safe:data-[ending-style]:scale-95",
             )}

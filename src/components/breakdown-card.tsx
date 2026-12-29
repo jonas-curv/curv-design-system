@@ -9,6 +9,7 @@ import { Card } from "./card";
 import { ChangeFigure } from "./change-figure";
 import { SegmentedControl } from "./segmented-control";
 import { Skeleton } from "./skeleton";
+import { Grows } from "./number-part";
 
 export type BreakdownView = "table" | "bars" | "pie";
 
@@ -271,165 +272,167 @@ export function BreakdownCard({
   });
 
   return (
-    <Card className={cn("@container min-w-0", className)} style={{ "--body": `${body}px` } as React.CSSProperties} role="region" aria-labelledby={titleId} aria-busy={loading || undefined}>
-      <div className="flex h-[52px] items-center justify-between gap-3 pl-4 pr-3">
-        <h2 id={titleId} className="m-0 line-clamp-2 min-w-0 text-body font-semibold">
-          {title}
-        </h2>
-        <div className="flex shrink-0 items-center gap-2">
-          {actions}
-          {views.length > 1 && (
-            <SegmentedControl
-              size="sm"
-              aria-label={`${title}, view`}
-              value={view}
-              onValueChange={(v) => {
-                setActive(null);
-                setOwn(v as BreakdownView);
-                onViewChange?.(v as BreakdownView);
-              }}
-              items={views.map((v) => ({ value: v, label: VIEW_LABEL[v] }))}
-            />
-          )}
-        </div>
-      </div>
-
-      {loading ? (
-        <Loading view={view} tall={tall} lines={more ? lines - (view === "bars" ? totals.length : 0) : undefined} beside={listed ? BESIDE[Math.min(BESIDE.length - 1, extras)] : undefined} />
-      ) : slices.length === 0 ? (
-        <div className="grid h-[244px] place-items-center pb-13 @min-[480px]:h-[var(--body)] text-body text-muted-foreground">{empty}</div>
-      ) : view === "table" ? (
-        <div className="overflow-x-auto @max-[480px]:mb-2 @min-[480px]:min-h-[var(--body)]">
-        <table className={cn("w-full min-w-0 table-auto border-collapse text-body", columns.length === 0 && "@min-[480px]:table-fixed", !more && "@min-[480px]:min-h-[244px]")} aria-labelledby={titleId}>
-          <thead>
-            <tr className="h-8 border-b border-border text-caption text-muted-foreground [&>th]:font-medium">
-              <th scope="col" className="w-full pl-4 pr-1 text-left @min-[480px]:w-auto @min-[480px]:pr-2">
-                {nameLabel}
-              </th>
-              <th scope="col" className="whitespace-nowrap px-1 text-right text-foreground @min-[480px]:w-[120px] @min-[480px]:px-2">
-                {valueLabel}
-              </th>
-              {columns.map((c) => (
-                <th key={c.key} scope="col" className="whitespace-nowrap px-1 text-right @min-[480px]:w-[96px] @min-[480px]:px-2">
-                  {c.label}
-                </th>
-              ))}
-              <th scope="col" className={cn("px-1 text-right @min-[480px]:w-[84px] @min-[480px]:px-2", !hasChange && "pr-4 @min-[480px]:pr-4")}>
-                Share
-              </th>
-              {hasChange && (
-                <th scope="col" className="pl-1 pr-4 text-right @min-[480px]:w-24 @min-[480px]:pl-2">
-                  Change
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {slices.map((s) => (
-              <tr key={s.key} className={tall ? "h-11" : "h-9 @min-[480px]:h-[34px]"}>
-                <th scope="row" className="pl-4 pr-1 text-left font-normal @min-[480px]:pr-2">
-                  <Room>
-                    <Mark item={s} />
-                    <Name item={s} />
-                  </Room>
-                </th>
-                <td className={cn("px-1 @min-[480px]:px-2", figureClass(s.value))}>{tableValue(s.value)}</td>
-                {columns.map((c) => (
-                  <td key={c.key} className="whitespace-nowrap px-1 text-right tabular-nums @min-[480px]:px-2">
-                    {extra(c, s.figures)}
-                  </td>
-                ))}
-                <td className={cn("px-1 text-right tabular-nums text-muted-foreground @min-[480px]:px-2", !hasChange && "pr-4 @min-[480px]:pr-4")}>{shareText(s)}</td>
-                {hasChange && (
-                  <td className="pl-1 pr-4 @min-[480px]:pl-2">
-                    <span className="flex justify-end">{change(s)}</span>
-                  </td>
-                )}
-              </tr>
-            ))}
-            {totals.map((t, i) => (
-              <tr key={t.key} className={cn(tall ? "h-11" : "h-9 @min-[480px]:h-[34px]", i === 0 && "border-t border-border")}>
-                <th scope="row" colSpan={spans(t)} className="pl-4 pr-1 text-left font-normal @min-[480px]:pr-2">
-                  {t.label}
-                </th>
-                {spans(t) === 1 && (
-                  <>
-                    <td className={cn("px-1 @min-[480px]:px-2", figureClass(t.value ?? 0))}>{t.value === undefined ? "" : tableValue(t.value)}</td>
-                    {columns.map((c) => (
-                      <td key={c.key} className="whitespace-nowrap px-1 text-right tabular-nums @min-[480px]:px-2">
-                        {extra(c, t.figures)}
-                      </td>
-                    ))}
-                  </>
-                )}
-                <td className={cn("px-1 text-right tabular-nums text-muted-foreground @min-[480px]:px-2", !hasChange && "pr-4 @min-[480px]:pr-4")}>{totalShare(t)}</td>
-                {hasChange && (
-                  <td className="pl-1 pr-4 @min-[480px]:pl-2">
-                    <span className="flex justify-end">{totalChange(t)}</span>
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        </div>
-      ) : (
-        <div className={cn("flex flex-col items-center gap-4 px-4 pb-4 pt-2 @min-[480px]:min-h-[var(--body)]", listed ? BESIDE[Math.min(BESIDE.length - 1, extras)] : "@min-[480px]:flex-row @min-[480px]:gap-6")}>
-          {view === "pie" && (
-            <div className="relative size-[200px] shrink-0" aria-hidden>
-              <React.Suspense fallback={<Ring />}>{inBrowser && drawn.length > 0 ? <Donut slices={drawn} active={active} onActive={setActive} /> : <Ring />}</React.Suspense>
-              {lead && (
-                <div className="pointer-events-none absolute inset-[42px] flex flex-col items-center justify-center text-center">
-                  <span className="text-3xl font-semibold leading-[34px] tracking-tight tabular-nums">{formatFigure(lead.share, "percent")}</span>
-                  <span className="line-clamp-2 max-w-full text-caption text-muted-foreground">{lead.label}</span>
-                </div>
-              )}
-            </div>
-          )}
-          {listed ? drawList() : (
-          <ul
-            className={cn(
-              "m-0 w-full min-w-0 flex-1 list-none p-0 text-body",
-              // One grid for all rows, so the names' column is as wide as the longest of them.
-              view === "bars" &&
-                cn(
-                  "@min-[480px]:grid @min-[480px]:gap-x-2",
-                  barChange ? "grid grid-cols-[auto_minmax(0,1fr)_max-content_max-content] gap-x-2 @min-[480px]:grid-cols-[auto_fit-content(45%)_minmax(0,1fr)_84px_48px_72px]" : "@min-[480px]:grid-cols-[auto_fit-content(45%)_minmax(0,1fr)_84px_48px]",
-                ),
+    <Grows>
+      <Card className={cn("@container min-w-0", className)} style={{ "--body": `${body}px` } as React.CSSProperties} role="region" aria-labelledby={titleId} aria-busy={loading || undefined}>
+        <div className="flex h-[52px] items-center justify-between gap-3 pl-4 pr-3">
+          <h2 id={titleId} className="m-0 line-clamp-2 min-w-0 text-body font-semibold">
+            {title}
+          </h2>
+          <div className="flex shrink-0 items-center gap-2">
+            {actions}
+            {views.length > 1 && (
+              <SegmentedControl
+                size="sm"
+                aria-label={`${title}, view`}
+                value={view}
+                onValueChange={(v) => {
+                  setActive(null);
+                  setOwn(v as BreakdownView);
+                  onViewChange?.(v as BreakdownView);
+                }}
+                items={views.map((v) => ({ value: v, label: VIEW_LABEL[v] }))}
+              />
             )}
-            aria-labelledby={titleId}
-          >
-            {slices.map((s) => {
-              const { className: line, ...on } = row(s);
-              return (
-                <li
-                  key={s.key}
-                  {...on}
-                  className={cn(
-                    line,
-                    view === "pie"
-                      ? "grid-cols-[auto_minmax(0,1fr)_auto_48px]"
-                      : cn(barChange ? "col-span-full grid-cols-subgrid" : "grid-cols-[auto_minmax(0,1fr)_84px_48px]", "@min-[480px]:col-span-full @min-[480px]:grid-cols-subgrid"),
-                  )}
-                >
-                  <Mark item={s} />
-                  <Name item={s} className={cn(view === "bars" && "@min-[480px]:min-w-[118px]")} />
-                  {view === "bars" && (
-                    <span aria-hidden className="hidden h-2 rounded-xs bg-muted @min-[480px]:block">
-                      {s.value > 0 && <span className="block h-2 min-w-0.5 rounded-xs" style={{ width: `${(s.value / most) * 100}%`, background: s.fill }} />}
-                    </span>
-                  )}
-                  <span className={figureClass(s.value)}>{formatFigure(s.value, unit)}</span>
-                  <span className={cn("text-right tabular-nums text-muted-foreground", barChange && "hidden @min-[480px]:inline")}>{shareText(s)}</span>
-                  {barChange && <span className="flex justify-end">{change(s)}</span>}
-                </li>
-              );
-            })}
-          </ul>
-          )}
+          </div>
         </div>
-      )}
-    </Card>
+
+        {loading ? (
+          <Loading view={view} tall={tall} lines={more ? lines - (view === "bars" ? totals.length : 0) : undefined} beside={listed ? BESIDE[Math.min(BESIDE.length - 1, extras)] : undefined} />
+        ) : slices.length === 0 ? (
+          <div className="grid h-[244px] place-items-center pb-13 @min-[480px]:h-[var(--body)] text-body text-muted-foreground">{empty}</div>
+        ) : view === "table" ? (
+          <div className="overflow-x-auto @max-[480px]:mb-2 @min-[480px]:min-h-[var(--body)]">
+          <table className={cn("w-full min-w-0 table-auto border-collapse text-body", columns.length === 0 && "@min-[480px]:table-fixed", !more && "@min-[480px]:min-h-[244px]")} aria-labelledby={titleId}>
+            <thead>
+              <tr className="h-8 border-b border-border text-caption text-muted-foreground [&>th]:font-medium">
+                <th scope="col" className="w-full pl-4 pr-1 text-left @min-[480px]:w-auto @min-[480px]:pr-2">
+                  {nameLabel}
+                </th>
+                <th scope="col" className="whitespace-nowrap px-1 text-right text-foreground @min-[480px]:w-[120px] @min-[480px]:px-2">
+                  {valueLabel}
+                </th>
+                {columns.map((c) => (
+                  <th key={c.key} scope="col" className="whitespace-nowrap px-1 text-right @min-[480px]:w-[96px] @min-[480px]:px-2">
+                    {c.label}
+                  </th>
+                ))}
+                <th scope="col" className={cn("px-1 text-right @min-[480px]:w-[84px] @min-[480px]:px-2", !hasChange && "pr-4 @min-[480px]:pr-4")}>
+                  Share
+                </th>
+                {hasChange && (
+                  <th scope="col" className="pl-1 pr-4 text-right @min-[480px]:w-24 @min-[480px]:pl-2">
+                    Change
+                  </th>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {slices.map((s) => (
+                <tr key={s.key} className={tall ? "h-11" : "h-9 @min-[480px]:h-[34px]"}>
+                  <th scope="row" className="pl-4 pr-1 text-left font-normal @min-[480px]:pr-2">
+                    <Room>
+                      <Mark item={s} />
+                      <Name item={s} />
+                    </Room>
+                  </th>
+                  <td className={cn("px-1 @min-[480px]:px-2", figureClass(s.value))}>{tableValue(s.value)}</td>
+                  {columns.map((c) => (
+                    <td key={c.key} className="whitespace-nowrap px-1 text-right tabular-nums @min-[480px]:px-2">
+                      {extra(c, s.figures)}
+                    </td>
+                  ))}
+                  <td className={cn("px-1 text-right tabular-nums text-muted-foreground @min-[480px]:px-2", !hasChange && "pr-4 @min-[480px]:pr-4")}>{shareText(s)}</td>
+                  {hasChange && (
+                    <td className="pl-1 pr-4 @min-[480px]:pl-2">
+                      <span className="flex justify-end">{change(s)}</span>
+                    </td>
+                  )}
+                </tr>
+              ))}
+              {totals.map((t, i) => (
+                <tr key={t.key} className={cn(tall ? "h-11" : "h-9 @min-[480px]:h-[34px]", i === 0 && "border-t border-border")}>
+                  <th scope="row" colSpan={spans(t)} className="pl-4 pr-1 text-left font-normal @min-[480px]:pr-2">
+                    {t.label}
+                  </th>
+                  {spans(t) === 1 && (
+                    <>
+                      <td className={cn("px-1 @min-[480px]:px-2", figureClass(t.value ?? 0))}>{t.value === undefined ? "" : tableValue(t.value)}</td>
+                      {columns.map((c) => (
+                        <td key={c.key} className="whitespace-nowrap px-1 text-right tabular-nums @min-[480px]:px-2">
+                          {extra(c, t.figures)}
+                        </td>
+                      ))}
+                    </>
+                  )}
+                  <td className={cn("px-1 text-right tabular-nums text-muted-foreground @min-[480px]:px-2", !hasChange && "pr-4 @min-[480px]:pr-4")}>{totalShare(t)}</td>
+                  {hasChange && (
+                    <td className="pl-1 pr-4 @min-[480px]:pl-2">
+                      <span className="flex justify-end">{totalChange(t)}</span>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          </div>
+        ) : (
+          <div className={cn("flex flex-col items-center gap-4 px-4 pb-4 pt-2 @min-[480px]:min-h-[var(--body)]", listed ? BESIDE[Math.min(BESIDE.length - 1, extras)] : "@min-[480px]:flex-row @min-[480px]:gap-6")}>
+            {view === "pie" && (
+              <div className="relative size-[200px] shrink-0" aria-hidden>
+                <React.Suspense fallback={<Ring />}>{inBrowser && drawn.length > 0 ? <Donut slices={drawn} active={active} onActive={setActive} /> : <Ring />}</React.Suspense>
+                {lead && (
+                  <div className="pointer-events-none absolute inset-[42px] flex flex-col items-center justify-center text-center">
+                    <span className="text-3xl font-semibold leading-[34px] tracking-tight tabular-nums">{formatFigure(lead.share, "percent")}</span>
+                    <span className="line-clamp-2 max-w-full text-caption text-muted-foreground">{lead.label}</span>
+                  </div>
+                )}
+              </div>
+            )}
+            {listed ? drawList() : (
+            <ul
+              className={cn(
+                "m-0 w-full min-w-0 flex-1 list-none p-0 text-body",
+                // One grid for all rows, so the names' column is as wide as the longest of them.
+                view === "bars" &&
+                  cn(
+                    "@min-[480px]:grid @min-[480px]:gap-x-2",
+                    barChange ? "grid grid-cols-[auto_minmax(0,1fr)_max-content_max-content] gap-x-2 @min-[480px]:grid-cols-[auto_fit-content(45%)_minmax(0,1fr)_84px_48px_72px]" : "@min-[480px]:grid-cols-[auto_fit-content(45%)_minmax(0,1fr)_84px_48px]",
+                  ),
+              )}
+              aria-labelledby={titleId}
+            >
+              {slices.map((s) => {
+                const { className: line, ...on } = row(s);
+                return (
+                  <li
+                    key={s.key}
+                    {...on}
+                    className={cn(
+                      line,
+                      view === "pie"
+                        ? "grid-cols-[auto_minmax(0,1fr)_auto_48px]"
+                        : cn(barChange ? "col-span-full grid-cols-subgrid" : "grid-cols-[auto_minmax(0,1fr)_84px_48px]", "@min-[480px]:col-span-full @min-[480px]:grid-cols-subgrid"),
+                    )}
+                  >
+                    <Mark item={s} />
+                    <Name item={s} className={cn(view === "bars" && "@min-[480px]:min-w-[118px]")} />
+                    {view === "bars" && (
+                      <span aria-hidden className="hidden h-2 rounded-xs bg-muted @min-[480px]:block">
+                        {s.value > 0 && <span className="block h-2 min-w-0.5 rounded-xs" style={{ width: `${(s.value / most) * 100}%`, background: s.fill }} />}
+                      </span>
+                    )}
+                    <span className={figureClass(s.value)}>{formatFigure(s.value, unit)}</span>
+                    <span className={cn("text-right tabular-nums text-muted-foreground", barChange && "hidden @min-[480px]:inline")}>{shareText(s)}</span>
+                    {barChange && <span className="flex justify-end">{change(s)}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+            )}
+          </div>
+        )}
+      </Card>
+    </Grows>
   );
 
   /** Beside a pie: the share first, as the slices show it, then the value and the other figures, under their names. */
