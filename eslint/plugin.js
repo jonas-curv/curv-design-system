@@ -269,7 +269,146 @@ const noHyphenMinus = {
   },
 };
 
+/* ---- number pages: one chart, one way to write a figure ---- */
+
+const TEST_FILE = /\.(?:test|spec|stories)\.[cm]?[jt]sx?$/;
+
+const allTypes = (specifiers) => specifiers.length > 0 && specifiers.every((s) => s.importKind === "type" || s.exportKind === "type");
+
+const noRawRecharts = {
+  meta: {
+    type: "problem",
+    docs: { description: "Disallow a chart built on recharts; the shared parts draw every chart of figures." },
+    schema: [],
+    messages: {
+      noRawRecharts: 'A new chart on recharts: use NumberChart (over time) or BreakdownCard (table, bars, pie) from "@curvgroup/design-system". They bring the axes, the card on hover, loading and dark mode.',
+    },
+  },
+  create(context) {
+    if (TEST_FILE.test(context.filename)) return {};
+    const check = (node, source) => {
+      if (source?.type === "Literal" && typeof source.value === "string" && /^recharts(?:\/|$)/.test(source.value)) context.report({ node, messageId: "noRawRecharts" });
+    };
+    return {
+      ImportDeclaration(node) {
+        if (node.importKind !== "type" && !allTypes(node.specifiers)) check(node, node.source);
+      },
+      ExportNamedDeclaration(node) {
+        if (node.exportKind !== "type" && !allTypes(node.specifiers)) check(node, node.source);
+      },
+      ExportAllDeclaration(node) {
+        if (node.exportKind !== "type") check(node, node.source);
+      },
+      ImportExpression(node) {
+        check(node, node.source);
+      },
+      CallExpression(node) {
+        if (node.callee.type === "Identifier" && node.callee.name === "require") check(node, node.arguments[0]);
+      },
+    };
+  },
+};
+
+/** Without `as const`, `satisfies` and `!`. */
+const bare = (node) => (/^TS(?:As|Satisfies|NonNull)Expression$/.test(node?.type ?? "") ? bare(node.expression) : node);
+
+const named = (node) => (node?.type === "Identifier" ? node.name : node?.type === "Literal" ? String(node.value) : undefined);
+
+/** `{ style: "currency" }`, `{ style: "percent" }`, `{ notation: "compact" }`: a figure, not a plain count or a date. */
+const isFigureFormat = (node, style = /^(?:currency|percent)$/) =>
+  bare(node)?.type === "ObjectExpression" &&
+  bare(node).properties.some((p) => {
+    const value = p.type === "Property" ? bare(p.value) : undefined;
+    return value?.type === "Literal" && ((named(p.key) === "style" && style.test(value.value)) || (named(p.key) === "notation" && value.value === "compact"));
+  });
+
+/** `x.toFixed(1)`, `x.toLocaleString()`, `money.format(x)` or `Math.round(x)`: which one, or undefined. */
+const printedBy = (node) => {
+  const inner = node?.type === "ChainExpression" ? node.expression : bare(node);
+  if (inner?.type === "ConditionalExpression") return printedBy(inner.consequent) ?? printedBy(inner.alternate);
+  if (inner?.type === "LogicalExpression") return printedBy(inner.left) ?? printedBy(inner.right);
+  const name = inner?.type === "CallExpression" && inner.callee.type === "MemberExpression" ? named(inner.callee.property) : undefined;
+  if (/^(?:round|floor|ceil)$/.test(name ?? "") && named(inner.callee.object) === "Math") return "round";
+  // Three decimals and more place something on a drawing; nobody reads them.
+  if (name === "toFixed" && Number(named(inner.arguments[0]) ?? 0) > 2) return undefined;
+  return name === "toFixed" || name === "toLocaleString" || name === "format" ? name : undefined;
+};
+
+// `width: ${share.toFixed(1)}%` is a length, not a figure.
+const CSS_LENGTH = /^(?:width|height|left|right|top|bottom|inset|flexBasis|transform|translate|background|background(?:Size|Position|Image)|margin(?:Left|Right|Top|Bottom)?|padding(?:Left|Right|Top|Bottom)?|gridTemplate(?:Columns|Rows)|clipPath|flex|gap|offset|r|[cd]?[xy][12]?|(?:min|max)(?:Width|Height))$|^--/;
+function isLength(node) {
+  for (let at = node.parent; at; at = at.parent) {
+    if (at.type === "JSXAttribute") return /^(?:style|className)$/.test(at.name.name) || CSS_LENGTH.test(at.name.name);
+    if (at.type === "Property" && CSS_LENGTH.test(named(at.key) ?? "")) return true;
+    if (at.type === "AssignmentExpression") return at.left.type === "MemberExpression" && CSS_LENGTH.test(named(at.left.property) ?? "");
+    if (at.type === "CallExpression" && at.callee.type === "MemberExpression" && named(at.callee.property) === "setProperty") return true;
+    if (at.type === "VariableDeclarator") return CSS_LENGTH.test(named(at.id) ?? "");
+    if (at.type === "ReturnStatement" || at.type.endsWith("Function") || at.type === "FunctionDeclaration") return false;
+  }
+  return false;
+}
+
+const noHandMadeNumber = {
+  meta: {
+    type: "problem",
+    docs: { description: "Disallow money, percents and short figures formatted by hand; the shared formatters write every figure." },
+    schema: [],
+    messages: {
+      noHandMadeNumber:
+        'A figure formatted by hand: use formatFigure, formatCompact or formatDifference from "@curvgroup/design-system" (in server code from "@curvgroup/design-system/table"), so it is written the same on every page. An export or text that is read back may keep its own: disable this line there.',
+    },
+  },
+  create(context) {
+    if (TEST_FILE.test(context.filename)) return {};
+    const report = (node) => {
+      if (!isLength(node)) context.report({ node, messageId: "noHandMadeNumber" });
+    };
+    /** Text, a printed number, text: is it "$1,300" or "4.2%"? */
+    const isFigure = (before, printed, after) => {
+      const by = printedBy(printed);
+      if (!by) return false;
+      return /\$$/.test(before ?? "") || ((by === "toFixed" || by === "round") && /^(?:%|[KMk]\b)/.test(after ?? ""));
+    };
+    const literal = (node) => (node?.type === "Literal" && typeof node.value === "string" ? node.value : undefined);
+    const call = (node) => {
+      const { callee } = node;
+      if (callee.type !== "MemberExpression") return;
+      const intl = named(callee.object) === "Intl" && named(callee.property) === "NumberFormat";
+      if ((intl || named(callee.property) === "toLocaleString") && node.arguments.some((a) => isFigureFormat(a))) report(node);
+    };
+    // Options kept for later: `const usd = { style: "currency", currency: "USD" }`.
+    const kept = (node) => {
+      if (isFigureFormat(node.init, /^currency$/)) report(node.init);
+    };
+    const children = (node) =>
+      node.children.forEach((child, i) => {
+        if (child.type !== "JSXExpressionContainer") return;
+        const text = (at) => (at?.type === "JSXText" ? at.value : at?.type === "JSXExpressionContainer" ? literal(at.expression) : undefined);
+        if (isFigure(text(node.children[i - 1]), child.expression, text(node.children[i + 1]))) report(child);
+      });
+    return {
+      VariableDeclarator: kept,
+      NewExpression: call,
+      CallExpression: call,
+      TemplateLiteral(node) {
+        const text = (i) => node.quasis[i].value.cooked ?? "";
+        if (node.expressions.some((e, i) => isFigure(text(i), e, text(i + 1)))) report(node);
+      },
+      BinaryExpression(node) {
+        if (node.operator !== "+") return;
+        const before = literal(node.left) ?? (node.left.type === "BinaryExpression" ? literal(node.left.right) : undefined);
+        if (isFigure(before, node.right) || isFigure(undefined, node.left, literal(node.right))) report(node);
+        else if (node.left.type === "BinaryExpression" && isFigure(undefined, node.left.right, literal(node.right))) report(node);
+      },
+      JSXElement: children,
+      JSXFragment: children,
+    };
+  },
+};
+
 const rules = {
+  "no-raw-recharts": noRawRecharts,
+  "no-hand-made-number": noHandMadeNumber,
   "no-hyphen-minus": noHyphenMinus,
   "no-arbitrary-text-size": makeClassRule({
     description:

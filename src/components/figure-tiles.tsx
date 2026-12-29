@@ -7,6 +7,7 @@ import { formatFigure, type FigureUnit } from "../lib/figure-format";
 import { ChangeFigure } from "./change-figure";
 import { EMPTY } from "./data-table/format";
 import { FigureHover } from "./figure-hover";
+import { Glyph } from "./glyphs";
 import { Skeleton } from "./skeleton";
 import { Tooltip } from "./tooltip";
 
@@ -18,7 +19,12 @@ const SELECTOR_COLUMNS: Record<number, string> = {
   4: "grid-cols-2 @min-[720px]:grid-cols-4",
   5: "grid-cols-2 @min-[540px]:grid-cols-3 @min-[900px]:grid-cols-5",
   6: "grid-cols-2 @min-[540px]:grid-cols-3 @min-[1080px]:grid-cols-6",
+  7: "grid-cols-2 @min-[540px]:grid-cols-3 @min-[720px]:grid-cols-4 @min-[1240px]:grid-cols-7",
+  8: "grid-cols-2 @min-[720px]:grid-cols-4",
 };
+
+const FIGURE = "text-section font-semibold leading-[26px] tracking-tight tabular-nums @min-[356px]:text-lg @min-[356px]:leading-[26px] @min-[540px]:text-title @min-[540px]:leading-[26px]";
+const FIGURE_LINE = "flex flex-wrap items-baseline gap-x-1.5 @min-[540px]:gap-x-2";
 
 export interface SelectorTile {
   key: string;
@@ -43,6 +49,12 @@ export interface SelectorTile {
   notes?: SummaryTileNote[];
   /** What the figure is made of, on hover and on focus: a `FigureCard`. */
   card?: React.ReactNode | (() => React.ReactNode);
+  /** Right after the figure, 20 by 20: a marker with a popover of its own. It stands outside the tile's button. */
+  mark?: React.ReactNode;
+  /** The tile opens something, like a list in a drawer, and is never in the chart. */
+  onOpen?: () => void;
+  /** This figure alone is still on its way. */
+  loading?: boolean;
   disabled?: boolean;
 }
 
@@ -73,52 +85,57 @@ export function nextSelected(selected: readonly string[], key: string, max: 1 | 
   return first === undefined || max === 1 ? [key] : [first, key];
 }
 
-export function SelectorTiles({ items, selected, onSelectedChange, max = 2, loading, className, "aria-label": ariaLabel = "Figures" }: SelectorTilesProps) {
+export function SelectorTiles({ items, selected: given, onSelectedChange, max = 2, loading, className, "aria-label": ariaLabel = "Figures" }: SelectorTilesProps) {
+  const selected = given.filter((key) => !items.find((item) => item.key === key)?.onOpen);
   return (
     <div className={cn("@container", className)}>
-      <div role="group" aria-label={ariaLabel} aria-busy={loading || undefined} className={cn("grid gap-1 p-2", SELECTOR_COLUMNS[Math.min(6, Math.max(1, items.length))])}>
+      <div role="group" aria-label={ariaLabel} aria-busy={loading || undefined} className={cn("grid gap-1 p-2", SELECTOR_COLUMNS[Math.min(8, Math.max(1, items.length))])}>
         {items.map((item) => {
           const place = selected.indexOf(item.key);
           const on = place >= 0;
           const color = place === 1 ? "var(--foreground)" : "var(--data-1)";
           const missing = item.value == null || !Number.isFinite(item.value);
+          const busy = loading || item.loading;
+          const figure = <span className={cn(FIGURE, missing ? "text-muted-foreground/60" : "text-foreground")}>{missing ? EMPTY : formatFigure(item.value, item.unit)}</span>;
           const tile = (
             <button
               key={item.key}
               type="button"
-              role="checkbox"
-              aria-checked={on}
+              {...(item.onOpen ? { "aria-haspopup": "dialog" as const } : { role: "checkbox", "aria-checked": on })}
+              aria-busy={item.loading || undefined}
               // Not `disabled`: the reason has to open on it.
               aria-disabled={item.disabled || undefined}
-              onClick={() => !item.disabled && onSelectedChange(nextSelected(selected, item.key, max))}
+              onClick={() => !item.disabled && (item.onOpen ? item.onOpen() : onSelectedChange(nextSelected(selected, item.key, max)))}
               className={cn(
                 "relative flex min-w-0 flex-col items-stretch overflow-hidden whitespace-nowrap rounded-sm pb-2 pl-3 pr-1 pt-2 text-left @min-[540px]:pr-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
                 on ? "bg-muted" : !item.disabled && "hover:bg-muted/50",
               )}
             >
               <span className={cn("flex items-center gap-2 text-body leading-[18px]", on ? "font-medium text-foreground" : "text-muted-foreground")}>
-                <span
-                  aria-hidden
-                  className={cn("grid size-3.5 shrink-0 place-items-center rounded-xs border", on ? (place === 1 ? "text-background" : "text-white") : "border-foreground/25")}
-                  style={on ? { background: color, borderColor: color } : undefined}
-                >
-                  {on && (
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M20 6 9 17l-5-5" />
-                    </svg>
-                  )}
-                </span>
+                {!item.onOpen && (
+                  <span
+                    aria-hidden
+                    className={cn("grid size-3.5 shrink-0 place-items-center rounded-xs border", on ? (place === 1 ? "text-background" : "text-white") : "border-foreground/25")}
+                    style={on ? { background: color, borderColor: color } : undefined}
+                  >
+                    {on && (
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M20 6 9 17l-5-5" />
+                      </svg>
+                    )}
+                  </span>
+                )}
                 <span className="truncate">{item.label}</span>
+                {item.onOpen && <Glyph name="right" size={12} />}
               </span>
               <span className="mt-1 flex min-h-[26px] items-center">
-                {loading ? (
+                {busy ? (
                   <Skeleton width={104} height={20} className={cn(on && "bg-foreground/10")} />
                 ) : (
                   // The change drops under a figure that leaves it no room; it is never cut.
-                  <span className="flex flex-wrap items-baseline gap-x-1.5 @min-[540px]:gap-x-2">
-                    <span className={cn("text-section font-semibold leading-[26px] tracking-tight tabular-nums @min-[356px]:text-lg @min-[356px]:leading-[26px] @min-[540px]:text-title @min-[540px]:leading-[26px]", missing ? "text-muted-foreground/60" : "text-foreground")}>
-                      {missing ? EMPTY : formatFigure(item.value, item.unit)}
-                    </span>
+                  <span className={FIGURE_LINE}>
+                    {figure}
+                    {item.mark != null && <span className="size-5 self-center" />}
                     {missing
                       ? item.reason && <span className="text-caption text-muted-foreground">{item.reason}</span>
                       : (item.change !== undefined || item.previous !== undefined) && (
@@ -134,23 +151,39 @@ export function SelectorTiles({ items, selected, onSelectedChange, max = 2, load
                   </span>
                 )}
               </span>
-              {loading ? <NotesLoading count={item.notes?.length ?? 0} /> : !missing && <Notes notes={item.notes} />}
+              {busy ? <NotesLoading count={item.notes?.length ?? 0} /> : !missing && <Notes notes={item.notes} />}
               {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5" style={{ background: color }} />}
             </button>
           );
-          if (item.card != null) {
-            return (
-              <FigureHover key={item.key} card={item.card} align="start" disabled={loading}>
+          const whole =
+            item.card != null ? (
+              <FigureHover key={item.key} card={item.card} align="start" disabled={busy}>
                 {tile}
               </FigureHover>
+            ) : item.reasonDetail ? (
+              <Tooltip key={item.key} content={item.reasonDetail}>
+                {tile}
+              </Tooltip>
+            ) : (
+              tile
             );
-          }
-          return item.reasonDetail ? (
-            <Tooltip key={item.key} content={item.reasonDetail}>
-              {tile}
-            </Tooltip>
-          ) : (
-            tile
+          if (item.mark == null) return whole;
+          // Also while it loads, or the button would be a new one and lose the focus. The same lines again, unseen and out of the way, so the mark lands in the gap the button leaves for it.
+          return (
+            <div key={item.key} className="relative grid min-w-0">
+              {whole}
+              <div hidden={busy} className="pointer-events-none absolute inset-0 whitespace-nowrap pb-2 pl-3 pr-1 pt-2 @min-[540px]:pr-3">
+                <div aria-hidden className="h-[18px]" />
+                <div className="mt-1 flex min-h-[26px] items-center">
+                  <div className={FIGURE_LINE}>
+                    <span aria-hidden className="invisible">
+                      {figure}
+                    </span>
+                    <span className="pointer-events-auto relative z-1 grid size-5 place-items-center self-center">{item.mark}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
           );
         })}
       </div>

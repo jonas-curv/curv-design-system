@@ -69,6 +69,7 @@ export function BarBreakdown({
           <span className="relative z-[1] w-16 shrink-0 text-right font-medium tabular-nums text-foreground">{formatValue(item.value)}</span>
           {showPercent && (
             <span className="relative z-[1] w-12 shrink-0 text-right tabular-nums text-muted-foreground">
+              {/* eslint-disable-next-line curv/no-hand-made-number -- whole percents, as this part always had */}
               {Math.round((item.value / total) * 100)}%
             </span>
           )}

@@ -1,13 +1,16 @@
 import * as React from "react";
 import {
   BreakdownDemo,
+  BreakdownListDemo,
   ChangeDemo,
   FigureCardDemo,
   NumberChartStatesDemo,
   NumberPageDemo,
   ProductsDemo,
+  ResultsDemo,
   RatingDemo,
   StatementChartDemo,
+  TileKindsDemo,
 } from "./number-demos";
 import { DayControls, MonthControls, NavControls } from "./control-demos";
 import { MonthGridDemo, StatementDemo, StatementKindsDemo, StatementPageDemo } from "./statement-demos";
@@ -1952,6 +1955,7 @@ const byPo = (line) => line.po;
       { title: "Against the plan", canvas: "plain", render: () => <StatementChartDemo /> },
       { title: "Against last year", canvas: "plain", render: () => <StatementChartDemo against="year" /> },
       { title: "As a line", canvas: "plain", render: () => <StatementChartDemo start="line" /> },
+      { title: "A marker, a card, a goal and a list", canvas: "plain", render: () => <TileKindsDemo /> },
     ],
   },
   {
@@ -1971,6 +1975,7 @@ const byPo = (line) => line.po;
 />`,
     demos: [
       { title: "Pie and bars", canvas: "plain", render: () => <BreakdownDemo /> },
+      { title: "Long names, with the change", canvas: "plain", render: () => <BreakdownListDemo /> },
       { title: "Loading", canvas: "plain", render: () => <BreakdownDemo loading /> },
     ],
   },
@@ -1997,6 +2002,7 @@ const byPo = (line) => line.po;
     demos: [
       { title: "Two periods, one figure, an open month", canvas: "surface", render: () => <FigureCardDemo /> },
       { title: "In a table", canvas: "plain", render: () => <ProductsDemo /> },
+      { title: "Results, with something to press in the card", canvas: "plain", render: () => <ResultsDemo /> },
     ],
   },
   {

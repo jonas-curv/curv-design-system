@@ -202,40 +202,28 @@ Application rules:
   (`border-verdict-*/25`) + a coloured icon — suffused, not washed (the
   Geist/Polaris pattern). No left accent stripe. A page still has at most one
   large emphasized surface.
-- Charts: a page's figures go in **`NumberChart`**, whose series colors are the
-  `data-1` to `data-5` tokens (blue, orange, teal, purple, yellow, gray for the rest). A
-  channel keeps its color on every page (`CHANNEL_COLOR`). **Never verdict red or
-  green for a category**: a red brand segment reads as "bad", not "brand". The
-  points below about `LineChart` hold where that smaller primitive still draws a
-  trend; it keeps the `chart-*` tokens.
-- **Period-over-period is a convention, not per-page wiring.** Flag the prior
-  window's series `comparison: true` and it styles itself — muted + dashed in the
-  `chart-prev` hue — and the tooltip gains a signed "% from comparison" delta on
-  the current series (the Shopify hover). Don't hand-restyle a gray dashed line on
-  every chart; flag exactly one series. The delta is the one sanctioned
-  verdict-coloured mark on a chart: set `deltaTone="up-positive"` (default — a
-  rise is green: conversion, revenue) or `"down-positive"` (a fall is green: CPL,
-  CPA, cost); the arrow always points the literal direction, only the colour
-  flips. **Scope lives with what it governs:** the metric dropdown sits on the
-  `ChartCard` (it changes only the chart); a page-wide date range + comparison
-  period belong in the *page* header (they re-scope every chart, table, and tile
-  at once) — never a per-chart date picker when the page has more than one widget.
+- **Chart colors name a series, they never judge it.** `NumberChart` and
+  `BreakdownCard` take `data-1` to `data-5` (blue, orange, teal, purple, yellow)
+  and gray for the rest. A channel keeps its color on every page
+  (`CHANNEL_COLOR`). **Never green or red for a category**: a red brand reads as
+  "bad", not as "brand".
+- **Green and red belong to a change, and the page says which way is better**:
+  see [Number pages](#number-pages).
+- **What a control changes decides where it stands.** Period, filter and compare
+  change the whole page, so they stand in its `ControlRow`, once. What only the
+  chart changes (columns or line) stands in the `ChartCard`. What the chart shows
+  is picked from the tiles over it, never from a dropdown.
 - **Y-axis: never more than 5 gridlines.** 5 is the target; when a clean coarser
-  step covers the range in 3–4 lines, take that (never pad to 5). Values use
-  "nice" 1/2/2.5/5×10ⁿ steps. Line charts may drop the zero baseline
-  (`yBaseline="auto"`) for large clustered values; **bars never do** — a
-  truncated bar lies. (Both rules live in `chart.tsx`'s `niceTicks` + the
-  `LineChart`/`BarChart` primitives.)
-- **A chart-sized surface must be interactive — otherwise it's a `Sparkline`.** A
-  full chart frame promises you can *read values off it* (hover → crosshair +
-  shared tooltip + per-series dots; `LineChart`/`BarChart` do this). A big frame
-  with a static line and no hover is the worst of both worlds — it *looks* like a
-  chart but answers nothing (a real regression we shipped). If a trend is just a
-  **glyph** — shape/direction at a glance, no exact values needed — use a
-  **`Sparkline` at sparkline size** beside the number; never blow one up to chart
-  size to fill space. Interactive chart when the user reads values; `Sparkline`
-  when they only need the shape. **Never render a chart-sized element that can't
-  be hovered.**
+  step covers the range in 3 or 4, take that. Values use 1/2/2.5/5×10ⁿ steps.
+  Columns always start at zero: a cut column lies.
+- **A chart-sized surface answers a pointer, a tap and the arrow keys; otherwise
+  it is a `Sparkline`.** A full frame promises that values can be read off it.
+  When only the shape matters, put a `Sparkline` beside the number, at its own
+  size.
+- **`LineChart` and `BarChart` are the plain ones** behind charts made before
+  0.10.0, on the `chart-*` tokens. A new chart of figures is a `NumberChart`. In
+  the old ones, flag the earlier window `comparison: true` (one series) and say
+  which way is better with `deltaTone`.
 - **Color marks exceptions, not the field.** Never wash a whole column or table
   with verdict tints — a column where every cell is green/amber/red carries no
   signal, and amber-everywhere reads as noise. Tint **only meaningful deviations
@@ -269,7 +257,8 @@ check with a 1.5px line when green, otherwise a 6px dot). Never hand-build it
 - A word or two. Not for counts, plain categories (stage, product type, brand),
   people, prices or dates. Brand stays a small colored dot. A judged figure (a
   margin ratio, days on hand) may wear a tinted pill (`StatusPill` or `Badge`,
-  never hand-built).
+  never hand-built). In a table of results against goals it is `plain`: no mark,
+  6px corners, and the cell's label or card says the result in words.
 - **Color is an exception, not wallpaper.** Where nearly every row would carry the
   same red or amber pill, keep a dot and text.
 
@@ -368,43 +357,10 @@ after a short rest or at once on keyboard focus (Escape closes it), and never on
 click. A stat that links to its report takes `href` (whole card is a real
 anchor, ↗ affordance on hover). Progressive disclosure, not denser cards.
 
-**A StatCard can drive a chart (the toggle tile).** Give it `onSelectedChange`
-and the whole tile becomes one `aria-pressed` button: a small checkbox swatch
-in the series `color` before the label (filled on, outlined off), a soft
-`bg-muted` surface when selected and a 2px series bar along its bottom edge.
-Without `onSelectedChange` nothing changes. Put the tiles in a `StatGroup`
-above a `ChartCard` and give each `LineChart` series the matching colour (the
-tile takes a CSS colour or token var, the chart a `text-*` class):
-
-```tsx
-const [on, setOn] = useState(["revenue"]);
-const kpis = [
-  { key: "revenue", label: "Revenue", value: "$2.4M", color: "var(--chart-1)", text: "text-chart-1", data: revenue },
-  { key: "orders", label: "Orders", value: "1,204", color: "var(--chart-2)", text: "text-chart-2", data: orders },
-];
-
-<StatGroup>
-  {kpis.map((k) => (
-    <StatCard
-      key={k.key}
-      label={k.label}
-      value={k.value}
-      color={k.color}
-      selected={on.includes(k.key)}
-      onSelectedChange={(next) => setOn((cur) => (next ? [...cur, k.key] : cur.filter((x) => x !== k.key)))}
-    />
-  ))}
-</StatGroup>
-<ChartCard title="Trend">
-  <LineChart
-    xLabels={days}
-    series={kpis.filter((k) => on.includes(k.key)).map((k) => ({ label: k.label, data: k.data, className: k.text }))}
-  />
-</ChartCard>
-```
-
-The hint button and `breakdown` stay usable on a toggle tile; a toggle wins
-over `href`. Keeping at least one series on is the page's call, not the tile's.
+**Tiles that drive a chart are `SelectorTiles`** (or `SummaryTiles` over a
+statement), in the `ChartCard` with their `NumberChart`: see
+[Number pages](#number-pages). A `StatCard` with `onSelectedChange` still
+switches a series on and off where a page has one, but do not start there.
 
 **Table headers never wrap or truncate.** A header is the key to its whole
 column, so it must stay fully readable — `whitespace-nowrap`, and if a label is
@@ -1112,6 +1068,8 @@ Data display.
   by side with each channel, or one figure against its plan or last year. On a
   phone a tap opens it over the chart; the arrow keys walk through it; a screen
   reader gets a table.
+- **A channel or a brand keeps its color on every page**: `CHANNEL_COLOR`,
+  `parts[].color`, and `metric.color` when it is shown alone.
 - **A missing figure is a gap, never a 0.** Pass `null`. A line breaks there, a
   column is absent, the tile shows a dash and its `reason`.
 - **An amount is never cut.** Where a tile is narrow its notes go to a second line.
@@ -1130,7 +1088,17 @@ Data display.
   chart and the breakdown, never swap them for a spinner. With no figures the
   chart keeps its lines and labels only the zero.
 
+- **Money is whole dollars.** A price per something small (CPM, CPA) is
+  `unit="cents"`: "$27.94".
+- **Every figure is written by the shared formatters**: `formatFigure` in full,
+  `formatCompact` where it is a reference ("vs plan $8.28M"), `formatDifference`
+  with its sign. Server code takes them from `@curvgroup/design-system/table`.
+
 Recharts draws the pie and loads only when a pie shows. Pages never import it.
+Two lint rules hold the line for new code: `curv/no-raw-recharts` and
+`curv/no-hand-made-number`. What an app had before is on its own list
+([how](consuming-in-an-os.md#3-wire-the-eslint-config-this-is-the-enforcement)) and moves over when its page
+is next worked on.
 
 ## Choosing a control: segmented vs dropdown vs tabs
 
@@ -1218,7 +1186,7 @@ one way so every dropdown in the app matches (never a native `<select>`):
   p-1 text-body text-foreground shadow-lg outline-none`.
 - **Item** — `flex items-center justify-between gap-3 rounded-sm px-2 py-1.5
   outline-none data-[highlighted]:bg-accent`; the selected item shows a trailing
-  `Check` (14px). The P&L brand + chart-metric pickers are the reference.
+  `Check` (14px). `ChoiceMenu` is the reference.
 
 ## Overlays & feedback — the interaction layer
 

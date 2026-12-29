@@ -82,10 +82,12 @@ export interface FigureCardProps extends Omit<React.HTMLAttributes<HTMLDivElemen
   difference?: FigureCardDifference | FigureCardDifference[];
   /** A line each, muted: "Jan to Nov, not yet closed". */
   notes?: React.ReactNode[];
+  /** Something to press, like "Show 4 ads". The `FigureHover` around it then needs `interactive`. */
+  action?: React.ReactNode;
 }
 
 export const FigureCard = React.forwardRef<HTMLDivElement, FigureCardProps>(
-  ({ title, period, previousTitle, previousMark, tag, rows, difference, notes, className, ...props }, ref) => {
+  ({ title, period, previousTitle, previousMark, tag, rows, difference, notes, action, className, ...props }, ref) => {
     const twoPeriods = previousTitle != null || rows.some((r) => r.previous !== undefined || r.change !== undefined);
     const differences = difference == null ? [] : Array.isArray(difference) ? difference : [difference];
     return (
@@ -149,6 +151,7 @@ export const FigureCard = React.forwardRef<HTMLDivElement, FigureCardProps>(
             {note}
           </span>
         ))}
+        {action != null && <span className="col-span-full mt-2 flex">{action}</span>}
       </div>
     );
   },

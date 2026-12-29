@@ -11,6 +11,9 @@ import { cn } from "../lib/cn";
 const OPEN_DELAY = 120;
 const WARM_FOR = 400;
 let lastClosedAt = 0;
+// A card with something to press waits this long for the pointer to reach it. Another card opening ends the wait.
+const REACH = 100;
+let waiting: (() => void) | null = null;
 
 const FOCUSABLE = new Set(["a", "button", "input", "select", "summary", "textarea"]);
 
@@ -102,44 +105,112 @@ export interface FigureHoverProps {
   highlight?: boolean;
   /** False when a tap already does something, like open the row: it then opens no card. */
   tap?: boolean;
+  /** The card has something to press: it stays while the pointer or the focus is in it. Tab goes from the figure into it, Escape comes back. */
+  interactive?: boolean;
   disabled?: boolean;
 }
 
-export function FigureHover({ card, children, side = "bottom", align = "end", highlight, tap = true, disabled }: FigureHoverProps) {
+export function FigureHover({ card, children, side = "bottom", align = "end", highlight, tap = true, interactive, disabled }: FigureHoverProps) {
   const inGrid = React.useContext(GridContext);
   const id = React.useId();
   const [anchor, setAnchor] = React.useState<Element | null>(null);
   const [open, setOpen] = React.useState(false);
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   const touched = React.useRef(false);
+  const popup = React.useRef<HTMLDivElement>(null);
+  const over = React.useRef(false);
 
-  const show = React.useCallback((delay: number) => {
-    clearTimeout(timer.current);
-    if (delay === 0) setOpen(true);
-    else timer.current = setTimeout(() => setOpen(true), delay);
-  }, []);
   const hide = React.useCallback(() => {
+    // The focus was in the card: it goes back to the figure, not to the top of the page.
+    if (popup.current?.contains(popup.current.ownerDocument.activeElement)) (anchor as HTMLElement | null)?.focus({ preventScroll: true });
     clearTimeout(timer.current);
+    over.current = false;
+    if (waiting === hide) waiting = null;
     setOpen((was) => {
       if (was) lastClosedAt = Date.now();
       return false;
     });
-  }, []);
-  React.useEffect(() => () => clearTimeout(timer.current), []);
+  }, [anchor]);
+  const show = React.useCallback(
+    (delay: number) => {
+      clearTimeout(timer.current);
+      const up = () => {
+        if (waiting && waiting !== hide) waiting();
+        setOpen(true);
+      };
+      if (delay === 0) up();
+      else timer.current = setTimeout(up, delay);
+    },
+    [hide],
+  );
+  /** The pointer left the figure or its card. It may be on its way to the other. */
+  const leave = () => {
+    if (!interactive || !open) return hide();
+    over.current = false;
+    lastClosedAt = Date.now();
+    clearTimeout(timer.current);
+    waiting = hide;
+    // With the focus in it, only another card opening puts it away.
+    if (popup.current?.contains(popup.current.ownerDocument.activeElement)) return;
+    timer.current = setTimeout(hide, REACH);
+  };
+  const inCard = (target: EventTarget | null) => target instanceof Node && !!popup.current?.contains(target);
+  React.useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      if (waiting === hide) waiting = null;
+    },
+    [hide],
+  );
   // Switched off while it is up, as when its figure opens a panel: gone, or it would answer the panel's Escape.
   if (disabled && open) setOpen(false);
+  React.useEffect(() => {
+    if (disabled) hide();
+  }, [disabled, hide]);
+
+  /**
+   * What the card's button opens gives the focus back to where it was, and by then
+   * the card is gone. So the figure has the focus while the button does its work.
+   */
+  const press = (e: React.MouseEvent) => {
+    if (!(e.target instanceof Element) || !e.target.closest("a,button") || !anchor) return;
+    const from = anchor.ownerDocument.activeElement;
+    (anchor as HTMLElement).focus({ preventScroll: true });
+    setTimeout(() => {
+      // Nothing opened: the button has it again.
+      if (from instanceof HTMLElement && inCard(from) && anchor.ownerDocument.activeElement === anchor) from.focus({ preventScroll: true });
+    });
+  };
 
   // Escape, a tap elsewhere and a scroll on a phone all put the card away.
   React.useEffect(() => {
     if (!open || !anchor) return;
     const away = (e: Event) => {
-      if (!(e.target instanceof Node) || !anchor.contains(e.target)) hide();
+      if (!(e.target instanceof Node) || !(anchor.contains(e.target) || popup.current?.contains(e.target))) hide();
     };
     const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      // Only the card: not also the dialog around it, or the table's selection.
-      e.stopPropagation();
-      hide();
+      const card = interactive ? popup.current : null;
+      const inside = !!card?.contains(doc.activeElement);
+      if (e.key === "Escape") {
+        // Only the card: not also the dialog around it, or the table's selection.
+        e.stopPropagation();
+        if (inside) (anchor as HTMLElement).focus();
+        hide();
+        return;
+      }
+      if (e.key !== "Tab" || !card || e.altKey || e.metaKey || e.ctrlKey) return;
+      // The card is drawn elsewhere in the page, but for the Tab key it comes right after its figure.
+      const stops = Array.from(card.querySelectorAll<HTMLElement>("a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex='0']"));
+      const here = stops.indexOf(doc.activeElement as HTMLElement);
+      const next = inside ? stops[here + (e.shiftKey ? -1 : 1)] : doc.activeElement === anchor && !e.shiftKey ? stops[0] : undefined;
+      if (next || (inside && e.shiftKey)) {
+        e.preventDefault();
+        (next ?? (anchor as HTMLElement)).focus();
+      } else if (inside) {
+        // Past the last one: from the figure on, to whatever comes after it.
+        (anchor as HTMLElement).focus();
+        hide();
+      }
     };
     const doc = anchor.ownerDocument;
     doc.addEventListener("pointerdown", away);
@@ -148,7 +219,7 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
       doc.removeEventListener("pointerdown", away);
       doc.removeEventListener("keydown", key, true);
     };
-  }, [open, anchor, hide]);
+  }, [open, anchor, hide, interactive]);
 
   const content = open && !disabled ? (typeof card === "function" ? card() : card) : null;
   const shown = content != null && content !== false;
@@ -181,7 +252,7 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
               show(Date.now() - lastClosedAt < WARM_FOR ? 0 : OPEN_DELAY);
             },
             onPointerLeave: (e) => {
-              if (e.pointerType !== "touch") hide();
+              if (e.pointerType !== "touch") leave();
             },
             onPointerDown: (e) => {
               touched.current = e.pointerType === "touch";
@@ -196,7 +267,9 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
             onFocus: (e) => {
               if (e.currentTarget.matches(":focus-visible")) show(0);
             },
-            onBlur: hide,
+            onBlur: (e) => {
+              if (!inCard(e.relatedTarget) && !over.current) hide();
+            },
           },
         ),
   });
@@ -205,10 +278,32 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
     <>
       {element}
       {shown && (
-        <T.Root open disableHoverablePopup>
+        <T.Root open disableHoverablePopup={!interactive}>
           <T.Portal>
-            <T.Positioner anchor={anchor} side={side} align={align} sideOffset={4} collisionPadding={16} className="pointer-events-none z-50">
-              <T.Popup id={id} role="tooltip" className="[&>*]:max-w-[calc(100vw-32px)]">
+            <T.Positioner anchor={anchor} side={side} align={align} sideOffset={interactive ? 0 : 4} collisionPadding={16} className={cn("z-50", !interactive && "pointer-events-none")}>
+              <T.Popup
+                ref={popup}
+                id={id}
+                role={interactive ? "group" : "tooltip"}
+                // The gap to the figure is part of the card, so the pointer never leaves both on its way.
+                className={cn("[&>*]:max-w-[calc(100vw-32px)]", interactive && "data-[side=bottom]:pt-1 data-[side=left]:pr-1 data-[side=right]:pl-1 data-[side=top]:pb-1")}
+                {...(interactive && {
+                  onPointerEnter: () => {
+                    clearTimeout(timer.current);
+                    if (waiting === hide) waiting = null;
+                    over.current = true;
+                  },
+                  onPointerLeave: (e: React.PointerEvent) => {
+                    if (e.pointerType !== "touch") leave();
+                  },
+                  onClickCapture: press,
+                  // React hands a press in the card on to the row the figure stands in.
+                  onClick: (e: React.MouseEvent) => e.stopPropagation(),
+                  onBlur: (e: React.FocusEvent) => {
+                    if (!inCard(e.relatedTarget) && e.relatedTarget !== anchor && !over.current) hide();
+                  },
+                })}
+              >
                 {content}
               </T.Popup>
             </T.Positioner>

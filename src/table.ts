@@ -38,5 +38,8 @@ export {
   type FormatPercentOptions,
   type FormatDateOptions,
 } from "./components/data-table/format";
+// The figures of a number page, for a server component, an email or a route.
+export { formatFigure, formatDifference, formatCompact, formatAxis, formatRatio, type FigureUnit } from "./lib/figure-format";
+export { changeTone, changeOf, figureChange, type ChangeTone, type ChangeUnit, type FigureChange, type MetricDirection } from "./lib/change";
 export { StatusPill, type StatusPillProps, type StatusPillTone } from "./components/status-pill";
 export { cn } from "./lib/cn";

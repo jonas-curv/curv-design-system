@@ -20,6 +20,8 @@ export interface BreakdownCardItem {
   previous?: number | null;
   /** A change that is already worked out, or null when there is none to tell. */
   change?: FigureChange | null;
+  /** A word in place of a change: "New", "n/m". */
+  changeLabel?: string;
   /** Default: the series colors that are still free, in order. A channel reads its own from `CHANNEL_COLOR`. */
   color?: SeriesColor;
   /** Everything else together: gray. */
@@ -53,6 +55,10 @@ export interface BreakdownCardProps {
   defaultView?: BreakdownView;
   view?: BreakdownView;
   onViewChange?: (view: BreakdownView) => void;
+  /** The change also stands at the end of each bar. On a phone it takes the place of the share, which the table has. */
+  changeInBars?: boolean;
+  /** Rows 44 high in every view, for a list that has the room. */
+  tall?: boolean;
   /** Before the view switch. */
   actions?: React.ReactNode;
   loading?: boolean;
@@ -144,6 +150,8 @@ export function BreakdownCard({
   defaultView,
   view: controlled,
   onViewChange,
+  changeInBars,
+  tall,
   actions,
   loading,
   empty = "No results",
@@ -164,14 +172,17 @@ export function BreakdownCard({
   const slices: Slice[] = items.map((item, i) => ({ ...item, fill: fills[i], share: whole > 0 ? (item.value / whole) * 100 : 0 }));
   const drawn = slices.filter((s) => s.value > 0);
   const lead = drawn.find((s) => s.key === active) ?? drawn.reduce<Slice | null>((a, b) => (a && a.value >= b.value ? a : b), null);
-  const hasChange = items.some((i) => i.previous !== undefined || i.change !== undefined);
+  const hasChange = items.some((i) => i.previous !== undefined || i.change !== undefined || i.changeLabel !== undefined);
   const shareText = (s: Slice) => (whole > 0 && s.value >= 0 ? formatFigure(s.share, "percent") : "");
   const figureClass = (v: number) => cn("text-right font-medium tabular-nums", v < 0 && "text-verdict-red");
+
+  const change = (s: Slice) => <ChangeFigure current={s.value} previous={s.previous} change={s.change} label={s.changeLabel} unit={unit === "percent" ? "points" : "percent"} good={good} />;
+  const barChange = view === "bars" && changeInBars && hasChange;
 
   const row = (s: Slice) => ({
     onPointerEnter: () => setActive(s.key),
     onPointerLeave: () => setActive(null),
-    className: cn("-mx-2 grid h-9 items-center gap-2 rounded-sm px-2 sm:h-[34px]", active === s.key && "bg-muted"),
+    className: cn("-mx-2 grid items-center gap-2 rounded-sm px-2", tall ? "h-11" : "h-9 sm:h-[34px]", active === s.key && "bg-muted"),
   });
 
   return (
@@ -199,7 +210,7 @@ export function BreakdownCard({
       </div>
 
       {loading ? (
-        <Loading view={view} />
+        <Loading view={view} tall={tall} />
       ) : slices.length === 0 ? (
         <div className="grid h-[244px] place-items-center pb-13 text-body text-muted-foreground">{empty}</div>
       ) : view === "table" ? (
@@ -224,7 +235,7 @@ export function BreakdownCard({
           </thead>
           <tbody>
             {slices.map((s) => (
-              <tr key={s.key} className="h-9 @min-[480px]:h-[34px]">
+              <tr key={s.key} className={tall ? "h-11" : "h-9 @min-[480px]:h-[34px]"}>
                 <th scope="row" className="max-w-0 pl-4 pr-1 text-left font-normal @min-[480px]:max-w-none @min-[480px]:pr-2">
                   <span className="flex min-w-0 items-center gap-2">
                     <Mark item={s} />
@@ -235,9 +246,7 @@ export function BreakdownCard({
                 <td className={cn("px-1 text-right tabular-nums text-muted-foreground @min-[480px]:px-2", !hasChange && "pr-4 @min-[480px]:pr-4")}>{shareText(s)}</td>
                 {hasChange && (
                   <td className="pl-1 pr-4 @min-[480px]:pl-2">
-                    <span className="flex justify-end">
-                      <ChangeFigure current={s.value} previous={s.previous} change={s.change} unit={unit === "percent" ? "points" : "percent"} good={good} />
-                    </span>
+                    <span className="flex justify-end">{change(s)}</span>
                   </td>
                 )}
               </tr>
@@ -257,24 +266,41 @@ export function BreakdownCard({
               )}
             </div>
           )}
-          <ul className="m-0 w-full min-w-0 flex-1 list-none p-0 text-body" aria-labelledby={titleId}>
+          <ul
+            className={cn(
+              "m-0 w-full min-w-0 flex-1 list-none p-0 text-body",
+              // One grid for all rows, so the names' column is as wide as the longest of them.
+              view === "bars" &&
+                cn(
+                  "@min-[480px]:grid @min-[480px]:gap-x-2",
+                  barChange ? "grid grid-cols-[auto_minmax(0,1fr)_max-content_max-content] gap-x-2 @min-[480px]:grid-cols-[auto_fit-content(45%)_minmax(0,1fr)_84px_48px_72px]" : "@min-[480px]:grid-cols-[auto_fit-content(45%)_minmax(0,1fr)_84px_48px]",
+                ),
+            )}
+            aria-labelledby={titleId}
+          >
             {slices.map((s) => {
               const { className: line, ...on } = row(s);
               return (
                 <li
                   key={s.key}
                   {...on}
-                  className={cn(line, view === "pie" ? "grid-cols-[auto_minmax(0,1fr)_auto_48px]" : "grid-cols-[auto_minmax(0,1fr)_84px_48px] @min-[480px]:grid-cols-[auto_118px_minmax(0,1fr)_84px_48px]")}
+                  className={cn(
+                    line,
+                    view === "pie"
+                      ? "grid-cols-[auto_minmax(0,1fr)_auto_48px]"
+                      : cn(barChange ? "col-span-full grid-cols-subgrid" : "grid-cols-[auto_minmax(0,1fr)_84px_48px]", "@min-[480px]:col-span-full @min-[480px]:grid-cols-subgrid"),
+                  )}
                 >
                   <Mark item={s} />
-                  <Name item={s} />
+                  <Name item={s} className={cn(view === "bars" && "@min-[480px]:min-w-[118px]")} />
                   {view === "bars" && (
                     <span aria-hidden className="hidden h-2 rounded-xs bg-muted @min-[480px]:block">
                       {s.value > 0 && <span className="block h-2 min-w-0.5 rounded-xs" style={{ width: `${(s.value / most) * 100}%`, background: s.fill }} />}
                     </span>
                   )}
                   <span className={figureClass(s.value)}>{formatFigure(s.value, unit)}</span>
-                  <span className="text-right tabular-nums text-muted-foreground">{shareText(s)}</span>
+                  <span className={cn("text-right tabular-nums text-muted-foreground", barChange && "hidden @min-[480px]:inline")}>{shareText(s)}</span>
+                  {barChange && <span className="flex justify-end">{change(s)}</span>}
                 </li>
               );
             })}
@@ -285,9 +311,9 @@ export function BreakdownCard({
   );
 }
 
-function Loading({ view }: { view: BreakdownView }) {
+function Loading({ view, tall }: { view: BreakdownView; tall?: boolean }) {
   return (
-    <div className={cn("flex flex-col items-center gap-4 px-4 pb-4 pt-2 @min-[480px]:h-[244px] @min-[480px]:flex-row @min-[480px]:gap-6")}>
+    <div className={cn("flex flex-col items-center gap-4 px-4 pb-4 pt-2 @min-[480px]:min-h-[244px] @min-[480px]:flex-row @min-[480px]:gap-6")}>
       {view === "pie" && (
         <div className="shrink-0">
           <Ring pulse />
@@ -295,7 +321,7 @@ function Loading({ view }: { view: BreakdownView }) {
       )}
       <div className="w-full flex-1">
         {[112, 76, 96, 84, 68, 90].map((width, i) => (
-          <div key={i} className="flex h-9 items-center gap-2 sm:h-[34px]">
+          <div key={i} className={cn("flex items-center gap-2", tall ? "h-11" : "h-9 sm:h-[34px]")}>
             <Skeleton width={8} height={8} />
             <Skeleton width={width} height={14} />
             <Skeleton width={72} height={14} className="ml-auto" />

@@ -14,6 +14,8 @@ import curvPlugin from "./plugin.js";
  *   strict     every rule errors. The target once an app is clean.
  *   migration  every rule warns. For an app still clearing the older rules.
  *
+ * `existing(lists)` lets the files an app already had keep a rule off.
+ *
  *   export default [ ...curv, /* your app rules *​/ ];
  *
  * It only carries the design-language guards. Framework rules (React, Next,
@@ -35,6 +37,9 @@ const RULES = {
   "curv/no-hand-tinted-pill": "warn",
   // New in 0.9.4.
   "curv/no-hyphen-minus": "warn",
+  // New in 0.12.0, for what is new: list what an app already has with `existing`.
+  "curv/no-raw-recharts": "warn",
+  "curv/no-hand-made-number": "warn",
 };
 
 const every = (severity) => Object.fromEntries(Object.keys(RULES).map((rule) => [rule, severity]));
@@ -50,6 +55,20 @@ const preset = (rules) => [
     rules,
   },
 ];
+
+// A path is not a pattern: `app/(app)/[id]/page.tsx` has brackets of its own.
+const asPattern = (path) => path.replace(/[\\*?[\]{}()!@+|]/g, "\\$&");
+
+/**
+ * What an app had before a rule: these files keep what they do, and every other
+ * file is held to the rule. Take a file off its list when it moves over.
+ *
+ *   existing({ "curv/no-raw-recharts": ["components/OldChart.tsx"] })
+ */
+export const existing = (lists) =>
+  Object.entries(lists)
+    .filter(([, files]) => files.length > 0)
+    .map(([rule, files]) => ({ files: files.map(asPattern), rules: { [rule]: "off" } }));
 
 export const recommended = preset(RULES);
 export const strict = preset(every("error"));

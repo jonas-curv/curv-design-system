@@ -53,6 +53,7 @@ It is fine tuning: calmer, not different. Nobody should have to relearn a screen
 | Financial statement or month grid | `StatementTable`. Only results carry a dollar sign, and only results are green or red. No tinted cells. |
 | Chart over a page's figures | `NumberChart` in a `ChartCard`, with `SelectorTiles` or `SummaryTiles` over it. No color key: the card on hover names everything. |
 | A figure people may ask about | Opens its card on hover, on focus and on a tap (`card` on a `DataTable` column, `FigureHover` elsewhere). |
+| New chart, new number format | Never recharts, never `$${n.toFixed()}`: the shared chart and `formatFigure`. Lint warns. |
 | Lines | Rounded (`NumberChart` does it), and they break where a figure is not known. A missing figure is never drawn as 0. |
 
 ## What a color means

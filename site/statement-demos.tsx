@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button, ChartCard, ChartViewSwitch, ChoiceMenu, CompareMenu, ControlRow, DisplaySwitch, EmptyState, ExportMenu, FigurePanel, FilterMenu, MonthPeriodStepper, NumberChart, SegmentedControl, StatementTable, SummaryTiles, changeTone, figureChange, formatCompact, statementExport, type MonthPeriod, type NumberChartView, useFigurePanel, type FigureMove, type StatementCell, type StatementColumn, type StatementDisplay, type StatementRow, type StatementUnits } from "../src/index";
+import { Button, ChartCard, ChartViewSwitch, ChoiceMenu, CompareMenu, ControlRow, DisplaySwitch, EmptyState, ExportMenu, FigurePanel, FilterMenu, MonthPeriodStepper, NumberChart, SegmentedControl, StatementTable, SummaryTiles, changeTone, figureChange, formatCompact, formatFigure, statementExport, type MonthPeriod, type NumberChartView, useFigurePanel, type FigureMove, type StatementCell, type StatementColumn, type StatementDisplay, type StatementRow, type StatementUnits } from "../src/index";
 
 /* Every name and figure here is made up. */
 
@@ -128,7 +128,7 @@ function Panel({ at, waiting, ...props }: { at: string; waiting?: boolean } & Re
       title={title}
       period={`${month} 2026`}
       value={s.now[i]}
-      share={`${((s.now[i] / SALES[i]) * 100).toFixed(1)}% margin`}
+      share={`${formatFigure((s.now[i] / SALES[i]) * 100, "percent")} margin`}
       loading={waiting}
       bases={[
         { key: "plan", label: "Plan", value: s.plan[i], moves: movesOf(result, i, (x) => x.plan[i]) },
@@ -283,7 +283,7 @@ export function StatementPageDemo({ view: firstView = "months", loading }: { vie
             onSelect={setMetric}
             items={results.map(([key, name, s]) => {
               const now = total(s.now), plan = total(s.plan);
-              return { key, label: name, value: now, share: key === "revenue" ? undefined : `${((now / total(SALES)) * 100).toFixed(1)}%`, shareLabel: "margin", notes: [{ lead: figureChange(now, plan)?.signedText, tone: changeTone(now - plan), text: `vs plan ${formatCompact(plan)}` }] };
+              return { key, label: name, value: now, share: key === "revenue" ? undefined : formatFigure((now / total(SALES)) * 100, "percent"), shareLabel: "margin", notes: [{ lead: figureChange(now, plan)?.signedText, tone: changeTone(now - plan), text: `vs plan ${formatCompact(plan)}` }] };
             })}
           />
         }

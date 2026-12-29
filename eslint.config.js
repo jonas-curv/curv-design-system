@@ -1,5 +1,5 @@
 // This repo dogfoods its own shared config — the same guards every OS app gets.
-import curv, { strict } from "./eslint/index.js";
+import curv, { existing, strict } from "./eslint/index.js";
 
 export default [
   { ignores: ["dist/**", "node_modules/**"] },
@@ -12,4 +12,9 @@ export default [
     files: ["src/components/shell/{top-bar,sidebar,app-frame,account-menu,notification-bell}.tsx"],
     rules: { "curv/no-odd-radius": "off", "curv/no-odd-spacing": "off" },
   },
+  // The parts the two number rules point to, and what was here before them.
+  ...existing({
+    "curv/no-raw-recharts": ["src/components/breakdown-card.tsx"],
+    "curv/no-hand-made-number": ["src/lib/statement-format.ts", "src/components/chart.tsx", "site/registry.tsx"],
+  }),
 ];

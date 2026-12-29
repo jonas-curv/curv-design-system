@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Linter } from 'eslint';
-import curv, { strict, migration, recommended } from '../eslint/index.js';
+import curv, { existing, strict, migration, recommended } from '../eslint/index.js';
 
 const lint = (code, config = strict) => new Linter({ configType: 'flat' }).verify(code, config, { filename: 'page.tsx' });
 const rules = messages => messages.map(m => m.ruleId);
@@ -79,7 +79,7 @@ test('presets: default keeps the older rules as errors and starts the new ones a
   assert.deepEqual(severity(strict), { 'curv/no-uppercase-utility': 2, 'curv/no-arbitrary-text-size': 2, 'curv/no-wide-tracking': 2 });
   assert.deepEqual(severity(migration), { 'curv/no-uppercase-utility': 1, 'curv/no-arbitrary-text-size': 1, 'curv/no-wide-tracking': 1 });
   for (const config of [curv, strict, migration]) {
-    assert.deepEqual(Object.keys(config[0].rules).sort(), ['curv/no-arbitrary-text-size', 'curv/no-border-and-shadow', 'curv/no-hand-tinted-pill', 'curv/no-hyphen-minus', 'curv/no-odd-radius', 'curv/no-odd-spacing', 'curv/no-palette-utility', 'curv/no-raw-hex', 'curv/no-uppercase-utility', 'curv/no-wide-tracking']);
+    assert.deepEqual(Object.keys(config[0].rules).sort(), ['curv/no-arbitrary-text-size', 'curv/no-border-and-shadow', 'curv/no-hand-made-number', 'curv/no-hand-tinted-pill', 'curv/no-hyphen-minus', 'curv/no-odd-radius', 'curv/no-odd-spacing', 'curv/no-palette-utility', 'curv/no-raw-hex', 'curv/no-raw-recharts', 'curv/no-uppercase-utility', 'curv/no-wide-tracking']);
   }
 });
 
@@ -194,4 +194,71 @@ test('no-hyphen-minus: a hyphen as the minus before "$" in a template string war
     assert.deepEqual(rules(lint(file(ok))), [], ok);
   }
   assert.equal(lint(file('`-$${n}`'), curv)[0].severity, 1);
+});
+
+/* ---- number pages (0.12.0) ---- */
+
+test('no-raw-recharts: a chart built on recharts, however it is loaded; its types are fine', () => {
+  for (const bad of ['import { LineChart } from "recharts";', 'const { Pie } = await import("recharts");', 'const r = require("recharts");', 'import { x } from "recharts/es6/util";', 'export { LineChart } from "recharts";', 'export * from "recharts";']) {
+    assert.deepEqual(rules(lint(bad)), ['curv/no-raw-recharts'], bad);
+  }
+  for (const ok of ['import type { TooltipProps } from "recharts";', 'import { type TooltipProps } from "recharts";', 'export type { TooltipProps } from "recharts";', 'import { NumberChart } from "@curvgroup/design-system";', 'import x from "recharts-to-png";']) {
+    assert.deepEqual(rules(lint(ok)), [], ok);
+  }
+});
+
+test('no-hand-made-number: money, percents and short figures written by hand', () => {
+  for (const bad of [
+    'new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });',
+    'Intl.NumberFormat("en-US", { notation: "compact" });',
+    'n.toLocaleString("en-US", { style: "percent" });',
+    'const a = `$${n.toLocaleString()}`;',
+    'const a = `−$${(n / 1e6).toFixed(1)}M`;',
+    'const a = `${share.toFixed(1)}% of revenue`;',
+    'const a = "$" + n.toFixed(2);',
+    'const a = n?.toFixed(1) + "%";',
+    'const A = () => <b>${n.toFixed(2)}</b>;',
+    'const A = () => <b>{share.toFixed(1)}%</b>;',
+    'const A = () => <b>{share.toFixed(1)}{"%"}</b>;',
+    'const a = `${Math.round(x * 100)}% of plan`;',
+    'const a = `$${Math.round(n)}`;',
+    'const a = `$${money.format(n)}`;',
+    'const a = `${(n / 1e6).toFixed(1)}M`;',
+    'const a = `${n ? n.toFixed(1) : 0}%`;',
+    'n.toLocaleString("en-US", { style: "currency" as const });',
+    'const usd = { style: "currency", currency: "USD" };',
+  ]) {
+    assert.deepEqual(rules(lint(bad)), ['curv/no-hand-made-number'], bad);
+  }
+});
+
+test('no-hand-made-number leaves counts, dates, CSS lengths, drawings and tests alone', () => {
+  for (const ok of [
+    'n.toLocaleString();',
+    'd.toLocaleString("en-US", { month: "short" });',
+    'new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });',
+    'const a = `${n.toFixed(1)} pts`;',
+    'const A = () => <i style={{ width: `${share.toFixed(1)}%` }} />;',
+    'const A = () => <rect width={`${share.toFixed(1)}%`} />;',
+    'const s = { left: `${x.toFixed(2)}%` };',
+    'const x = `${((a / b) * 100).toFixed(3)}%`;',
+    'const width = `${share.toFixed(1)}%`;',
+    'bar.style.width = `${Math.round(share)}%`;',
+    'bar.style.setProperty("--w", `${share.toFixed(1)}%`);',
+    'const A = () => <text x={`${x.toFixed(1)}%`} />;',
+    'const s = { gridTemplateColumns: `${a.toFixed(1)}% 1fr`, marginLeft: `${Math.round(b)}%` };',
+    'const A = () => <i className={`w-[${Math.round(share)}%]`} />;',
+    'const sql = `select $${i + 1}`;',
+  ]) {
+    assert.deepEqual(rules(lint(ok)), [], ok);
+  }
+  const inTest = new Linter({ configType: 'flat' }).verify('const a = `$${n.toFixed(2)}`;', strict, { filename: 'price.test.ts' });
+  assert.deepEqual(inTest, []);
+});
+
+test('existing: a file an app already had keeps its rule off, brackets in its path and all; a new one does not', () => {
+  const config = [...curv, ...existing({ 'curv/no-raw-recharts': ['app/(app)/deals/[id]/chart.tsx'], 'curv/no-hand-made-number': [] })];
+  const at = (filename) => rules(new Linter({ configType: 'flat' }).verify('import { LineChart } from "recharts"; const a = `$${n.toFixed(2)}`;', config, { filename }));
+  assert.deepEqual(at('app/(app)/deals/[id]/chart.tsx'), ['curv/no-hand-made-number']);
+  assert.deepEqual(at('app/(app)/deals/i/chart.tsx'), ['curv/no-raw-recharts', 'curv/no-hand-made-number']);
 });

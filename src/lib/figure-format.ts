@@ -3,17 +3,20 @@
 // stay the base; nothing on a page formats a figure by hand.
 import { formatMoney, formatNumber, formatPercent, EMPTY, MINUS } from "../components/data-table/format";
 
-/** What a figure counts: dollars, a plain count, a percentage (12.5 is 12.5%) or a multiple (3.64x). */
-export type FigureUnit = "money" | "number" | "percent" | "ratio";
+/**
+ * What a figure counts: whole dollars, dollars and cents (a CPM, a CPA: "$27.94"),
+ * a plain count, a percentage (12.5 is 12.5%) or a multiple (3.64x).
+ */
+export type FigureUnit = "money" | "cents" | "number" | "percent" | "ratio";
 
 type Figure = number | null | undefined;
 
 const known = (n: Figure): n is number => typeof n === "number" && Number.isFinite(n);
 
 /** Decimals a figure prints with, by what it counts. */
-export const FIGURE_DIGITS: Record<FigureUnit, number> = { money: 0, number: 0, percent: 1, ratio: 2 };
+export const FIGURE_DIGITS: Record<FigureUnit, number> = { money: 0, cents: 2, number: 0, percent: 1, ratio: 2 };
 
-/** Below this a figure prints as zero: 50 cents, half a point's tenth, half a hundredth of a multiple. */
+/** Below this a figure prints as zero: 50 cents, half a cent, half a point's tenth, half a hundredth of a multiple. */
 export const printsAsZero = (value: number, unit: FigureUnit = "money"): boolean => Math.abs(value) < 0.5 / 10 ** FIGURE_DIGITS[unit];
 
 /** `3.642` → "3.64x" · `null` → "—". */
@@ -25,6 +28,7 @@ export function formatRatio(value: Figure): string {
 export function formatFigure(value: Figure, unit: FigureUnit = "money"): string {
   if (unit === "percent") return formatPercent(value);
   if (unit === "ratio") return formatRatio(value);
+  if (unit === "cents") return formatMoney(value, { cents: true });
   return unit === "number" ? formatNumber(value) : formatMoney(value);
 }
 
@@ -43,8 +47,9 @@ export function formatCompact(value: Figure, unit: FigureUnit = "money"): string
   const size = Math.abs(value);
   // 999,500 and up would round to "1000K".
   if (size < 999.5) return formatFigure(value, unit);
+  // eslint-disable-next-line curv/no-hand-made-number -- this is the shared formatter
   const short = size >= 999_500 ? `${(size / 1e6).toFixed(2)}M` : `${Math.round(size / 1e3)}K`;
-  return `${value < 0 ? MINUS : ""}${unit === "money" ? "$" : ""}${short}`;
+  return `${value < 0 ? MINUS : ""}${unit === "number" ? "" : "$"}${short}`;
 }
 
 /** An axis label: as short as the step allows ("$60K", "$2.5M", "12K", "20%", "4x"). */
@@ -53,8 +58,10 @@ export function formatAxis(value: number, unit: FigureUnit = "money"): string {
   const sign = value < 0 ? MINUS : "";
   if (unit === "percent") return `${sign}${trimmed(size, 2)}%`;
   if (unit === "ratio") return `${sign}${trimmed(size, 2)}x`;
-  const symbol = unit === "money" ? "$" : "";
+  const symbol = unit === "number" ? "" : "$";
   if (size >= 1e6) return `${sign}${symbol}${trimmed(size / 1e6, 2)}M`;
   if (size >= 1e3) return `${sign}${symbol}${trimmed(size / 1e3, 2)}K`;
+  // "$0.50", never "$0.5".
+  if (unit === "cents" && !Number.isInteger(Number(size.toFixed(2)))) return formatMoney(value, { cents: true });
   return `${sign}${symbol}${trimmed(size, 2)}`;
 }

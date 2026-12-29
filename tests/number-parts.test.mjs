@@ -469,6 +469,28 @@ test('an earlier period behind a stack is a mark, in the scale and on the card',
   assert.doesNotMatch(chart(undefined), /bg-data-prev-edge/);
 });
 
+test('a tile can hold a marker of its own, open a list in place of a chart line, or load alone', async () => {
+  const [picked, opened, marked] = [[], [], []];
+  const items = [
+    { key: 'rev', label: 'Revenue', value: 5_000, mark: h('button', { type: 'button', 'aria-label': 'Off by 2.4%', onClick: () => marked.push(1) }, '!') },
+    { key: 'spend', label: 'Spend', value: 900, onOpen: () => opened.push('spend') },
+    { key: 'late', label: 'Contribution', value: 100, loading: true },
+  ];
+  const c = await mount(h(ds.SelectorTiles, { items, selected: ['rev', 'spend'], onSelectedChange: (next) => picked.push(next) }));
+  const press = (el) => act(async () => { el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); });
+  const mark = c.querySelector('[aria-label="Off by 2.4%"]');
+  assert.equal(mark.closest('[role=checkbox]'), null, 'a button never stands inside a button');
+  await press(mark);
+  assert.deepEqual([marked, picked], [[1], []]);
+  const spend = c.querySelector('[aria-haspopup=dialog]');
+  assert.match(text(spend), /Spend\s?\$900/);
+  assert.equal(spend.getAttribute('aria-checked'), null);
+  await press(spend);
+  assert.deepEqual([opened, picked], [['spend'], []]);
+  assert.doesNotMatch(text(c), /\$100/);
+  assert.equal(c.querySelectorAll('[role=checkbox]').length, 2);
+});
+
 test('while a tile loads its lines keep their room and its card stays away', async () => {
   const items = [{ key: 'gross', label: 'Gross', value: 940_000, notes: [{ lead: '86%' }, { lead: '12%' }], card: h('div', null, 'Old figure') }];
   const c = await mount(h(ds.SelectorTiles, { items, selected: [], onSelectedChange() {}, loading: true }));
@@ -478,4 +500,140 @@ test('while a tile loads its lines keep their room and its card stays away', asy
   await new Promise((r) => setTimeout(r, 200));
   await act(async () => {});
   assert.equal(document.querySelector('[role=tooltip]'), null);
+});
+
+test('a brand shown alone keeps its color, in the chart and on its card', async () => {
+  const metric = { label: 'Lakeside', values: [10, 12], previous: [8, 9], expected: [null, 15], color: 'var(--data-2)' };
+  const draw = (m, view) => renderToString(h(ds.NumberChart, { label: 'Lakeside', periods: ['Oct', 'Nov'], open: 1, view, metric: m }));
+  for (const view of ['columns', 'line']) {
+    assert.match(draw(metric, view), /var\(--data-2\)/);
+    assert.doesNotMatch(draw(metric, view), /var\(--data-1\)/);
+    assert.match(draw({ ...metric, color: undefined }, view), /var\(--data-1\)/);
+    assert.doesNotMatch(draw({ ...metric, color: undefined }, view), /--data-prev:/, 'without a color nothing changes');
+  }
+  const c = await mount(h(ds.NumberChart, { label: 'Lakeside', periods: ['Oct', 'Nov'], open: 1, metric }));
+  await act(async () => { c.querySelector('[role=group]').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); });
+  assert.match(c.innerHTML, /Actual|To date/);
+  assert.doesNotMatch(c.innerHTML, /var\(--data-1\)/);
+});
+
+test('a plain result pill has no mark', () => {
+  const pill = (props) => renderToString(h(ds.StatusPill, { tone: 'green', ...props }, '104%'));
+  assert.match(pill(), /<svg/);
+  assert.doesNotMatch(pill({ plain: true }), /<svg|size-1\.5|rounded-full/);
+});
+
+test('a card with something to press stays while the pointer or the focus is in it', async () => {
+  const pressed = [];
+  const card = (name) => () => h('div', null, name, h('button', { type: 'button', onClick: () => pressed.push(name) }, 'Show ads'));
+  const c = await mount(h('div', null, h(ds.FigureHover, { interactive: true, card: card('First') }, h('span', { id: 'a' }, '104%')), h(ds.FigureHover, { interactive: true, card: card('Second') }, h('span', { id: 'b' }, '91%'))));
+  const cards = () => [...document.querySelectorAll('[role=group]')].map(text);
+  const move = (type, from, to) => act(async () => { from.dispatchEvent(new MouseEvent(type, { bubbles: true, relatedTarget: to })); });
+  const rest = (ms) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+  const [a, b] = [c.querySelector('#a'), c.querySelector('#b')];
+  await move('pointerover', a, document.body); await rest(200);
+  assert.deepEqual(cards(), ['FirstShow ads']);
+  await move('pointerout', a, document.body); await rest(30);
+  const inside = document.querySelector('[role=group]');
+  await move('pointerover', inside, document.body); await rest(200);
+  assert.deepEqual(cards(), ['FirstShow ads'], 'it is still there for the button');
+  await act(async () => { inside.querySelector('button').click(); });
+  assert.deepEqual(pressed, ['First']);
+  await move('pointerout', inside, document.body); await rest(30);
+  await move('pointerover', b, document.body); await rest(60);
+  assert.ok(cards().length <= 1, 'never two at once');
+  await rest(200);
+  assert.deepEqual(cards(), ['SecondShow ads']);
+  const key = (el, k) => act(async () => { el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); });
+  await act(async () => { b.focus(); });
+  await key(b, 'Tab');
+  assert.equal(document.activeElement.textContent, 'Show ads');
+  await key(document.activeElement, 'Escape');
+  assert.equal(document.activeElement, b);
+  assert.deepEqual(cards(), []);
+});
+
+test('bars can carry the change, or a word for it, and rows can be 44 high in every view', async () => {
+  const items = [{ key: 'a', label: 'Harbor and Pine Outfitters', value: 120, previous: 100 }, { key: 'b', label: 'Ridge', value: 80, changeLabel: 'n/m' }];
+  const card = (props) => h(ds.BreakdownCard, { title: 'Accounts', nameLabel: 'Account', valueLabel: 'Revenue', items, ...props });
+  const lines = async (props) => [...(await mount(card(props))).querySelectorAll('li, tbody tr')];
+  assert.doesNotMatch(text((await lines({ view: 'bars' }))[0]), /20\.0%/, 'only when the page asks for it');
+  const bars = await lines({ view: 'bars', changeInBars: true, tall: true });
+  assert.match(text(bars[0]), /\$120.*60\.0%.*20\.0%/);
+  assert.match(text(bars[1]), /n\/m/);
+  for (const view of ['bars', 'table', 'pie']) assert.ok((await lines({ view, tall: true })).every((l) => /\bh-11\b/.test(l.className)), view);
+  assert.match(text((await lines({ view: 'table' }))[1]), /n\/m/);
+});
+
+test('money can be written to the cent, on a tile, an axis, a card and in the table for a screen reader', async () => {
+  assert.deepEqual([0.67, 27.94, -0.4, 1234.5, 0, null].map((v) => ds.formatFigure(v, 'cents')), ['$0.67', '$27.94', '−$0.40', '$1,234.50', '$0.00', '—']);
+  assert.deepEqual([0.05, -0.05, 0.001].map((v) => ds.formatDifference(v, 'cents')), ['+$0.05', '−$0.05', '$0.00']);
+  assert.deepEqual([0, 0.25, 0.5, 1, 27.5, 1500].map((v) => ds.formatAxis(v, 'cents')), ['$0', '$0.25', '$0.50', '$1', '$27.50', '$1.5K']);
+  assert.deepEqual([12.4, 15_600].map((v) => ds.formatCompact(v, 'cents')), ['$12.40', '$16K']);
+  assert.equal(ds.formatFigure(0.67), '$1', 'whole dollars stay whole');
+  const c = await mount(h(ds.NumberChart, { label: 'CPM', periods: ['Oct', 'Nov'], metric: { label: 'CPM', unit: 'cents', values: [0.67, 0.9], previous: [0.5, 0.8] } }));
+  assert.match(text(c), /\$0\.67/);
+  assert.match(text(c), /\$0\.50/);
+});
+
+test('a chart tells the change of a percentage the way its tile does', async () => {
+  const card = async (changeUnit) => {
+    const c = await mount(h(ds.NumberChart, { label: 'CTR', periods: ['Oct', 'Nov'], previousPeriodNames: ['Aug', 'Sep'], metric: { label: 'CTR', unit: 'percent', changeUnit, values: [2, 3], previous: [1, 2] } }));
+    await act(async () => { c.querySelector('[role=group]').dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })); });
+    return text(c);
+  };
+  assert.match(await card(), /1\.0 pts/);
+  const percent = await card('percent');
+  assert.match(percent, /50\.0%/);
+  assert.doesNotMatch(percent, /pts/);
+});
+
+test('seven tiles stand in one row where there is room', async () => {
+  const items = Array.from({ length: 7 }, (_, i) => ({ key: `t${i}`, label: `Tile ${i}`, value: i }));
+  const c = await mount(h(ds.SelectorTiles, { items, selected: ['t0'], onSelectedChange() {} }));
+  assert.match(c.querySelector('[role=group]').className, /grid-cols-7/);
+});
+
+test('a press in a card stays in the card, and what its button opens gives the focus back to the figure', async () => {
+  const rows = [];
+  const during = [];
+  let opens = null;
+  const action = h('button', { type: 'button', onClick: () => { during.push(document.activeElement.id); opens?.focus(); } }, 'Open');
+  const c = await mount(h('div', { onClick: () => rows.push('row') },
+    h(ds.FigureHover, { interactive: true, card: h('div', null, h('p', null, 'Words'), action) }, h('span', { id: 'figure' }, '104%')), h('button', { id: 'elsewhere' }, 'Elsewhere')));
+  await act(async () => { c.querySelector('#figure').dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); });
+  await act(async () => { await new Promise((r) => setTimeout(r, 150)); });
+  const card = document.querySelector('[role=group][data-open]') ?? [...document.querySelectorAll('[role=group]')].find((el) => /Words/.test(el.textContent));
+  const button = card.querySelector('button');
+  await act(async () => { card.querySelector('p').click(); });
+  await act(async () => { button.focus(); button.click(); await new Promise((r) => setTimeout(r, 5)); });
+  assert.deepEqual(rows, [], 'the row is not pressed');
+  assert.deepEqual(during, ['figure']);
+  assert.equal(document.activeElement, button, 'nothing opened, so the button has the focus again');
+  opens = c.querySelector('#elsewhere');
+  await act(async () => { button.click(); await new Promise((r) => setTimeout(r, 5)); });
+  assert.equal(document.activeElement.id, 'elsewhere', 'what opened keeps it');
+});
+
+test('a tile with a mark keeps its button while it loads, and a tile that opens a list never counts as picked', async () => {
+  const picked = [];
+  const tiles = (loading, selected = ['s']) => h(ds.SelectorTiles, { selected, onSelectedChange: (keys) => picked.push(keys), items: [
+    { key: 'l', label: 'Late', value: 3, onOpen() {} },
+    { key: 's', label: 'Sales', value: 10, mark: h('i', { id: 'mark' }), loading },
+    { key: 'o', label: 'Orders', value: 4 },
+  ] });
+  const c = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(c);
+  await act(async () => root.render(tiles(false)));
+  const sales = () => [...c.querySelectorAll('[role=checkbox]')].find((b) => /Sales/.test(b.textContent));
+  const before = sales();
+  await act(async () => root.render(tiles(true)));
+  assert.equal(sales(), before);
+  assert.ok(c.querySelector('#mark').closest('[hidden]'));
+  await act(async () => root.render(tiles(false, ['l', 's'])));
+  assert.match(sales().innerHTML, /--data-1/);
+  await act(async () => [...c.querySelectorAll('[role=checkbox]')].find((b) => /Orders/.test(b.textContent)).click());
+  assert.deepEqual(picked, [['s', 'o']]);
+  await act(async () => root.unmount());
+  c.remove();
 });

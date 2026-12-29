@@ -1,22 +1,33 @@
 import * as React from "react";
 import {
   BreakdownCard,
-  CHANNEL_COLOR,
+  Button,
   ChangeFigure,
+  changeTone,
+  CHANNEL_COLOR,
   ChartCard,
   ChartViewSwitch,
   DataTable,
+  Drawer,
   FigureCard,
-  FigureHover,
-  NumberChart,
-  RatingPill,
-  SelectorTiles,
-  SummaryTiles,
-  changeTone,
   figureChange,
+  FigureGrid,
+  FigureHover,
   formatCompact,
   formatDifference,
   formatFigure,
+  NumberChart,
+  Popover,
+  RatingPill,
+  SelectorTiles,
+  StatusPill,
+  SummaryTiles,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   type BreakdownCardItem,
   type DataTableColumn,
   type NumberChartMetric,
@@ -183,6 +194,29 @@ const FAMILIES: BreakdownCardItem[] = [
   { key: "returns", label: "Bundles", value: -6_897, previous: 12_406 },
 ];
 
+/** Long names, the change at the end of each bar, and rows with room. */
+export function BreakdownListDemo() {
+  return (
+    <BreakdownCard
+      title="Top accounts"
+      nameLabel="Account"
+      valueLabel="Revenue"
+      views={["bars", "table"]}
+      defaultView="bars"
+      changeInBars
+      tall
+      items={[
+        { key: "harbor", label: "Harbor and Pine Outfitters", value: 412_300, previous: 305_100 },
+        { key: "lake", label: "Lakeside Supply", value: 268_940, previous: 291_200 },
+        { key: "north", label: "Northfield", value: 143_200, previous: 0 },
+        { key: "ridge", label: "Ridge", value: 61_050, changeLabel: "n/m" },
+        { key: "returns", label: "Returns after closing", value: -12_400, previous: -9_100 },
+        { key: "other", label: "Other", value: 98_700, previous: 97_950, other: true },
+      ]}
+    />
+  );
+}
+
 export function BreakdownDemo({ loading }: { loading?: boolean }) {
   return (
     <div className="grid w-full gap-3 lg:grid-cols-2">
@@ -268,6 +302,14 @@ export function NumberChartStatesDemo() {
       </ChartCard>
       <ChartCard title="Fifty-two weeks">
         <NumberChart label="Orders by week" periods={weeks} metric={{ label: "Orders", unit: "number", values: weeks.map((_, i) => 620 + Math.round(210 * Math.sin(i / 6)) + (i % 5) * 18) }} open={51} />
+      </ChartCard>
+      <ChartCard title="A brand in its own color, still open">
+        <NumberChart
+          label="Lakeside by month"
+          periods={MONTHS}
+          open={MONTHS.length - 1}
+          metric={{ label: "Lakeside", color: "var(--data-2)", values: MONTHS.map((_, i) => 30_000 + i * 2_100), previous: MONTHS.map((_, i) => 26_000 + i * 1_700), expected: MONTHS.map((_, i) => (i === MONTHS.length - 1 ? 66_000 : null)) }}
+        />
       </ChartCard>
       <ChartCard title="Nothing found">
         <NumberChart label="Revenue by month" periods={MONTHS} metric={{ label: "Revenue", values: none }} />
@@ -355,6 +397,113 @@ export function FigureCardDemo() {
       <FigureHover card={oneFigure}>
         <span className="cursor-default rounded-xs text-body font-medium tabular-nums">$392,417</span>
       </FigureHover>
+    </div>
+  );
+}
+
+/** Results against a goal: the pill says how it went, its card has the ads behind it. */
+export function ResultsDemo() {
+  const [shown, setShown] = React.useState<string | null>(null);
+  const results = [
+    { name: "Northfield", now: 104, tone: "green", word: "Goal met", ads: 4 },
+    { name: "Lakeside", now: 91, tone: "amber", word: "Close to goal", ads: 2 },
+    { name: "Harbor", now: 62, tone: "red", word: "Under goal", ads: 7 },
+  ] as const;
+  return (
+    <FigureGrid className="w-full overflow-hidden rounded-lg bg-card shadow-card">
+      <Table aria-label="Goals by brand">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Brand</TableHead>
+            <TableHead className="text-right">Of goal</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {results.map((r) => (
+            <TableRow key={r.name}>
+              <TableCell>{r.name}</TableCell>
+              <FigureHover
+                interactive
+                card={() => (
+                  <FigureCard
+                    title={r.name}
+                    rows={[
+                      { key: "goal", label: "Goal", value: "$50,000" },
+                      { key: "now", label: "Actual", value: formatFigure(r.now * 500) },
+                    ]}
+                    notes={[r.word]}
+                    action={
+                      <Button size="sm" variant="outline" onClick={() => setShown(r.name)}>
+                        {`Show ${r.ads} ads`}
+                      </Button>
+                    }
+                  />
+                )}
+              >
+                <TableCell className="text-right">
+                  <StatusPill tone={r.tone} plain>{`${r.now}%`}</StatusPill>
+                </TableCell>
+              </FigureHover>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <Drawer open={shown != null} onOpenChange={(open) => !open && setShown(null)} title={shown}>
+        <span className="text-body">Ads</span>
+      </Drawer>
+    </FigureGrid>
+  );
+}
+
+/** What a tile can hold besides its figure: a marker, a card, a goal, a list it opens. */
+export function TileKindsDemo() {
+  const [picked, setPicked] = React.useState(["revenue"]);
+  const [open, setOpen] = React.useState(false);
+  return (
+    <div className="rounded-lg bg-card shadow-card">
+      <SelectorTiles
+        selected={picked}
+        onSelectedChange={setPicked}
+        items={[
+          {
+            key: "revenue",
+            label: "Revenue",
+            value: 1_240_551,
+            previous: 1_104_300,
+            notes: [{ lead: "86%", text: "of $1.44M goal" }],
+            mark: (
+              <Popover
+                aria-label="Off by 2.4%"
+                trigger={
+                  <button type="button" aria-label="Off by 2.4%" className="grid size-5 place-items-center rounded-full text-verdict-amber outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span className="size-2 rounded-full bg-data-5" />
+                  </button>
+                }
+              >
+                <div className="p-3 text-body tabular-nums">Off by 2.4%</div>
+              </Popover>
+            ),
+            card: () => (
+              <FigureCard
+                title="Revenue"
+                rows={[
+                  { key: "before", label: "Before refunds", value: "$1,272,451" },
+                  { key: "refunds", label: "Refunds", value: "−$31,900" },
+                ]}
+              />
+            ),
+          },
+          { key: "spend", label: "Spend", value: 214_300, previous: 200_100, good: "none", onOpen: () => setOpen(true) },
+          { key: "cm", label: "CM", value: 88_100, previous: 91_000, loading: true },
+          { key: "roas", label: "ROAS", unit: "ratio", value: 3.64, previous: 3.12 },
+        ]}
+      />
+      <Drawer open={open} onOpenChange={setOpen} title="Spend">
+        <div className="flex justify-between text-body tabular-nums">
+          <span>Ads</span>
+          <span>$214,300</span>
+        </div>
+      </Drawer>
     </div>
   );
 }
