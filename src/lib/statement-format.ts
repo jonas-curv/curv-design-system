@@ -99,17 +99,19 @@ export interface StatementPair {
   now?: StatementCell | null;
   against?: StatementAmount | null;
   unit: FigureUnit;
+  /** The months the two have in common, when that is not the whole column. */
+  note?: string;
+  loading?: boolean;
 }
 
 /** What a change column compares. The table, its cards and the file all ask here, so they never disagree. */
 export function comparedIn(row: StatementRow, change: NonNullable<StatementColumn["change"]>, columns: readonly StatementColumn[]): StatementPair {
-  const now = row.cells?.[change.of];
+  const own = row.cells?.[change.of];
   const other = change.against ? row.cells?.[change.against] : undefined;
-  return {
-    now,
-    against: change.against ? (other ? { value: other.text ? null : other.value, share: other.share } : other) : now?.against,
-    unit: unitOf(row, columns.find((c) => c.key === change.of), now),
-  };
+  const against = change.against ? (other ? { value: other.text ? null : other.value, share: other.share, now: other.now } : other) : own?.against;
+  // A plan for two months is held against the same two, not against the whole column.
+  const now = own && against?.now ? { ...own, text: undefined, value: against.now.value, share: against.now.share } : own;
+  return { now, against, unit: unitOf(row, columns.find((c) => c.key === change.of), own), note: against?.now?.note, loading: own?.loading || other?.loading };
 }
 
 /** Between two percentages, and between two shares, a change is in points. */
@@ -121,7 +123,8 @@ export function statementChange({ now, against, unit }: StatementPair, display: 
   const value = now.text ? null : now.value;
   if (!inPoints(unit, display)) return statementPercentChange(value, against.value, good, unit);
   if (unit === "percent") return statementPointsChange(value, against.value, good);
-  return now.share === undefined ? NONE : statementPointsChange(now.text ? null : now.share, against.share, good);
+  if (now.share === undefined) return known(value) ? NONE : UNKNOWN;
+  return statementPointsChange(now.text ? null : now.share, against.share, good);
 }
 
 /** Any figure in a statement: money by the statement's units, the rest by what it counts. */
