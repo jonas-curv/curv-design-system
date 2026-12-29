@@ -404,6 +404,13 @@ negative figures, tables, charts and the widths to measure; and one lint rule,
 `curv/no-hyphen-minus` (a warning in the default and migration presets, an error
 in `strict`). An app that runs `eslint --max-warnings 0` will see it.
 
+## Upgrading to 0.9.5
+
+Rules only: nothing looks different after vendoring. The
+[house rules](house-rules.md) gain six lines: space is set once, buttons that
+change their word keep their width, names on a narrow laptop, figures on their
+heading's line, what is never cut, and no filter bar on a page that ignores it.
+
 ## Upgrading to 0.9.3
 
 Home cards (`HomePanel`, `HOME_ROW`, `HOME_FEED_ROW`, a panel note) start their text
