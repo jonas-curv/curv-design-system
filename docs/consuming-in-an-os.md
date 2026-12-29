@@ -282,15 +282,14 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
-## Upgrading to 0.15.0
+## Upgrading to 0.16.0
 
 **Looks different after vendoring, with no code change:** where a `ControlRow` folds, its
 right half stays at the right. While a `FigurePanel` is open no hover card opens beside it,
 so one Escape closes it; closed by a press on another control, the focus stays on that
-control. A menu, panel or card opens without moving the page, also for people who turned
-motion off. A `StatementTable` with `startAtEnd` keeps its place when columns come or go,
-and starts over when the first column is another one: give the months of two years
-different keys. A change you write as "<$1" is gray, also with `percentTone: "change"`.
+control. A `StatementTable` with `startAtEnd` keeps its place when columns come or go, and
+starts over when the first column is another one: give the months of two years different
+keys. A change you write as "<$1" is gray, also with `percentTone: "change"`.
 
 **New, each only where you ask for it:** `strip` on a `NumberChart`, `search` on a
 `FilterMenu` group, `middle` on a `BreakdownCard`, `percentText` on a `FigurePanel` base and
@@ -298,6 +297,12 @@ different keys. A change you write as "<$1" is gray, also with `percentTone: "ch
 
 **On your page:** take out a class of your own that pushed the right half of a control row to
 the right. A `FilterMenu` with four groups or more is 336 wide.
+
+## Upgrading to 0.15.0
+
+Nothing looks different. A menu, panel or card opens without moving the page, also for people
+who turned motion off. Before, an app that gives everything a very short transition then moved
+the popup itself, and the page scrolled to where it started.
 
 ## Upgrading to 0.14.0
 

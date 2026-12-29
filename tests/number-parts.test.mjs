@@ -1122,7 +1122,9 @@ test('the pie shows the part the page names in its middle, and else the largest'
 
 test('every popup is placed at once, also in an app that gives everything a transition', () => {
   const dir = new URL('../src/components/', import.meta.url);
-  const placed = readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.tsx')).flatMap((f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/<\w+\.Positioner\b[\s\S]*?className=(?:"([^"]*)"|\{cn\("([^"]*)")/g)].map((m) => [f, m[1] ?? m[2]]));
-  assert.ok(placed.length >= 8);
-  assert.deepEqual(placed.filter(([, classes]) => !classes.split(' ').includes('transition-none')), []);
+  const tags = readdirSync(dir, { recursive: true })
+    .filter((f) => f.endsWith('.tsx'))
+    .flatMap((f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/<\w+\.Positioner\b[^>]*>/g)].map((m) => `${f}: ${m[0]}`));
+  assert.ok(tags.length >= 9);
+  assert.deepEqual(tags.filter((tag) => !/\btransition-none\b/.test(tag)), []);
 });
