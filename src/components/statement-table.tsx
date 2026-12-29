@@ -298,7 +298,7 @@ function figureCard(row: StatementRow, column: StatementColumn, cell: StatementC
         ]}
         difference={
           difference
-            ? { label: "Difference", value: unit === "percent" ? difference.text : formatDifference(amount, unit), percent: unit === "percent" ? undefined : (cell.percentText ?? (difference.text || undefined)), tone: unit === "percent" ? difference.tone : tone }
+            ? { label: "Difference", value: unit === "percent" ? difference.text : formatDifference(amount, unit), percent: unit === "percent" ? undefined : (cell.percentText ?? (difference.text || undefined)), percentTone: cell.percentText != null ? "neutral" : undefined, tone: unit === "percent" ? difference.tone : tone }
             : undefined
         }
         notes={notes.length ? notes : undefined}
@@ -440,6 +440,7 @@ export function StatementTable({
   const seat = (gap: boolean, noted: boolean) =>
     both || noted ? cn("justify-start pt-2", gap && "pt-4", split && !noted && cn("@min-[700px]:justify-center @min-[700px]:pt-0", gap && "@min-[700px]:pt-2")) : cn("justify-center", gap && "pt-2");
 
+  const hintId = React.useId();
   const root = React.useRef<HTMLTableElement>(null);
   const scroller = React.useRef<HTMLDivElement>(null);
   const keys = useFigureGrid(root, !loading && !nothing);
@@ -705,7 +706,7 @@ export function StatementTable({
                             </button>
                           ) : (
                             column.hint && d.part === "main" ? (
-                              <Hinted hint={column.hint} tap>
+                              <Hinted hint={column.hint} id={`${hintId}-c${columns.indexOf(column)}`} tap>
                                 <span tabIndex={0} className="rounded-xs underline decoration-muted-foreground/50 decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring">
                                   {name}
                                 </span>
@@ -764,7 +765,7 @@ export function StatementTable({
                       )}
                     >
                       <th scope="row" className={cn(labelCell, height, both || noted ? cn("align-top", gap ? "pt-4" : "pt-2", split && !noted && cn("@min-[700px]:align-middle", gap ? "@min-[700px]:pt-2" : "@min-[700px]:pt-0")) : cn("align-middle", gap && "pt-2"), "font-normal", rule)} style={depth ? { paddingLeft: 16 + depth * 16 } : undefined}>
-                        {row.label === "" && loading ? <Skeleton height={12} width={`${[62, 48, 70, 54][r % 4]}%`} className="mt-1" /> : <RowName row={row} kind={kind} open={open} onToggle={() => toggle(row.key)} />}
+                        {row.label === "" && loading ? <Skeleton height={12} width={`${[62, 48, 70, 54][r % 4]}%`} className="mt-1" /> : <RowName row={row} kind={kind} open={open} onToggle={() => toggle(row.key)} hintId={`${hintId}-r${r}`} />}
                       </th>
                       {drawn.map((d, i) => {
                         const at = columns.indexOf(d.column);
@@ -809,6 +810,12 @@ export function StatementTable({
           </table>
         </FigureGridProvider>
       </div>
+      {(columns.some((c) => c.hint) || shown.some(({ row }) => row.hint)) && (
+        <div hidden>
+          {columns.map((c, i) => c.hint && <span key={`c${i}`} id={`${hintId}-c${i}`}>{c.hint}</span>)}
+          {shown.map(({ row }, r) => row.hint && <span key={`r${r}`} id={`${hintId}-r${r}`}>{row.hint}</span>)}
+        </div>
+      )}
     </section>
   );
 }
@@ -828,21 +835,17 @@ function Named({ label, after }: { label: string; after?: React.ReactNode }) {
   );
 }
 
-/** What a name means, on hover, and read out when the name has the focus. */
-function Hinted({ hint, tap, children }: { hint: string; /** The name is not a button. */ tap?: boolean; children: React.ReactElement<{ "aria-describedby"?: string }> }) {
-  const id = React.useId();
+/** What a name means, on hover, and read out when the name has the focus. The text to read stands under the table, so a heading's own text stays its name. */
+function Hinted({ hint, id, tap, children }: { hint: string; id: string; /** The name is not a button. */ tap?: boolean; children: React.ReactElement<{ "aria-describedby"?: string }> }) {
   return (
-    <>
-      <Tooltip content={hint} tap={tap}>{React.cloneElement(children, { "aria-describedby": id })}</Tooltip>
-      <span id={id} hidden>
-        {hint}
-      </span>
-    </>
+    <Tooltip content={hint} tap={tap}>
+      {React.cloneElement(children, { "aria-describedby": id })}
+    </Tooltip>
   );
 }
 
 /** A line's name: it opens the lines under it, or puts the line in the chart, or both. */
-function RowName({ row, kind, open, onToggle }: { row: StatementRow; kind: string; open: boolean; onToggle: () => void }) {
+function RowName({ row, kind, open, onToggle, hintId }: { row: StatementRow; kind: string; open: boolean; onToggle: () => void; hintId: string }) {
   const { chart, children, hint, lock } = row;
   const text = (after?: React.ReactNode) => (
     <span className={cn("min-w-0 text-left leading-4.5", RESULT.has(kind) ? "font-semibold" : kind === "total" ? "font-medium" : kind === "subtotal" && "text-muted-foreground", chart?.active && "text-data-1")}>
@@ -901,7 +904,7 @@ function RowName({ row, kind, open, onToggle }: { row: StatementRow; kind: strin
   return (
     <span className="flex min-w-0 flex-col">
       <span className="flex min-w-0 items-start">
-        {hint ? <Hinted hint={hint} tap={!children?.length && !chart && !row.onOpen}>{name}</Hinted> : name}
+        {hint ? <Hinted hint={hint} id={hintId} tap={!children?.length && !chart && !row.onOpen}>{name}</Hinted> : name}
         {(children?.length || chart || row.onOpen) && locked}
         {children?.length && chart ? (
           <button type="button" aria-pressed={chart.active} aria-label={`Show ${row.label} in the chart`} onClick={chart.onSelect} className={cn("relative z-1 ml-2 mt-0.5 rounded-xs text-muted-foreground opacity-0 outline-none transition-opacity after:absolute after:-inset-1.5 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/row:opacity-100", chart.active && "text-data-1 opacity-100")}>

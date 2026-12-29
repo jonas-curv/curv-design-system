@@ -284,6 +284,8 @@ be 300px wide.
 
 ## Upgrading to 0.13.0
 
+Take 0.13.1: it is the same, with the hints of a `StatementTable` out of its headings' text.
+
 **Looks different after vendoring, with no code change:** seven or eight
 `SelectorTiles` stand in one row from 1200 pixels, with slightly smaller figures until
 1440. On a phone, a chart's card is never wider than the screen: names and dates wrap,
