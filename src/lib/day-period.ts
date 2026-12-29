@@ -50,9 +50,10 @@ export function stepDays(period: DayPeriod, by: -1 | 1, { min, max, preset }: { 
     const days = daysIn(period) * by;
     next = { from: addDays(period.from, days), to: addDays(period.to, days) };
   }
-  if (max && next.from > max) return null;
-  if (min && next.to < min) return null;
-  if (max && next.to > max) next = { from: next.from, to: max };
+  // Days, not hours: the newest day counts from its morning.
+  if (max && differenceInCalendarDays(next.from, max) > 0) return null;
+  if (min && differenceInCalendarDays(next.to, min) < 0) return null;
+  if (max && differenceInCalendarDays(next.to, max) > 0) next = { from: next.from, to: max };
   return next;
 }
 

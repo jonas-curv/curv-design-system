@@ -90,7 +90,13 @@ function MonthChoice({ value, onValueChange, kinds, min, max, close }: Pick<Mont
           className="flex w-full *:flex-1 *:px-1"
           items={kinds.map((kind) => ({ value: kind, label: KIND_LABEL[kind] }))}
           value={value.kind}
-          onValueChange={(kind) => onValueChange({ ...value, kind: kind as MonthPeriodKind, month: kind === "year" ? 12 : value.kind === "year" && max?.year === value.year ? max.month : value.month })}
+          onValueChange={(kind) => {
+            // A full year is the one on show. A shorter one stays where it was, but never past what there is: a quarter holds its last month.
+            if (kind === "year") return onValueChange({ kind, year, month: 12 });
+            const last = max?.year === value.year ? max.month : 12;
+            const first = min?.year === value.year ? min.month : 1;
+            onValueChange({ kind: kind as MonthPeriodKind, year: value.year, month: Math.max(first, Math.min(last, value.month)) });
+          }}
         />
       )}
       {cells.length > 0 && (
@@ -132,7 +138,7 @@ export interface DayPeriodValue extends DayPeriod {
 export interface DayPeriodStepperProps {
   value: DayPeriodValue;
   onValueChange: (value: DayPeriodValue) => void;
-  /** The newest day with figures: presets end on it, days after it are off. Default today. */
+  /** The newest day with figures: presets end on it, days after it are off. Default today where it runs, so a page drawn on a server passes it. */
   max?: Date;
   /** The first day with figures. */
   min?: Date;
@@ -152,7 +158,13 @@ export interface DayPeriodStepperProps {
  * then the last.
  */
 export function DayPeriodStepper({ value, onValueChange, max: givenMax, min, presets: givenPresets, "aria-label": ariaLabel, weekStartsOn = 0, busy, className }: DayPeriodStepperProps) {
-  const [today] = React.useState(() => new Date());
+  const [today, setToday] = React.useState(() => new Date());
+  // A page left open over night comes back to a new day.
+  React.useEffect(() => {
+    const look = () => setToday((was) => (isSameDay(was, new Date()) ? was : new Date()));
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
+  }, []);
   const max = givenMax ?? today;
   const presets = givenPresets ?? dayPresets(max);
   const presetOf = (period: DayPeriod) => presets.find((p) => isSameDay(p.from, period.from) && isSameDay(p.to, period.to));

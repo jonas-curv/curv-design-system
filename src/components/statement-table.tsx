@@ -5,13 +5,16 @@ import { cn } from "../lib/cn";
 import { CHANGE_TONE_CLASS, type ChangeTone, type MetricDirection } from "../lib/change";
 import { formatDifference, formatFigure, type FigureUnit } from "../lib/figure-format";
 import {
+  comparedIn,
+  inPoints,
   statementAmountChange,
+  statementChange,
   statementFigure,
   statementPercent,
   statementPercentChange,
   statementPointsChange,
   textWidth,
-  type StatementChange,
+  unitOf,
   type StatementDisplay,
   type StatementUnits,
 } from "../lib/statement-format";
@@ -202,52 +205,34 @@ function openRows(rows: readonly StatementRow[], expanded: ReadonlySet<string>, 
   });
 }
 
-/** What a change column compares. */
-function comparedIn(row: StatementRow, change: NonNullable<StatementColumn["change"]>): { now?: StatementCell | null; against?: StatementAmount | null } {
-  const now = row.cells?.[change.of];
-  const other = change.against ? row.cells?.[change.against] : undefined;
-  return { now, against: change.against ? (other ? { value: other.text ? null : other.value, share: other.share } : other) : now?.against };
-}
-
 /** A cell as text: its figure, and what stands under or beside it. */
-function print(row: StatementRow, column: StatementColumn, display: StatementDisplay, units: StatementUnits): Printed {
+function print(row: StatementRow, column: StatementColumn, columns: readonly StatementColumn[], display: StatementDisplay, units: StatementUnits): Printed {
   const cell = row.cells?.[column.key];
   if (cell?.text != null) return { main: cell.text };
   const symbol = STRONG.has(row.kind ?? "line");
   if (!column.change) {
     if (!cell) return { main: "" };
-    const unit = cell.unit ?? row.unit ?? column.unit ?? "money";
-    const share = cell.share === undefined ? "" : statementPercent(cell.share);
+    const unit = unitOf(row, column, cell);
+    // A figure that is not known is a dash in every view.
+    const share = cell.share === undefined && known(cell.value) ? "" : statementPercent(cell.share);
     // A count or a rate has no other way to be read.
     if (display === "pct" && unit === "money") return { main: share };
     return { main: statementFigure(cell.value, unit, units, symbol), under: display === "both" && known(cell.value) && known(cell.share) ? share : undefined };
   }
-  const { now, against } = comparedIn(row, column.change);
-  if (!now || !against) return { main: "" };
+  const pair = comparedIn(row, column.change, columns);
+  if (!pair.now || !pair.against) return { main: "" };
   const good = goodOf(row);
-  const unit = now.unit ?? row.unit ?? "money";
-  const value = now.text ? null : now.value;
-  if (unit === "percent") {
-    const points = statementPointsChange(value, against.value, good);
-    return { main: points.text, tone: points.tone };
-  }
-  if (display === "pct" && unit === "money") {
-    if (now.share === undefined) return { main: "" };
-    const points = statementPointsChange(now.text ? null : now.share, against.share, good);
-    return { main: points.text, tone: points.tone };
-  }
-  const percent = statementPercentChange(value, against.value, good);
-  if (column.change.as !== "amount") return { main: percent.text, tone: percent.tone };
-  const amount: StatementChange =
-    unit === "money" ? statementAmountChange(value, against.value, { units, symbol, good }) : { text: known(value) && known(against.value) ? formatDifference(value - against.value, unit) : EMPTY, tone: percent.tone };
-  const more = display === "both" && amount.text !== EMPTY && percent.text !== "";
-  return { main: amount.text, tone: amount.tone, ...(more && { under: percent.text, underTone: percent.tone }) };
+  const relative = statementChange(pair, display, good);
+  if (column.change.as !== "amount" || inPoints(pair.unit, display)) return { main: relative.text, tone: relative.tone };
+  const amount = statementAmountChange(pair.now.text ? null : pair.now.value, pair.against.value, { unit: pair.unit, units, symbol, good });
+  const more = display === "both" && amount.text !== EMPTY && relative.text !== "";
+  return { main: amount.text, tone: amount.tone, ...(more && { under: relative.text, underTone: relative.tone }) };
 }
 
 /** The card behind a figure: the exact amount, what it stands beside, and the difference. */
 function figureCard(row: StatementRow, column: StatementColumn, cell: StatementCell | null | undefined, against: StatementAmount | null | undefined, beside: string | undefined, name: string, plain: boolean): (() => React.ReactNode) | null {
   if (!cell) return null;
-  const unit = cell.unit ?? row.unit ?? column.unit ?? "money";
+  const unit = unitOf(row, column, cell);
   const value = cell.text ? null : cell.value;
   const other = against && known(against.value) ? against : null;
   if (!known(value) && !other && !cell.reason) return null;
@@ -255,9 +240,9 @@ function figureCard(row: StatementRow, column: StatementColumn, cell: StatementC
   if (plain && !other && !cell.reason && !cell.estimated && !cell.planned && !known(cell.share)) return null;
   return () => {
     const good = goodOf(row);
-    const difference = known(value) && other ? (unit === "percent" ? statementPointsChange(value, other.value, good) : statementPercentChange(value, other.value, good)) : null;
+    const difference = known(value) && other ? (unit === "percent" ? statementPointsChange(value, other.value, good) : statementPercentChange(value, other.value, good, unit)) : null;
     const amount = known(value) && other ? value - other.value! : 0;
-    const tone = unit === "percent" || !difference?.text ? statementAmountChange(value, other?.value, { good }).tone : difference.tone;
+    const tone = unit === "percent" || !difference?.text ? statementAmountChange(value, other?.value, { unit, good }).tone : difference.tone;
     const share = (s: number | null | undefined) => (known(s) ? statementPercent(s) : undefined);
     return (
       <FigureCard
@@ -323,7 +308,7 @@ export function StatementTable({
 }: StatementTableProps) {
   const [ownUnits, setOwnUnits] = React.useState<StatementUnits>(givenUnits ?? "thousands");
   // Without a menu the page says which, whenever it changes.
-  const units = !unitsMenu ? (givenUnits ?? "full") : onUnitsChange ? (givenUnits ?? "thousands") : ownUnits;
+  const units = !unitsMenu ? (givenUnits ?? "full") : onUnitsChange && givenUnits ? givenUnits : ownUnits;
   const setUnits = (next: StatementUnits) => {
     setOwnUnits(next);
     onUnitsChange?.(next);
@@ -351,7 +336,10 @@ export function StatementTable({
     { key: column.key, column, part: "main" as const, wide: column.wideOnly ?? (!!column.pinned && !!column.change && months > 3) },
     ...(both && column.beside && !grouped ? [{ key: `${column.key}:beside`, column, part: "beside" as const, wide: true }] : []),
   ]);
-  const printed = shown.map(({ row }) => columns.map((column) => (row.kind === "section" || loading ? { main: "" } : print(row, column, display, units))));
+  const printed = shown.map(({ row }) => columns.map((column) => (row.kind === "section" ? { main: "" } : print(row, column, columns, display, units))));
+  // Loading with nothing to measure: the widths it had, or those of an ordinary figure.
+  const unmeasured = loading && !printed.some((cells) => cells.some((c) => c.main));
+  const lastLeast = React.useRef<ReadonlyMap<string, number>>(new Map());
 
   // Columns of the same kind are as wide as the widest figure in any of them, so a month never shifts against its neighbor.
   const role = (d: Drawn) => (d.column.pinned || d.column.tone === "muted" ? d.key : d.part === "beside" ? "beside" : d.column.change ? "change" : "figure");
@@ -366,32 +354,43 @@ export function StatementTable({
       if (d.part === "main") width = Math.max(width, textWidth(main));
       if (under) width = Math.max(width, textWidth(under, 12));
     });
+    if (unmeasured) width = Math.max(width, textWidth(d.column.change || d.part === "beside" || display === "pct" ? "+12.3%" : units === "full" ? "$1,234,567" : "$1,234"));
     const key = role(d);
     least.set(key, Math.max(least.get(key) ?? 0, Math.ceil(width) + (d.column.pinned ? 16 : 12)));
+  });
+  const names = Math.max(0, ...shown.map(({ row, depth }) => textWidth(row.label) + depth * 16 + (row.children || row.chart || row.lock ? 24 : 0) + 24));
+  least.set("names", loading && !rows.length ? LABEL_WIDE : Math.min(LABEL_WIDE, Math.max(LABEL_NARROW, Math.ceil(names), unitsMenu ? 144 : 0)));
+  if (unmeasured) lastLeast.current.forEach((width, key) => least.has(key) && least.set(key, width));
+  React.useEffect(() => {
+    if (!unmeasured) lastLeast.current = least;
   });
   const narrowAt = drawn.flatMap((d, i) => (d.wide ? [] : [i]));
   const lastNarrow = narrowAt[narrowAt.length - 1];
   // A year of full dollars needs the room the totals would spare, or its last month is out of view.
   const tight = months > 8 && (least.get("figure") ?? 0) > 72;
+  // The last column stands off the card's edge. One that scrolls takes less, or the next figure's first sign would show there.
+  const air = (d: Drawn) => (d.column.pinned ? 8 : 4);
   const sizes: ColumnSize[] = drawn.map((d, i) => {
-    const last = i === drawn.length - 1 ? 8 : 0;
-    const min = least.get(role(d))! + last;
-    if (tight && d.column.pinned && !d.column.width) return { min, roomy: min, pinned: true };
+    const end = i === drawn.length - 1 ? air(d) : 0;
+    const min = least.get(role(d))!;
+    if (tight && d.column.pinned && !d.column.width) return { min, roomy: min, end, pinned: true };
     const usual =
       d.column.width ?? (d.part === "beside" ? 104 : d.column.change ? (d.column.change.as === "amount" ? 136 : 84) : d.column.pinned && months > 6 ? 92 : months > 8 ? 72 : months > 6 ? 96 : 144);
-    return { min, roomy: Math.max(min + (tight ? 20 : 0), usual + last), pinned: !!d.column.pinned };
+    return { min, roomy: Math.max(min + (tight ? 20 : 0), usual), end, pinned: !!d.column.pinned };
   });
-  const names = Math.max(0, ...shown.map(({ row, depth }) => textWidth(row.label) + depth * 16 + (row.children || row.chart || row.lock ? 24 : 0) + 24));
-  const wide = statementWidths(sizes, loading && !rows.length ? LABEL_WIDE : Math.min(LABEL_WIDE, Math.max(LABEL_NARROW, Math.ceil(names), unitsMenu ? 144 : 0)));
+  const wide = statementWidths(sizes, least.get("names")!);
   // A phone keeps every figure tight, so the names have the most room.
   const narrow = statementWidths(
     narrowAt.map((i) => {
-      const min = least.get(role(drawn[i]))! + (i === lastNarrow ? 8 : 0);
-      return { min, roomy: min, pinned: !!drawn[i].column.pinned };
+      const min = least.get(role(drawn[i]))!;
+      return { min, roomy: min, end: i === lastNarrow ? air(drawn[i]) : 0, pinned: !!drawn[i].column.pinned };
     }),
     LABEL_NARROW,
   );
-  const edge = (i: number) => cn("pr-2", i === lastNarrow && "pr-4", i === lastNarrow && i !== drawn.length - 1 && "@min-[700px]:pr-2", i === drawn.length - 1 && "@min-[700px]:pr-4");
+  const edge = (i: number) => {
+    const roomy = fits || drawn[i].column.pinned;
+    return cn("pr-2", i === lastNarrow && (roomy ? "pr-4" : "pr-3"), i === lastNarrow && i !== drawn.length - 1 && "@min-[700px]:pr-2", i === drawn.length - 1 && (roomy ? "@min-[700px]:pr-4" : "@min-[700px]:pr-3"));
+  };
   // Where a figure sits in its cell: on the first of two lines, or in the middle of one.
   const seat = (gap: boolean) => (both ? cn("justify-start pt-2", gap && "pt-4", split && cn("@min-[700px]:justify-center @min-[700px]:pt-0", gap && "@min-[700px]:pt-2")) : cn("justify-center", gap && "pt-2"));
 
@@ -430,11 +429,11 @@ export function StatementTable({
       const of = columns.find((c) => c.key === column.change!.of);
       const own = row.cells?.[column.change.of];
       if (!of || own?.card !== undefined) return own?.card ?? null;
-      return figureCard(row, of, own, comparedIn(row, column.change).against, columns.find((c) => c.key === column.change!.against)?.label, cardLabel, false);
+      return figureCard(row, of, own, comparedIn(row, column.change, columns).against, columns.find((c) => c.key === column.change!.against)?.label, cardLabel, false);
     }
     // A figure that has a change column stands beside the same thing on its card.
     const change = cell?.against ? undefined : columns.find((c) => c.change?.of === column.key && c.change.against)?.change;
-    const against = change ? comparedIn(row, change).against : cell?.against;
+    const against = change ? comparedIn(row, change, columns).against : cell?.against;
     return figureCard(row, column, cell, against, columns.find((c) => c.key === change?.against)?.label, cardLabel, units === "full" && display !== "pct");
   };
 
@@ -498,18 +497,25 @@ export function StatementTable({
 
   const unitText = `${currency}${units === "thousands" ? " thousands" : ""}`;
   const headCell = "h-9 border-b border-border bg-muted p-0 text-caption font-medium text-muted-foreground";
-  const stuck = fits && "sticky top-(--sticky-top) z-20";
+  const stuck = fits && cn("sticky z-20", grouped ? "top-[calc(var(--sticky-top)+32px)]" : "top-(--sticky-top)");
   const labelCell = cn("sticky left-0 z-10 bg-(--row) pl-4 pr-2 text-left", !fits && "border-r border-border");
 
-  const groups: { label: string; span: number; swatch?: string }[] = [];
+  // A heading spans the columns that are drawn: a phone leaves some out. Over pinned columns it stays with them.
+  const groups: { label: string; pinned: boolean; at: number[] }[] = [];
   if (grouped) {
-    for (const d of drawn) {
+    drawn.forEach((d, i) => {
       const label = d.column.group ?? "";
       const last = groups[groups.length - 1];
-      if (last && last.label === label) last.span += 1;
-      else groups.push({ label, span: 1 });
-    }
+      if (last && last.label === label && last.pinned === !!d.column.pinned) last.at.push(i);
+      else groups.push({ label, pinned: !!d.column.pinned, at: [i] });
+    });
   }
+  const heads = groups.flatMap((g, i) => {
+    const some = g.at.filter((at) => !drawn[at].wide);
+    const head = (at: number[], key: string, only?: string) => ({ ...g, key, only, span: at.length, place: g.pinned ? place(drawn[at[at.length - 1]], at[at.length - 1]) : undefined, first: i === 0 });
+    if (some.length === g.at.length) return [head(g.at, `${i}`)];
+    return [...(some.length ? [head(some, `${i}-narrow`, "@min-[700px]:hidden")] : []), head(g.at, `${i}-wide`, hidden)];
+  });
 
   return (
     <section
@@ -520,8 +526,8 @@ export function StatementTable({
     >
       <div
         ref={scroller}
-        className={cn("scroll-pl-(--label-narrow) @min-[700px]:scroll-pl-(--label-wide)", fits ? "overflow-visible" : "snap-x snap-proximity overflow-x-auto overscroll-x-contain")}
-        style={{ "--label-narrow": narrow.label, "--label-wide": wide.label, scrollPaddingRight: wide.pinned } as React.CSSProperties}
+        className={cn("scroll-pl-(--label-narrow) scroll-pr-(--pinned-narrow) @min-[700px]:scroll-pl-(--label-wide) @min-[700px]:scroll-pr-(--pinned-wide)", fits ? "overflow-visible" : "snap-x snap-proximity overflow-x-auto overscroll-x-contain")}
+        style={{ "--label-narrow": narrow.label, "--label-wide": wide.label, "--pinned-narrow": `${narrow.pinned}px`, "--pinned-wide": `${wide.pinned}px` } as React.CSSProperties}
       >
         <FigureGridProvider value={true}>
           <table
@@ -531,12 +537,32 @@ export function StatementTable({
             className="w-full min-w-(--least-narrow) table-fixed border-separate border-spacing-0 text-body tabular-nums @min-[700px]:min-w-(--least-wide)"
             style={{ "--least-narrow": narrow.table, "--least-wide": wide.table } as React.CSSProperties}
           >
+            {/* The widths stand here: with headings over the columns, no cell of the first row is one column. */}
+            <colgroup>
+              <col />
+              {drawn.map((d, i) => {
+                const at = narrowAt.indexOf(i);
+                return (
+                  <col
+                    key={d.key}
+                    className={cn("w-(--width-narrow) @min-[700px]:w-(--width-wide)", d.wide && "hidden @min-[700px]:table-column")}
+                    style={{ "--width-wide": wide.columns[i], "--width-narrow": at < 0 ? "0px" : narrow.columns[at] } as React.CSSProperties}
+                  />
+                );
+              })}
+            </colgroup>
             <thead>
               {grouped && (
                 <tr className="bg-muted">
-                  <th className={cn(headCell, "sticky left-0 z-10 h-8 border-b-0", !fits && "border-r")} />
-                  {groups.map((g, i) => (
-                    <th key={i} colSpan={g.span} scope="colgroup" className={cn(headCell, "h-8 border-b-0 px-2 text-center text-foreground", i > 0 && "border-l")}>
+                  <th className={cn(headCell, fits && "top-(--sticky-top)", "sticky left-0 z-30 h-8 border-b-0", !fits && "border-r")} />
+                  {heads.map((g) => (
+                    <th
+                      key={g.key}
+                      colSpan={g.span}
+                      scope="colgroup"
+                      className={cn(headCell, fits && "sticky top-(--sticky-top) z-20", g.pinned && cn(pinned, fits ? "z-20" : "z-10"), "h-8 border-b-0 px-2 text-center text-foreground", !g.first && "border-l", g.only)}
+                      style={g.place}
+                    >
                       {g.label}
                     </th>
                   ))}
@@ -571,7 +597,6 @@ export function StatementTable({
                 </th>
                 {drawn.map((d, i) => {
                   const { column } = d;
-                  const at = narrowAt.indexOf(i);
                   const name = d.part === "beside" ? column.beside : column.label;
                   return (
                     <th
@@ -580,7 +605,7 @@ export function StatementTable({
                       aria-label={d.part === "main" && column.fullLabel && column.fullLabel !== column.label && !column.onOpen ? column.fullLabel : undefined}
                       className={cn(
                         headCell,
-                        "w-(--width-narrow) whitespace-nowrap text-right @min-[700px]:w-(--width-wide)",
+                        "whitespace-nowrap text-right",
                         edge(i),
                         !column.pinned && !fits && "snap-start",
                         stuck,
@@ -590,7 +615,7 @@ export function StatementTable({
                         d.part === "main" && column.tone === "strong" && "text-foreground",
                         d.part === "main" && column.bold && "font-semibold text-foreground",
                       )}
-                      style={{ ...place(d, i), "--width-wide": wide.columns[i], "--width-narrow": at < 0 ? "0px" : narrow.columns[at] } as React.CSSProperties}
+                      style={place(d, i)}
                     >
                       <span className="flex flex-col items-end justify-center leading-4">
                         <span className="inline-flex items-center gap-1.5">
@@ -653,14 +678,13 @@ export function StatementTable({
                       {drawn.map((d, i) => {
                         const at = columns.indexOf(d.column);
                         const text = printed[r][at];
-                        const blank = loading && !(row.label && row.cells === undefined && !rows.length);
                         return (
                           <td
                             key={d.key}
                             className={cn("bg-(--row) p-0", !d.column.pinned && "relative", d.column.pinned && cn(pinned, "z-10"), d.wide && hidden, line(d, i) && "border-l border-l-border", rule)}
                             style={place(d, i)}
                           >
-                            {blank ? (
+                            {loading ? (
                               <span className={cn("absolute inset-0 flex flex-col items-end", edge(i), seat(gap))}>
                                 <Skeleton height={10} width={d.column.change || d.part === "beside" ? 36 : 44} className={cn(both && "mt-1", kind === "headline" && "bg-foreground/8")} />
                                 {both && d.part === "main" && !d.column.change && <Skeleton height={8} width={30} className={cn("mt-2", d.column.beside && "@min-[700px]:hidden", kind === "headline" && "bg-foreground/8")} />}

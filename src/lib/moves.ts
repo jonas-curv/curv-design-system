@@ -1,4 +1,5 @@
 import type { MetricDirection } from "./change";
+import { FIGURE_DIGITS, printsAsZero, type FigureUnit } from "./figure-format";
 
 export interface FigureMove {
   key: string;
@@ -21,14 +22,14 @@ export interface TopMoves {
  * The largest moves first, then the rest as one line, so what is listed always
  * adds up to the change. One left over is named, not counted.
  */
-export function topMoves(moves: readonly FigureMove[], change: number | null | undefined, max = 5): TopMoves {
-  const moved = moves.filter((m) => Number.isFinite(m.value) && Math.abs(m.value) >= 0.5).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+export function topMoves(moves: readonly FigureMove[], change: number | null | undefined, max = 5, unit: FigureUnit = "money"): TopMoves {
+  const moved = moves.filter((m) => Number.isFinite(m.value) && !printsAsZero(m.value, unit)).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   const top = moved.length <= max + 1 ? moved : moved.slice(0, max);
   const rest = moved.slice(top.length);
   const sum = (list: readonly FigureMove[]) => list.reduce((total, m) => total + m.value, 0);
   const listed = sum(rest);
   const left = typeof change === "number" ? change - sum(top) : listed;
-  // A dollar for the rounding of each part is not a gap worth a line.
-  if (Math.abs(left - listed) > Math.max(1, moves.length)) return { top, others: { count: null, value: left } };
+  // The rounding of each part, a dollar or a tenth of a point, is not a gap worth a line.
+  if (Math.abs(left - listed) > Math.max(1, moves.length) / 10 ** FIGURE_DIGITS[unit]) return { top, others: { count: null, value: left } };
   return { top, others: rest.length ? { count: rest.length, value: listed } : null };
 }

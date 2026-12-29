@@ -3,10 +3,11 @@
 import * as React from "react";
 import { Drawer as Sheet } from "@base-ui/react/drawer";
 import { Popover as P } from "@base-ui/react/popover";
-import { CHANGE_TONE_CLASS, changeTone, figureChange, type ChangeTone, type MetricDirection } from "../lib/change";
+import { CHANGE_TONE_CLASS, changeTone, type ChangeTone, type MetricDirection } from "../lib/change";
 import { cn } from "../lib/cn";
 import { formatDifference, formatFigure, type FigureUnit } from "../lib/figure-format";
 import { topMoves, type FigureMove } from "../lib/moves";
+import { statementAmountChange, statementPercentChange } from "../lib/statement-format";
 import { usePhone } from "../lib/use-phone";
 import { Glyph } from "./glyphs";
 import { SegmentedControl } from "./segmented-control";
@@ -166,11 +167,12 @@ function PanelBody({
   const base = bases.find((b) => b.key === wanted) ?? bases[0];
   const known = (n: number | null | undefined): n is number => typeof n === "number" && Number.isFinite(n);
   const amount = known(value) && known(base?.value) ? value - base.value : null;
-  const percent = amount == null || unit === "percent" ? null : figureChange(value, base!.value, { good });
-  const { top, others } = base?.moves ? topMoves(base.moves, amount, max) : { top: [], others: null };
-  const largest = Math.max(1, ...top.map((m) => Math.abs(m.value)), Math.abs(others?.value ?? 0));
+  // Blank against zero or a loss, like the cell it opened from.
+  const percent = unit === "percent" ? "" : statementPercentChange(value, base?.value, good, unit).text;
+  const { top, others } = base?.moves ? topMoves(base.moves, amount, max, unit) : { top: [], others: null };
+  const largest = Math.max(...top.map((m) => Math.abs(m.value)), Math.abs(others?.value ?? 0)) || 1;
   const moved = amount == null ? "" : formatDifference(amount, unit);
-  const tone = percent?.tone ?? changeTone(amount, good);
+  const tone = statementAmountChange(value, base?.value, { unit, good }).tone;
   const line = "col-span-full grid min-h-11 grid-cols-subgrid items-center sm:min-h-8";
 
   return (
@@ -230,7 +232,7 @@ function PanelBody({
                   <Skeleton height={10} width={64} className="col-start-3 justify-self-end" />
                 ) : (
                   <>
-                    <span className={cn("text-right", CHANGE_TONE_CLASS[tone])}>{percent?.signedText}</span>
+                    <span className={cn("text-right", CHANGE_TONE_CLASS[tone])}>{percent}</span>
                     <span className={cn("text-right", CHANGE_TONE_CLASS[tone])}>{moved}</span>
                   </>
                 )}
