@@ -1040,7 +1040,8 @@ A statement is a *reading* surface, not a spreadsheet. It is a number page (see
 - **A percent that says nothing is a word.** `percentText: "n/m"` on a change
   replaces the percent alone, in the column, under the dollars and on the card. It is
   gray. Against a loss or a zero a page may print the dollars there instead: with
-  `percentTone: "change"` they are green or red like the difference.
+  `percentTone: "change"` they are green or red like the difference, except "<1", which
+  is gray. A `FigurePanel` base takes `percentText` too, in the color of its change.
 
 `ReportTable` still draws the statements built before 0.11.0. New ones use
 `StatementTable`, and a page moves over when it is next worked on.
@@ -1058,7 +1059,7 @@ Data display.
 | The chart | `NumberChart`, with `ChartViewSwitch` in `ChartCard`'s `controls` |
 | The card behind a figure | `FigureCard`. The chart opens its own; a `DataTable` column takes `card`; anything else is wrapped in `FigureHover` |
 | How much it moved | `ChangeFigure`; `RatingPill` for a review rating; `TrendFigure` for the last weeks in a table cell, with a `TrendCard` behind it |
-| What a total is made of | `BreakdownCard`: table, bars or pie, one height where the pie has its list beside it, with more `columns` beside the value and `totals` under the parts |
+| What a total is made of | `BreakdownCard`: table, bars or pie, one height where the pie has its list beside it, with more `columns` beside the value and `totals` under the parts. The largest part stands in the middle of the pie, or the one the page is about (`middle`) |
 | A statement or a month grid | `StatementTable`; `FigurePanel` for what is behind a figure |
 | Figures as text | `formatFigure`, `formatDifference`, `formatCompact` |
 
@@ -1067,8 +1068,8 @@ Data display.
   follow revenue). `changeTone` turns it into green, red or gray.
 - **One control row, always in the same order.** What the figures are of stands at
   the left: the period with its arrows, Filter, `vs …`. How they show stands at
-  the right: view, `$`/`%`, export. Everything that narrows the page is in the one
-  Filter button, which counts what is on. A page's own views can lead the row as
+  the right: view, `$`/`%`, export, also where the row folds. Everything that narrows the page is in the one
+  Filter button, which counts what is on; a long list in it has a `search`. A page's own views can lead the row as
   a `SegmentedNav`. On a phone the period, filter and export share the first line.
 - **No color key.** Pointing at a column names everything in it: two periods side
   by side with each channel, or one figure against its plan or last year. On a
@@ -1098,6 +1099,9 @@ Data display.
 - **The second figure is an ink line on the right axis**, on the same gridlines
   and the same zero. Pass `second={null}` where one can be picked, so the chart
   keeps its size.
+- **A rare whole count** (new top creators in a week, mostly 0) is a `strip`: a band
+  under the columns with a dot for each period that has one and the count in it. A line
+  would curve through values that never happened.
 - **More than two figures** go in `more`, each in a color of its own that its tile
   shares (`useSeriesColors`). Pick the picture by what they are:
   - *Same unit, both amounts* (CM and spend): columns side by side, two at most. A

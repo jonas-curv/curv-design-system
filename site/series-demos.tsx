@@ -241,6 +241,42 @@ export function SmallLossDemo() {
   );
 }
 
+/** A rare whole count under the columns: most weeks have none. */
+export function CountStripDemo({ loading }: { loading?: boolean }) {
+  const weeks = ["Jan 4", "Jan 11", "Jan 18", "Jan 25", "Feb 1", "Feb 8", "Feb 15", "Feb 22", "Mar 1", "Mar 8", "Mar 15", "Mar 22"];
+  return (
+    <ChartCard title="Sample cost">
+      <NumberChart
+        label="Sample cost by week"
+        periods={weeks}
+        periodNames={weeks.map((w) => `Week of ${w}`)}
+        metric={{ label: "Sample cost", good: "down", values: [1840, 2120, 1410, 2630, 1980, 2240, 1730, 2890, 2410, 1960, 2150, 940] }}
+        strip={{ label: "New Silver+", short: "Silver+", values: [0, 1, 0, 0, 2, 0.5, 0, 1, 0, 12, null, 0] }}
+        open={11}
+        loading={loading}
+      />
+    </ChartCard>
+  );
+}
+
+/** The pie answers how much is ours, though it is not the largest part. */
+export function OwnPartDemo() {
+  return (
+    <BreakdownCard
+      title="Who ships the orders"
+      nameLabel="Warehouse"
+      valueLabel="Orders"
+      unit="number"
+      middle="ours"
+      items={[
+        { key: "partner", label: "Partner", value: 8_420, previous: 9_130 },
+        { key: "ours", label: "Our warehouse", value: 3_610, previous: 2_480 },
+        { key: "makers", label: "Straight from the maker", value: 1_140, previous: 1_200 },
+      ]}
+    />
+  );
+}
+
 /** More figures beside the value, and lines under the parts. */
 export function BreakdownColumnsDemo({ loading }: { loading?: boolean }) {
   return (

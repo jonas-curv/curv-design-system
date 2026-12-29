@@ -136,7 +136,7 @@ export function statementChange({ now, against, unit, percentText, percentTone }
   if (!inPoints(unit, display)) {
     const change = statementPercentChange(value, against.value, good, unit);
     if (percentText == null || change.text === EMPTY) return change;
-    return { ...change, text: percentText, tone: percentTone === "change" ? statementAmountChange(value, against.value, { unit, good }).tone : "neutral" };
+    return { ...change, text: percentText, tone: percentTone === "change" && !percentText.includes("<") ? statementAmountChange(value, against.value, { unit, good }).tone : "neutral" };
   }
   if (unit === "percent") return statementPointsChange(value, against.value, good);
   if (now.share === undefined) return known(value) ? NONE : UNKNOWN;

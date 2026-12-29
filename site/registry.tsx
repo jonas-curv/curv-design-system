@@ -12,8 +12,8 @@ import {
   StatementChartDemo,
   TileKindsDemo,
 } from "./number-demos";
-import { BreakdownColumnsDemo, FixedLineDemo, NamedLinesDemo, OwnScaleDemo, RankDemo, SmallLossDemo, TestDaysDemo, TrendDemo, TwoColumnsDemo } from "./series-demos";
-import { DayControls, MonthControls, NavControls } from "./control-demos";
+import { BreakdownColumnsDemo, CountStripDemo, FixedLineDemo, NamedLinesDemo, OwnPartDemo, OwnScaleDemo, RankDemo, SmallLossDemo, TestDaysDemo, TrendDemo, TwoColumnsDemo } from "./series-demos";
+import { DayControls, ListControls, MonthControls, NavControls } from "./control-demos";
 import { MonthGridDemo, StatementDemo, StatementKindsDemo, StatementLossDemo, StatementPageDemo } from "./statement-demos";
 import {
   Bell,
@@ -1883,6 +1883,7 @@ const byPo = (line) => line.po;
       { title: "A place in a list: 1 is on top", canvas: "plain", render: () => <RankDemo /> },
       { title: "The days of a test", canvas: "plain", render: () => <TestDaysDemo /> },
       { title: "A small loss under a stack", canvas: "plain", render: () => <SmallLossDemo /> },
+      { title: "A rare count under the columns", canvas: "plain", render: () => <CountStripDemo /> },
       { title: "Losses, gaps, many columns, nothing found", canvas: "plain", render: () => <NumberChartStatesDemo /> },
     ],
   },
@@ -1907,6 +1908,7 @@ const byPo = (line) => line.po;
       { title: "Months", canvas: "plain", render: () => <MonthControls /> },
       { title: "Days", canvas: "plain", render: () => <DayControls /> },
       { title: "Pages in the row", canvas: "plain", render: () => <NavControls /> },
+      { title: "A filter with long lists", canvas: "plain", render: () => <ListControls /> },
     ],
   },
   {
@@ -1986,6 +1988,7 @@ const byPo = (line) => line.po;
       { title: "Pie and bars", canvas: "plain", render: () => <BreakdownDemo /> },
       { title: "Long names, with the change", canvas: "plain", render: () => <BreakdownListDemo /> },
       { title: "More figures, and lines under the parts", canvas: "plain", render: () => <BreakdownColumnsDemo /> },
+      { title: "One part in the middle", canvas: "plain", render: () => <OwnPartDemo /> },
       { title: "Loading", canvas: "plain", render: () => <BreakdownDemo loading /> },
     ],
   },

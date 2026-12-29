@@ -28,6 +28,8 @@ export interface FigurePanelBase {
   moves?: FigureMove[];
   /** In place of the list: "No plan for November". */
   note?: React.ReactNode;
+  /** In place of the percent worked out here, when the page has a more exact one: "+79.0%". The color stays the one worked out here. */
+  percentText?: string;
 }
 
 export interface FigurePanelProps {
@@ -58,6 +60,9 @@ export interface FigurePanelProps {
   /** Buttons at the bottom: `<Button variant="outline" size="sm">All accounts</Button>`. */
   footer?: React.ReactNode;
 }
+
+/** What takes the focus itself when it is pressed. */
+const CONTROL = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
 const BAR: Record<ChangeTone, string> = { good: "bg-verdict-green/70", bad: "bg-verdict-red/70", neutral: "bg-muted-foreground/70" };
 
@@ -96,7 +101,12 @@ export function useFigurePanel() {
  */
 export function FigurePanel({ open, onOpenChange, anchor, ...content }: FigurePanelProps) {
   const phone = usePhone();
-  const back = React.useCallback(() => anchor, [anchor]);
+  // Closed by a press on another control, the focus is that control's. Otherwise it goes back to the figure.
+  const pressed = React.useRef(false);
+  React.useEffect(() => {
+    if (open) pressed.current = false;
+  }, [open]);
+  const back = React.useCallback(() => (pressed.current ? false : anchor), [anchor]);
   if (phone) {
     return (
       <Sheet.Root open={open} onOpenChange={onOpenChange}>
@@ -126,14 +136,22 @@ export function FigurePanel({ open, onOpenChange, anchor, ...content }: FigurePa
       open={open}
       onOpenChange={(next, details) => {
         // A press on its own cell is the cell's to answer, or it would close and open again.
-        if (!next && details.reason === "outside-press" && details.event.target instanceof Node && anchor?.contains(details.event.target)) return;
+        const outside = !next && details.reason === "outside-press" && details.event.target instanceof Element ? details.event.target : null;
+        if (outside && anchor?.contains(outside)) return;
+        pressed.current = !!outside?.closest(CONTROL);
         onOpenChange(next);
+      }}
+      // One that moved from figure to figure gives the focus to none of them, so it would be lost with the panel.
+      onOpenChangeComplete={(now) => {
+        const at = anchor?.ownerDocument.activeElement;
+        if (!now && at && (at === at.ownerDocument.body || at.closest("[data-figure-panel]"))) anchor.focus({ preventScroll: true });
       }}
     >
       <P.Portal>
         <P.Positioner anchor={anchor} side="bottom" align="end" sideOffset={6} collisionPadding={8} className="z-50 transition-none">
           <Grows>
             <P.Popup
+              data-figure-panel=""
               finalFocus={back}
               className={cn(
                 "max-h-[calc(var(--available-height)/var(--number-scale,1))] w-95 max-w-[calc(var(--available-width)/var(--number-scale,1))] origin-(--transform-origin) overflow-y-auto rounded-lg border border-border bg-popover text-body text-popover-foreground shadow-lg outline-none",
@@ -244,7 +262,7 @@ function PanelBody({
                   <Skeleton height={10} width={64} className="col-start-3 justify-self-end" />
                 ) : (
                   <>
-                    <span className={cn("text-right", percent && CHANGE_TONE_CLASS[percent.tone])}>{percent?.text}</span>
+                    <span className={cn("text-right", percent && CHANGE_TONE_CLASS[percent.tone])}>{base.percentText ?? percent?.text}</span>
                     <span className={cn("text-right", CHANGE_TONE_CLASS[tone])}>{moved}</span>
                   </>
                 )}

@@ -9,9 +9,10 @@ export interface FigureMark {
   /**
    * `"column"` a square, `"line"` a short line, `"previous"` the lighter square of
    * the earlier period, `"dash"` its dashed line, `"level"` its mark over a stack, `"plan"` the plan's mark,
-   * `"open"` the hatch of a period that is not over, `"fixed"` one line across the whole chart.
+   * `"open"` the hatch of a period that is not over, `"fixed"` one line across the whole chart,
+   * `"dot"` a count in the band under it.
    */
-  kind: "column" | "line" | "previous" | "dash" | "level" | "plan" | "open" | "fixed";
+  kind: "column" | "line" | "previous" | "dash" | "level" | "plan" | "open" | "fixed" | "dot";
   /** Default `var(--data-1)`. A plan is always ink. */
   color?: SeriesColor;
 }
@@ -28,7 +29,7 @@ export function SeriesMark({ kind, color = "var(--data-1)", className }: FigureM
           : { background: kind === "plan" ? "var(--foreground)" : kind === "level" ? "var(--data-prev-edge)" : color };
   if (kind === "fixed") return <span aria-hidden className={cn("inline-block w-3.5 shrink-0 border-t-[1.5px] border-foreground/55", className)} />;
   const line = kind === "line" || kind === "dash" || kind === "level" || kind === "plan";
-  return <span aria-hidden className={cn("inline-block shrink-0", line ? "h-0.5 w-3.5 rounded-full" : "size-2 rounded-xs", className)} style={style} />;
+  return <span aria-hidden className={cn("inline-block shrink-0", line ? "h-0.5 w-3.5 rounded-full" : kind === "dot" ? "size-2 rounded-full" : "size-2 rounded-xs", className)} style={style} />;
 }
 
 export interface FigureCardRow {

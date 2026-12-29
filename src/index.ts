@@ -32,6 +32,7 @@ export {
   ChartViewSwitch,
   type NumberChartProps,
   type NumberChartMetric,
+  type NumberChartStrip,
   type NumberChartPart,
   type NumberChartNames,
   type NumberChartView,

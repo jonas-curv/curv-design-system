@@ -739,3 +739,171 @@ test('Enter in the compare menu chooses the option in focus', async () => {
   assert.equal(await enter('Own dates'), 3, 'stays open for its dates');
   assert.deepEqual(got, ['plan', 'own']);
 });
+
+test('a panel closed by a press on another control leaves the focus there, and any other close gives it back', async () => {
+  wide(true);
+  const anchor = document.body.appendChild(document.createElement('button'));
+  const other = document.body.appendChild(document.createElement('button'));
+  const props = { anchor, title: 'EBITDA', value: 5, bases: [] };
+  const Page = () => {
+    const [open, setOpen] = React.useState(false);
+    return h('div', null, h('button', { type: 'button', id: 'open', onClick: () => setOpen(true) }), h(ds.FigurePanel, { ...props, open, onOpenChange: setOpen }));
+  };
+  const c = await mount(h(Page));
+  const press = async (el) => {
+    await click(c.querySelector('#open'));
+    await wait(60);
+    assert.ok(document.querySelector('[data-figure-panel]').contains(document.activeElement), 'the focus is in the panel');
+    await act(async () => {
+      for (const type of ['pointerdown', 'mousedown']) el.dispatchEvent(new window.PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'mouse', button: 0 }));
+      if (el === other) other.focus();
+      for (const type of ['pointerup', 'mouseup', 'click']) el.dispatchEvent(new window.PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'mouse', button: 0 }));
+    });
+    await wait(300);
+    assert.ok(!document.querySelector('[data-figure-panel]'));
+    return document.activeElement;
+  };
+  assert.ok((await press(other)) === other);
+  await click(c.querySelector('#open'));
+  await wait(60);
+  await click(byName(document.querySelector('[data-figure-panel]'), 'Close'));
+  await wait(300);
+  assert.ok(document.activeElement === anchor);
+  assert.ok((await press(other)) === other, 'and again');
+});
+
+test('beside an open panel no hover card opens, so one Escape closes the panel', async () => {
+  wide(true);
+  const anchor = document.body.appendChild(document.createElement('button'));
+  const card = (open) => h('div', null,
+    h(ds.FigureHover, { card: () => 'The card' }, h('span', { id: 'figure', tabIndex: 0 }, '$5')),
+    h(ds.FigurePanel, { open, onOpenChange() {}, anchor, title: 'EBITDA', value: 5, children: h(ds.FigureHover, { card: () => 'A card in the panel' }, h('span', { id: 'inside', tabIndex: 0 }, '$2')) }));
+  const c = await mount(card(true));
+  await wait(60);
+  const over = async (id) => {
+    await act(async () => { document.getElementById(id).dispatchEvent(new window.PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); });
+    await wait(400);
+    const shown = [...document.querySelectorAll('[role=tooltip]')].map(text).join();
+    await act(async () => { document.getElementById(id).dispatchEvent(new window.PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse', relatedTarget: document.body })); });
+    await wait(60);
+    return shown;
+  };
+  assert.equal(await over('figure'), '');
+  assert.equal(await over('inside'), 'A card in the panel');
+  await mount(h(ds.FigureHover, { card: () => 'A card in the drawer' }, h('span', { id: 'drawer', tabIndex: 0 }, '$3')));
+  assert.equal(await over('drawer'), 'A card in the drawer', 'what opened over the panel, drawn after it, has its cards');
+  await c.rerender(card(false));
+  await wait(300);
+  assert.equal(await over('figure'), 'The card');
+});
+
+test("the page's own percent stands in the panel, in the color of the change", async () => {
+  wide(true);
+  const anchor = document.body.appendChild(document.createElement('button'));
+  const panel = (base, value = 895_321) => h(ds.FigurePanel, { open: true, onOpenChange() {}, anchor, title: 'EBITDA', value, bases: [{ key: 'plan', label: 'Plan', ...base }] });
+  const c = await mount(panel({ value: 500_000, percentText: '+79.0%' }));
+  await wait(30);
+  const line = (word) => [...document.querySelectorAll('[role=dialog] span')].find((el) => text(el) === word);
+  assert.match(line('+79.0%').className, /verdict-green/);
+  await c.rerender(panel({ value: 0, percentText: 'n/m' }));
+  assert.doesNotMatch(line('n/m').className, /verdict/, 'a word for no percent is gray');
+  await c.rerender(panel({ value: 500_000 }));
+  assert.ok(line('+79.1%'), 'left out, it is worked out here');
+});
+
+test('a gap too small to print is gray, also where the page writes it', async () => {
+  const columns = [{ key: 'now', label: '2026' }, { key: 'was', label: '2025' }, { key: 'by', label: 'Change', change: { of: 'now', against: 'was' } }];
+  const rows = [{ key: 'r', label: 'Revenue', kind: 'result', cells: { now: { value: 500.4 }, was: { value: 500 }, by: { percentText: '<$1', percentTone: 'change' } } }];
+  const c = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', columns, rows, display: 'usd', units: 'full' }));
+  const last = [...rowOf(c, 'Revenue').querySelectorAll('td')].at(-1);
+  assert.match(text(last), /<\$1/);
+  assert.doesNotMatch(last.innerHTML, /verdict/);
+  await act(async () => { (last.querySelector('[tabindex]') ?? last.firstChild).dispatchEvent(new window.PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); });
+  await wait(400);
+  const card = [...document.querySelectorAll('[role=tooltip]')].at(-1);
+  assert.match(text(card), /<\$1/);
+  assert.doesNotMatch([...card.querySelectorAll('span')].filter((el) => text(el) === '<$1').map((el) => el.className).join(), /verdict/, 'and gray on its card');
+});
+
+test('a comparison that comes or goes leaves the table where someone scrolled it, and other periods start at the end', async () => {
+  const sizes = { scrollWidth: 2000, clientWidth: 500 };
+  for (const [name, value] of Object.entries(sizes)) Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get() { return value; } });
+  try {
+    const months = (year, count) => Array.from({ length: count }, (_, i) => ({ key: `${year}-${i}`, label: `M${i}` }));
+    const table = (columns) => h(ds.StatementTable, { 'aria-label': 'P&L', columns, rows: [{ key: 'r', label: 'Revenue', cells: {} }], startAtEnd: true });
+    const c = await mount(table(months(2026, 6)));
+    const scroller = [...c.querySelectorAll('div')].find((el) => el.scrollLeft > 0);
+    assert.ok(scroller, 'it opens at the end');
+    const end = scroller.scrollLeft;
+    await c.rerender(table(months(2026, 7)));
+    assert.equal(scroller.scrollLeft, end, 'at the end it stays there');
+    await act(async () => { scroller.scrollLeft = 120; scroller.dispatchEvent(new Event('scroll')); });
+    await c.rerender(table(months(2026, 6)));
+    assert.equal(scroller.scrollLeft, 120);
+    await c.rerender(table(months(2025, 6)));
+    assert.equal(scroller.scrollLeft, end);
+  } finally {
+    for (const name of Object.keys(sizes)) delete HTMLElement.prototype[name];
+  }
+});
+
+test('a long filter list narrows by name, and what is picked is counted over all of it', async () => {
+  const got = [];
+  const options = (names) => names.map((label) => ({ value: label.toLowerCase(), label }));
+  const groups = [
+    { key: 'product', label: 'Product', all: 'All products', search: 'Search products', options: options(['Berry Pop', 'Blue Raspberry', 'Lemon Ice']) },
+    { key: 'level', label: 'Level', all: 'All levels', options: options(['Silver', 'Gold']) },
+  ];
+  const c = await mount(h(ds.FilterMenu, { groups, value: { product: ['lemon ice'] }, onValueChange: (v) => got.push(v) }));
+  const open = async () => { await click(byName(c, 'Filter, 1 on')); await wait(60); };
+  const lines = () => [...document.querySelectorAll('[role=checkbox]')].map(text);
+  const field = () => document.querySelector('input[type=search]');
+  const type = (words) => act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(field(), words);
+    field().dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await open();
+  assert.ok(document.activeElement === field(), 'ready to type in');
+  assert.equal(field().getAttribute('aria-label'), 'Search products');
+  assert.deepEqual(lines(), ['All products', 'Berry Pop', 'Blue Raspberry', 'Lemon Ice']);
+  await type('BERRY');
+  assert.deepEqual(lines(), ['Berry Pop', 'Blue Raspberry']);
+  await click([...document.querySelectorAll('[role=checkbox]')][0]);
+  assert.deepEqual(got.at(-1), { product: ['lemon ice', 'berry pop'] }, 'both that are shown is not everything');
+  await type('zzz');
+  assert.deepEqual(lines(), []);
+  assert.equal(text(document.querySelector('[role=status]')), 'No matches');
+  const tab = (name) => [...document.querySelectorAll('[role=radio]')].find((el) => text(el).startsWith(name));
+  await click(tab('Level'));
+  assert.ok(!field(), 'a short list has none');
+  await click(tab('Product'));
+  assert.equal(field().value, '', 'and it starts over');
+});
+
+test('the right half of a control row is one group, so it folds together, and a row without one has none', () => {
+  const row = (props) => { const box = document.createElement('div'); box.innerHTML = renderToString(h(ds.ControlRow, { title: 'P&L', period: 'P', filter: 'F', compare: 'C', ...props })); return box.querySelector('h1').parentElement; };
+  const full = row({ status: 'S', view: 'V', display: 'D', actions: 'A' });
+  assert.deepEqual([...full.children].map(text), ['P&L', 'P', 'F', 'C', 'SVDA']);
+  assert.match(full.lastElementChild.className, /sm:ml-auto/);
+  assert.match(full.lastElementChild.className, /max-sm:contents/, 'on a phone each control has its own place');
+  assert.deepEqual([...row({}).children].map(text), ['P&L', 'P', 'F', 'C']);
+});
+
+test('from figure to figure, the last one gets the focus back when its panel closes', async () => {
+  wide(true);
+  const Page = () => {
+    const panel = ds.useFigurePanel();
+    return h('div', null, ['a', 'b'].map((key) => h('button', { key, id: key, type: 'button', onClick: panel.toggle(key) }, key)), panel.key && h(ds.FigurePanel, { ...panel.props, title: panel.key, value: 5 }));
+  };
+  const c = await mount(h(Page));
+  for (const id of ['a', 'b']) {
+    await act(async () => { c.querySelector(`#${id}`).focus(); });
+    await click(c.querySelector(`#${id}`));
+    await wait(60);
+    assert.equal(text(document.querySelector('[data-figure-panel] h2')), id);
+  }
+  await act(async () => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); });
+  await wait(300);
+  assert.ok(!document.querySelector('[data-figure-panel]'));
+  assert.equal(document.activeElement.id, 'b');
+});

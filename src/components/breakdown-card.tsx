@@ -87,6 +87,8 @@ export interface BreakdownCardProps {
   onViewChange?: (view: BreakdownView) => void;
   /** More figures beside the value, in the table and beside the pie, which then has headers. Bars leave them out. */
   columns?: BreakdownColumn[];
+  /** The part whose share stands in the middle of the pie, by its key: "ours". Default the largest. Pointing at another shows that one. */
+  middle?: string;
   /** Lines under the parts, in the table and beside the pie. */
   totals?: BreakdownTotal[];
   /** The value written short, "$612K", beside a pie that has `columns` or `totals`, and in the table on a phone. */
@@ -209,6 +211,7 @@ export function BreakdownCard({
   columns = [],
   totals = [],
   short,
+  middle,
   changeInBars,
   tall,
   actions,
@@ -230,7 +233,7 @@ export function BreakdownCard({
   const fills = partColors(items);
   const slices: Slice[] = items.map((item, i) => ({ ...item, fill: fills[i], share: whole > 0 ? (item.value / whole) * 100 : 0 }));
   const drawn = slices.filter((s) => s.value > 0);
-  const lead = drawn.find((s) => s.key === active) ?? drawn.reduce<Slice | null>((a, b) => (a && a.value >= b.value ? a : b), null);
+  const lead = drawn.find((s) => s.key === active) ?? (whole > 0 ? slices.find((s) => s.key === middle && s.value >= 0) : undefined) ?? drawn.reduce<Slice | null>((a, b) => (a && a.value >= b.value ? a : b), null);
   const hasChange = items.some((i) => i.previous !== undefined || i.change !== undefined || i.changeLabel !== undefined) || totals.some((t) => t.change !== undefined || t.previous !== undefined || t.changeLabel !== undefined);
   const shareText = (s: Slice) => (whole > 0 && s.value >= 0 ? formatFigure(s.share, "percent") : "");
   const figureClass = (v: number) => cn("text-right font-medium tabular-nums", v < 0 && "text-verdict-red");
