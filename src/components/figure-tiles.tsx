@@ -75,7 +75,7 @@ export function SelectorTiles({ items, selected, onSelectedChange, max = 2, load
         {items.map((item) => {
           const place = selected.indexOf(item.key);
           const on = place >= 0;
-          const color = place === 1 ? "var(--foreground)" : "var(--series-1)";
+          const color = place === 1 ? "var(--foreground)" : "var(--data-1)";
           const missing = item.value == null || !Number.isFinite(item.value);
           const tile = (
             <button
@@ -202,9 +202,9 @@ export function SummaryTiles({ items, selected, onSelect, loading, className, "a
           const missing = item.value == null || !Number.isFinite(item.value);
           const body = (
             <>
-              {on && <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-series-1" />}
+              {on && <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-data-1" />}
               <span className="flex items-baseline justify-between gap-2 text-caption font-medium text-muted-foreground">
-                <span className={cn("truncate", on && "text-series-1")}>{item.label}</span>
+                <span className={cn("truncate", on && "text-data-1")}>{item.label}</span>
                 {!busy && item.share != null && <span className="hidden shrink-0 tabular-nums @min-[540px]:inline">{item.shareLabel ? `${item.share} ${item.shareLabel}` : item.share}</span>}
               </span>
               <span className="mt-1 flex h-8 items-center justify-between gap-2">

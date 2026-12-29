@@ -12,17 +12,17 @@ export interface FigureMark {
    * `"open"` the hatch of a period that is not over.
    */
   kind: "column" | "line" | "previous" | "dash" | "plan" | "open";
-  /** Default `var(--series-1)`. A plan is always ink. */
+  /** Default `var(--data-1)`. A plan is always ink. */
   color?: SeriesColor;
 }
 
 /** The color mark of a series, as the hover card and the breakdown draw it. Decorative: the name is beside it. */
-export function SeriesMark({ kind, color = "var(--series-1)", className }: FigureMark & { className?: string }) {
+export function SeriesMark({ kind, color = "var(--data-1)", className }: FigureMark & { className?: string }) {
   const style: React.CSSProperties =
     kind === "previous"
-      ? { background: "var(--series-prev)", boxShadow: "inset 0 0 0 1px var(--series-prev-edge)" }
+      ? { background: "var(--data-prev)", boxShadow: "inset 0 0 0 1px var(--data-prev-edge)" }
       : kind === "dash"
-        ? { background: "repeating-linear-gradient(90deg, var(--series-prev-edge) 0 3px, transparent 3px 5px)" }
+        ? { background: "repeating-linear-gradient(90deg, var(--data-prev-edge) 0 3px, transparent 3px 5px)" }
         : kind === "open"
           ? { background: hatch(color), boxShadow: `inset 0 0 0 1.5px ${color}` }
           : { background: kind === "plan" ? "var(--foreground)" : color };

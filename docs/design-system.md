@@ -203,7 +203,7 @@ Application rules:
   Geist/Polaris pattern). No left accent stripe. A page still has at most one
   large emphasized surface.
 - Charts: a page's figures go in **`NumberChart`**, whose series colors are the
-  `series-*` tokens (blue, orange, teal, purple, yellow, gray for the rest). A
+  `data-1` to `data-5` tokens (blue, orange, teal, purple, yellow, gray for the rest). A
   channel keeps its color on every page (`CHANNEL_COLOR`). **Never verdict red or
   green for a category**: a red brand segment reads as "bad", not "brand". The
   points below about `LineChart` hold where that smaller primitive still draws a

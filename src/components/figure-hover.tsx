@@ -165,7 +165,7 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
             className: cn(
               "outline-none focus-visible:ring-2 focus-visible:ring-ring",
               marked && "focus-visible:ring-inset",
-              marked && shown && "rounded-xs bg-[color-mix(in_srgb,var(--muted)_60%,var(--card))] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--series-1)_45%,transparent)]",
+              marked && shown && "rounded-xs bg-[color-mix(in_srgb,var(--muted)_60%,var(--card))] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--data-1)_45%,transparent)]",
             ),
             "aria-describedby": shown ? id : undefined,
           },

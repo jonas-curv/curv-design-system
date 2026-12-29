@@ -1,11 +1,11 @@
-/** A series color: a theme token only, e.g. `var(--series-2)`. */
+/** A series color: a theme token only, e.g. `var(--data-2)`. */
 export type SeriesColor = `var(--${string})`;
 
 /** The five series colors in order, for parts that have no color of their own. */
-export const SERIES_COLORS: readonly SeriesColor[] = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "var(--series-4)", "var(--series-5)"];
+export const SERIES_COLORS: readonly SeriesColor[] = ["var(--data-1)", "var(--data-2)", "var(--data-3)", "var(--data-4)", "var(--data-5)"];
 
 /** What is left over ("Other"), and everything past the fifth. */
-export const SERIES_OTHER: SeriesColor = "var(--series-other)";
+export const SERIES_OTHER: SeriesColor = "var(--data-other)";
 
 /** The color of the nth part. */
 export const seriesColor = (index: number): SeriesColor => SERIES_COLORS[index] ?? SERIES_OTHER;
@@ -27,10 +27,10 @@ export function partColors(parts: readonly { color?: SeriesColor; other?: boolea
  * everywhere, so read it from here and never pick one in a page.
  */
 export const CHANNEL_COLOR = {
-  shopify: "var(--series-1)",
-  amazon: "var(--series-2)",
-  b2b: "var(--series-3)",
-  tiktok: "var(--series-4)",
+  shopify: "var(--data-1)",
+  amazon: "var(--data-2)",
+  b2b: "var(--data-3)",
+  tiktok: "var(--data-4)",
   other: SERIES_OTHER,
 } as const satisfies Record<string, SeriesColor>;
 
