@@ -58,6 +58,7 @@ test('a change prints its size, and says nothing when it cannot be told', () => 
   assert.equal(ds.figureChange(2.4, 3.1, { unit: 'points', good: 'down' }).tone, 'good');
   assert.equal(ds.figureChange(100.01, 100).direction, 'flat', 'a move that prints as zero has no triangle');
   assert.equal(ds.figureChange(5, 0).text, 'New');
+  assert.equal(ds.figureChange(-5, 0), null, 'a loss out of nothing is not "New"');
   assert.equal(ds.figureChange(5, -4), null, 'a percent of a loss means nothing');
   assert.equal(ds.figureChange(-5, 4).signedText, '−225.0%', 'from a profit to a loss it does: only the earlier figure decides');
   assert.equal(ds.figureChange(null, 4), null);
@@ -488,4 +489,66 @@ test('a tile can hold a marker of its own, open a list in place of a chart line,
   assert.deepEqual([opened, picked], [['spend'], []]);
   assert.doesNotMatch(text(c), /\$100/);
   assert.equal(c.querySelectorAll('[role=checkbox]').length, 2);
+});
+
+test('while a tile loads its lines keep their room and its card stays away', async () => {
+  const items = [{ key: 'gross', label: 'Gross', value: 940_000, notes: [{ lead: '86%' }, { lead: '12%' }], card: h('div', null, 'Old figure') }];
+  const c = await mount(h(ds.SelectorTiles, { items, selected: [], onSelectedChange() {}, loading: true }));
+  const tile = c.querySelector('[role=checkbox]');
+  assert.equal(tile.querySelectorAll('.animate-pulse').length, 3);
+  await act(async () => { tile.dispatchEvent(new MouseEvent('pointerover', { bubbles: true })); });
+  await new Promise((r) => setTimeout(r, 200));
+  await act(async () => {});
+  assert.equal(document.querySelector('[role=tooltip]'), null);
+});
+
+test('a brand shown alone keeps its color, in the chart and on its card', async () => {
+  const metric = { label: 'Lakeside', values: [10, 12], previous: [8, 9], expected: [null, 15], color: 'var(--data-2)' };
+  const draw = (m, view) => renderToString(h(ds.NumberChart, { label: 'Lakeside', periods: ['Oct', 'Nov'], open: 1, view, metric: m }));
+  for (const view of ['columns', 'line']) {
+    assert.match(draw(metric, view), /var\(--data-2\)/);
+    assert.doesNotMatch(draw(metric, view), /var\(--data-1\)/);
+    assert.match(draw({ ...metric, color: undefined }, view), /var\(--data-1\)/);
+    assert.doesNotMatch(draw({ ...metric, color: undefined }, view), /--data-prev:/, 'without a color nothing changes');
+  }
+  const c = await mount(h(ds.NumberChart, { label: 'Lakeside', periods: ['Oct', 'Nov'], open: 1, metric }));
+  await act(async () => { c.querySelector('[role=group]').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); });
+  assert.match(c.innerHTML, /Actual|To date/);
+  assert.doesNotMatch(c.innerHTML, /var\(--data-1\)/);
+});
+
+test('a plain result pill has no mark', () => {
+  const pill = (props) => renderToString(h(ds.StatusPill, { tone: 'green', ...props }, '104%'));
+  assert.match(pill(), /<svg/);
+  assert.doesNotMatch(pill({ plain: true }), /<svg|size-1\.5|rounded-full/);
+});
+
+test('a card with something to press stays while the pointer or the focus is in it', async () => {
+  const pressed = [];
+  const card = (name) => () => h('div', null, name, h('button', { type: 'button', onClick: () => pressed.push(name) }, 'Show ads'));
+  const c = await mount(h('div', null, h(ds.FigureHover, { interactive: true, card: card('First') }, h('span', { id: 'a' }, '104%')), h(ds.FigureHover, { interactive: true, card: card('Second') }, h('span', { id: 'b' }, '91%'))));
+  const cards = () => [...document.querySelectorAll('[role=group]')].map(text);
+  const move = (type, from, to) => act(async () => { from.dispatchEvent(new MouseEvent(type, { bubbles: true, relatedTarget: to })); });
+  const rest = (ms) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+  const [a, b] = [c.querySelector('#a'), c.querySelector('#b')];
+  await move('pointerover', a, document.body); await rest(200);
+  assert.deepEqual(cards(), ['FirstShow ads']);
+  await move('pointerout', a, document.body); await rest(30);
+  const inside = document.querySelector('[role=group]');
+  await move('pointerover', inside, document.body); await rest(200);
+  assert.deepEqual(cards(), ['FirstShow ads'], 'it is still there for the button');
+  await act(async () => { inside.querySelector('button').click(); });
+  assert.deepEqual(pressed, ['First']);
+  await move('pointerout', inside, document.body); await rest(30);
+  await move('pointerover', b, document.body); await rest(60);
+  assert.ok(cards().length <= 1, 'never two at once');
+  await rest(200);
+  assert.deepEqual(cards(), ['SecondShow ads']);
+  const key = (el, k) => act(async () => { el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); });
+  await act(async () => { b.focus(); });
+  await key(b, 'Tab');
+  assert.equal(document.activeElement.textContent, 'Show ads');
+  await key(document.activeElement, 'Escape');
+  assert.equal(document.activeElement, b);
+  assert.deepEqual(cards(), []);
 });

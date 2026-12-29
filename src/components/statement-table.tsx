@@ -64,7 +64,7 @@ export interface StatementCell {
   reason?: string;
   /** A small line under the figure, always in view: the months it covers. */
   note?: string;
-  /** Needs a look: a yellow dot before the figure. A text says why, on its card. */
+  /** Needs a look: a yellow dot before the figure. A text says why, on its card. Not on a change. */
   caution?: boolean | string;
   /** This figure alone is still on its way. */
   loading?: boolean;
@@ -136,7 +136,7 @@ export interface StatementRow {
   note?: string;
   /** What the line is, on hover, when its name cannot say it. */
   hint?: string;
-  /** Opens what the line is made of, from its name. A line with `children` opens those instead. */
+  /** Opens what the line is made of, from its name. A line with `children` or a `chart` opens those instead. */
   onOpen?: (event: React.MouseEvent<HTMLElement>) => void;
   /** A lock after the name. A text says why, on hover. */
   lock?: boolean | string;
@@ -249,7 +249,8 @@ function print(row: StatementRow, column: StatementColumn, columns: readonly Sta
     return { main: statementFigure(cell.value, unit, units, symbol), under: display === "both" && known(cell.value) && known(cell.share) ? share : undefined, ...own };
   }
   const pair = comparedIn(row, column.change, columns);
-  if (pair.loading) return { main: "", loading: true };
+  // Its line under the figure keeps its room, so the row is as high before as after.
+  if (pair.loading) return { main: "", loading: true, note: cell?.note ?? pair.note };
   if (!pair.now || !pair.against) return { main: "" };
   const good = cell?.good ?? pair.now.good ?? goodOf(row);
   const note = cell?.note ?? pair.note;
@@ -390,7 +391,9 @@ export function StatementTable({
       if (d.part === "main") width = Math.max(width, textWidth(main) + (caution ? 12 : 0), note ? textWidth(note, 11) : 0);
       if (under) width = Math.max(width, textWidth(under, 12));
     });
-    if (unmeasured) width = Math.max(width, textWidth(d.column.change || d.part === "beside" || display === "pct" ? "+12.3%" : units === "full" ? "$1,234,567" : "$1,234"));
+    // Nothing in it yet, though the rest of the table is there: the room of an ordinary figure.
+    const waiting = printed.some((cells) => cells[at].loading) && !printed.some((cells) => cells[at].main);
+    if (unmeasured || waiting) width = Math.max(width, textWidth(d.column.change || d.part === "beside" || display === "pct" ? "+12.3%" : units === "full" ? "$1,234,567" : "$1,234"));
     const key = role(d);
     least.set(key, Math.max(least.get(key) ?? 0, Math.ceil(width) + (d.column.pinned ? 16 : 12)));
   });
@@ -466,12 +469,13 @@ export function StatementTable({
       const of = columns.find((c) => c.key === column.change!.of);
       const own = row.cells?.[column.change.of];
       if (!of || own?.card !== undefined) return own?.card ?? null;
-      return figureCard(row, of, own, comparedIn(row, column.change, columns).against, columns.find((c) => c.key === column.change!.against)?.label, cardLabel, false);
+      return figureCard(row, of, own && { ...own, good: cell?.good ?? own.good }, comparedIn(row, column.change, columns).against, columns.find((c) => c.key === column.change!.against)?.label, cardLabel, false);
     }
     // A figure that has a change column stands beside the same thing on its card.
-    const change = cell?.against ? undefined : columns.find((c) => c.change?.of === column.key && c.change.against)?.change;
+    const mate = columns.find((c) => c.change?.of === column.key && !!c.change.against === !cell?.against);
+    const change = cell?.against ? undefined : mate?.change;
     const against = change ? comparedIn(row, change, columns).against : cell?.against;
-    return figureCard(row, column, cell, against, columns.find((c) => c.key === change?.against)?.label, cardLabel, units === "full" && display !== "pct");
+    return figureCard(row, column, cell && { ...cell, good: (mate && row.cells?.[mate.key]?.good) ?? cell.good }, against, columns.find((c) => c.key === change?.against)?.label, cardLabel, units === "full" && display !== "pct");
   };
 
   const figure = (row: StatementRow, column: StatementColumn, text: Printed, gap: boolean, noted: boolean, i: number) => {

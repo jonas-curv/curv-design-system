@@ -28,6 +28,8 @@ export interface NumberChartMetric {
   unit?: FigureUnit;
   /** Which way is better: `"up"` (default), `"down"` or `"none"`. */
   good?: MetricDirection;
+  /** A brand or a channel shown alone keeps its own. Default the chart blue. Not for a second figure, which is always ink. */
+  color?: SeriesColor;
   values: ChartValues;
   /** The same figure a period or a year ago: a lighter column beside each one, a dashed line in the line view. */
   previous?: ChartValues | null;
@@ -187,6 +189,7 @@ export function NumberChart({
   const unit = metric.unit ?? "money";
   const parts = metric.parts ?? [];
   const colors = partColors(parts);
+  const tint = metric.color ?? MAIN;
   const stacked = view === "stacked" && parts.length > 0;
   const lines = view === "line";
   const columns = !lines && !stacked;
@@ -319,14 +322,14 @@ export function NumberChart({
               key: "metric",
               label: known(landing) ? `${metric.label}, ${name.toDate.toLowerCase()}` : metric.label,
               strong: true,
-              mark: lines ? { kind: "line" } : undefined,
+              mark: lines ? { kind: "line", color: tint } : undefined,
               value: value(at(metric.values, i)),
               previous: value(at(metric.previous, i)),
               // What is there so far is no match for a whole earlier period: where it will land is.
               change: known(landing) ? null : against(metric),
             },
             ...partRows(true),
-            ...(known(landing) ? [{ key: "expected", label: name.expected, mark: stacked ? undefined : { kind: "open" as const }, value: value(landing), change: figureChange(landing, at(metric.previous, i), { unit: mix, good: metric.good }) }] : []),
+            ...(known(landing) ? [{ key: "expected", label: name.expected, mark: stacked ? undefined : { kind: "open" as const, color: tint }, value: value(landing), change: figureChange(landing, at(metric.previous, i), { unit: mix, good: metric.good }) }] : []),
             ...(some(metric.plan) ? [{ key: "plan", label: name.plan, mark: { kind: "plan" as const }, value: value(at(metric.plan, i)) }] : []),
             ...(second
               ? [{ key: "second", label: second.label, strong: true, divided: stacked, mark: { kind: "line" as const, color: INK }, value: formatFigure(at(second.values, i), second.unit), previous: formatFigure(at(second.previous, i), second.unit), change: against(second) }]
@@ -343,7 +346,7 @@ export function NumberChart({
         <FigureCard
           title={periodNames[i]}
           rows={[
-            { key: "metric", label: metric.label, strong: true, mark: stacked ? undefined : { kind: isOpen(i) ? "open" : mark }, value: value(at(metric.values, i)), share: share("values", i) },
+            { key: "metric", label: metric.label, strong: true, mark: stacked ? undefined : { kind: isOpen(i) ? "open" : mark, color: tint }, value: value(at(metric.values, i)), share: share("values", i) },
             ...partRows(false),
             ...(second ? [{ key: "second", label: second.label, strong: true, divided: stacked, mark: { kind: "line" as const, color: INK }, value: formatFigure(at(second.values, i), second.unit) }] : []),
           ]}
@@ -371,9 +374,9 @@ export function NumberChart({
         rows={[
           ...(has.expected && !known(at(metric.values, i))
             ? []
-            : [{ key: "current", label: isOpen(i) ? name.toDate : name.current, mark: stacked ? undefined : { kind: isOpen(i) && !has.expected ? ("open" as const) : mark }, value: value(at(metric.values, i)), share: share("values", i) }]),
+            : [{ key: "current", label: isOpen(i) ? name.toDate : name.current, mark: stacked ? undefined : { kind: isOpen(i) && !has.expected ? ("open" as const) : mark, color: tint }, value: value(at(metric.values, i)), share: share("values", i) }]),
           ...partRows(false),
-          ...(has.expected ? [{ key: "expected", label: name.expected, mark: stacked ? undefined : { kind: "open" as const }, value: value(at(metric.expected, i)), share: share("expected", i) }] : []),
+          ...(has.expected ? [{ key: "expected", label: name.expected, mark: stacked ? undefined : { kind: "open" as const, color: tint }, value: value(at(metric.expected, i)), share: share("expected", i) }] : []),
           ...(has.plan ? [{ key: "plan", label: name.plan, mark: { kind: "plan" as const }, value: value(at(metric.plan, i)), share: share("plan", i) }] : []),
           ...(has.previous ? [{ key: "previous", label: name.previous, mark: { kind: stacked ? ("level" as const) : lines ? ("dash" as const) : ("previous" as const) }, value: value(at(metric.previous, i)), share: share("previous", i) }] : []),
           ...(second ? [{ key: "second", label: second.label, strong: true, divided: true, mark: { kind: "line" as const, color: INK }, value: formatFigure(at(second.values, i), second.unit) }] : []),
@@ -393,12 +396,18 @@ export function NumberChart({
   }
 
   const pair = columns && some(metric.previous);
+  // The earlier period is a lighter shade of the same color.
+  const tones = {
+    "--tint": tint,
+    ...(metric.color && metric.color !== MAIN && { "--data-prev": `color-mix(in srgb, ${tint} 45%, var(--card))`, "--data-prev-edge": `color-mix(in srgb, ${tint} 75%, var(--card))` }),
+  } as React.CSSProperties;
   const single = count > 14 ? "w-[60%]" : "w-[44%]";
 
   return (
     <div
       ref={root}
       className={cn("relative select-none [--gutter:46px] [--right:34px] sm:[--gutter:52px] sm:[--right:44px]", className)}
+      style={tones}
       aria-busy={loading || undefined}
     >
       <div
@@ -430,7 +439,7 @@ export function NumberChart({
 
           {tinted != null && interactive && (
             <div
-              className={cn("absolute inset-y-0", lines ? "w-px -translate-x-1/2 bg-foreground/20" : "bg-[color-mix(in_srgb,var(--data-1)_7%,transparent)]")}
+              className={cn("absolute inset-y-0", lines ? "w-px -translate-x-1/2 bg-foreground/20" : "bg-[color-mix(in_srgb,var(--tint)_7%,transparent)]")}
               style={lines ? { left: `${x(tinted)}%` } : { left: `${(tinted / count) * 100}%`, width: `${100 / count}%` }}
             />
           )}
@@ -494,11 +503,11 @@ export function NumberChart({
             style={span(previous, 0)}
           />
         )}
-        {landing != null && <div className={cn("absolute", landing < 0 ? "rounded-b-[3px]" : "rounded-t-[3px]", box)} style={{ ...span(landing, base), background: hatch(MAIN), boxShadow: `inset 0 0 0 1.5px ${MAIN}` }} />}
+        {landing != null && <div className={cn("absolute", landing < 0 ? "rounded-b-[3px]" : "rounded-t-[3px]", box)} style={{ ...span(landing, base), background: hatch(tint), boxShadow: `inset 0 0 0 1.5px ${tint}` }} />}
         {known(value) && (
           <div
             className={cn("absolute", box, !goesOn && (value < 0 ? "rounded-b-[3px]" : "rounded-t-[3px]"))}
-            style={{ ...span(value, 0), ...(isOpen(i) && landing == null ? { background: hatch(MAIN), boxShadow: `inset 0 0 0 1.5px ${MAIN}` } : { background: MAIN }) }}
+            style={{ ...span(value, 0), ...(isOpen(i) && landing == null ? { background: hatch(tint), boxShadow: `inset 0 0 0 1.5px ${tint}` } : { background: tint }) }}
           />
         )}
         {drawLevel(plan)}
@@ -571,16 +580,16 @@ export function NumberChart({
             const { solid, dashed } = splitRun(run, isOpen);
             return (
               <React.Fragment key={i}>
-                {solid.length > 0 && <path d={roundedPath(solid)} {...LINE} stroke={MAIN} strokeWidth={2.25} />}
-                {dashed.length > 1 && <path d={roundedPath(dashed)} {...LINE} stroke={MAIN} strokeWidth={2.25} strokeDasharray="1 5" />}
+                {solid.length > 0 && <path d={roundedPath(solid)} {...LINE} stroke={tint} strokeWidth={2.25} />}
+                {dashed.length > 1 && <path d={roundedPath(dashed)} {...LINE} stroke={tint} strokeWidth={2.25} strokeDasharray="1 5" />}
               </React.Fragment>
             );
           })}
         </svg>
         {active != null && known(at(metric.previous, active)) && <Dot x={x(active)} y={y(at(metric.previous, active)!)} color="var(--data-prev-edge)" />}
         {active != null && known(at(metric.plan, active)) && <Dot x={x(active)} y={y(at(metric.plan, active)!)} color={INK} />}
-        {[...openAt].map((i) => i !== dotAt && known(at(values, i)) && <Dot key={i} x={x(i)} y={y(at(values, i)!)} color={MAIN} hollow />)}
-        {dotAt != null && known(at(values, dotAt)) && <Dot x={x(dotAt)} y={y(at(values, dotAt)!)} color={MAIN} hollow={isOpen(dotAt)} />}
+        {[...openAt].map((i) => i !== dotAt && known(at(values, i)) && <Dot key={i} x={x(i)} y={y(at(values, i)!)} color={tint} hollow />)}
+        {dotAt != null && known(at(values, dotAt)) && <Dot x={x(dotAt)} y={y(at(values, dotAt)!)} color={tint} hollow={isOpen(dotAt)} />}
       </>
     );
   }

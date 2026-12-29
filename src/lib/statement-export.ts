@@ -26,12 +26,15 @@ export function statementExport({ columns, rows, display = "both", shareLabel = 
   const share = display !== "usd";
   const name = (c: StatementColumn) => [c.group, c.fullLabel ?? c.label].filter(Boolean).join(", ");
 
-  const parts = columns.flatMap((c): { header: string; read: (row: StatementRow) => CellValue }[] => {
-    const cellOf = (row: StatementRow): StatementCell | null | undefined => row.cells?.[c.key];
+  const parts = columns.flatMap((c): { header: string; align?: "left"; read: (row: StatementRow) => CellValue }[] => {
+    // A figure on its way is blank, also when the page still passes the one before it.
+    const cellOf = (row: StatementRow): StatementCell | null | undefined => (row.cells?.[c.key]?.loading ? undefined : row.cells?.[c.key]);
     if (c.change) {
       const change = c.change;
       const own = (row: StatementRow, value: number | null): CellValue => cellOf(row)?.text ?? value ?? "";
       const pairs = lines.filter(({ row }) => row.kind !== "section").map(({ row }) => comparedIn(row, change, columns)).filter((p) => p.now && p.against);
+      // Held against fewer months than the column shows: the file says which, or its figures do not add up.
+      const months = pairs.some((p) => p.note) ? [{ header: `${name(c)}, months`, align: "left" as const, read: (row: StatementRow): CellValue => comparedIn(row, change, columns).note ?? "" }] : [];
       const asAmount = (pair: StatementPair) => change.as === "amount" && !inPoints(pair.unit, display);
       const amount = ({ now, against, unit }: StatementPair) => (now && against ? statementAmountChange(now.text ? null : now.value, against.value, { unit }).value : null);
       // Which of the two the column holds stands in its name, and both do when rates stand between the dollars.
@@ -41,12 +44,12 @@ export function statementExport({ columns, rows, display = "both", shareLabel = 
         const pair = comparedIn(row, change, columns);
         return own(row, asAmount(pair) ? amount(pair) : statementChange(pair, display).value);
       };
-      if (change.as !== "amount" || !money) return [{ header: [name(c), kinds].filter(Boolean).join(", "), read: one }];
+      if (change.as !== "amount" || !money) return [{ header: [name(c), kinds].filter(Boolean).join(", "), read: one }, ...months];
       const percent = (row: StatementRow) => {
         const pair = comparedIn(row, change, columns);
         return asAmount(pair) ? (statementChange(pair, display).value ?? "") : "";
       };
-      return [{ header: name(c), read: one }, ...(share ? [{ header: `${name(c)}, %`, read: percent }] : [])];
+      return [{ header: name(c), read: one }, ...(share ? [{ header: `${name(c)}, %`, read: percent }] : []), ...months];
     }
     const anyShare = lines.some(({ row }) => cellOf(row)?.share !== undefined);
     const figure = (row: StatementRow): CellValue => cellOf(row)?.text ?? statementNumber(cellOf(row)?.value, unitOf(row, c, cellOf(row))) ?? "";
@@ -61,6 +64,6 @@ export function statementExport({ columns, rows, display = "both", shareLabel = 
   return {
     headers: ["Line", ...(nested ? ["Part of"] : []), ...parts.map((p) => p.header)],
     rows: lines.map(({ row, parent }) => [row.label, ...(nested ? [parent] : []), ...parts.map((p) => (row.kind === "section" ? "" : p.read(row)))]),
-    align: ["left", ...(nested ? (["left"] as const) : []), ...parts.map(() => "right" as const)],
+    align: ["left", ...(nested ? (["left"] as const) : []), ...parts.map((p) => p.align ?? ("right" as const))],
   };
 }

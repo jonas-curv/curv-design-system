@@ -71,13 +71,13 @@ component's TSDoc for the full surface. **Style through tokens, never raw hex.**
 | An older P&L or period matrix; new ones use `StatementTable` | `ReportTable` | `sections`, `periods`, `summaryColumns`, `view`, `formatValue` |
 | A single KPI (label + value + delta + sparkline) | `StatCard` (+ `StatGroup`, `BreakdownRow`) | `label`, `value`, `delta`, `sparkline`, `href`, `breakdown` |
 | KPI tiles that switch series on and off in a chart | `StatCard` in a `StatGroup` + `ChartCard` + `LineChart` | `selected`, `onSelectedChange` (makes the tile an `aria-pressed` button), `color` (series colour, e.g. `var(--chart-2)`; give the `LineChart` series the matching `text-chart-2` `className`) |
-| Columns, a line or stacked columns over time, with a second figure and a plan or last year | `NumberChart` (+ `ChartViewSwitch`) in a `ChartCard` | `label`, `periods`, `periodNames`, `previousPeriodNames` (two periods in the card), `metric` (`label`, `unit`, `good`, `values`, `previous`, `plan`, `expected`, `parts`, `shareOf`), `second` (`null` keeps its room), `view`, `open`, `names`, `selected` / `onSelect`, `notes`, `renderCard`, `loading` |
+| Columns, a line or stacked columns over time, with a second figure and a plan or last year | `NumberChart` (+ `ChartViewSwitch`) in a `ChartCard` | `label`, `periods`, `periodNames`, `previousPeriodNames` (two periods in the card), `metric` (`label`, `unit`, `good`, `color`, `values`, `previous`, `plan`, `expected`, `parts`, `shareOf`), `second` (`null` keeps its room), `view`, `open`, `names`, `selected` / `onSelect`, `notes`, `renderCard`, `loading` |
 | The figures that pick what that chart shows, one or two | `SelectorTiles` (in `ChartCard`'s `tiles`) | `items` (`key`, `label`, `value`, `unit`, `previous`, `good`, `reason`, `notes`, `card`, `mark`, `onOpen`, `loading`), `selected`, `onSelectedChange`, `max`, `loading` |
 | A statement's results over its chart, one picked | `SummaryTiles` (in `ChartCard`'s `tiles`) | `items` (`key`, `label`, `share`, `shareLabel`, `value`, `notes`, `reason`), `selected`, `onSelect` |
 | What a total is made of: table, bars, pie | `BreakdownCard` | `title`, `nameLabel`, `valueLabel`, `items` (`key`, `label`, `value`, `previous`, `color`, `other`, `icon`, `onOpen` / `href`), `unit`, `views`, `defaultView`, `loading`. Shares are of everything above zero |
 | How much a figure moved | `ChangeFigure` | `current`, `previous`, `unit` (`percent` · `points`), `good` (`up` · `down` · `none`), `label`, `reason`, `mark` |
 | A review rating and where it is going | `RatingPill` | `value`, `previous` |
-| The card behind a figure | `FigureCard` + `FigureHover`, or `card` on a `DataTable` column (your own table: `FigureGrid` around it) | Card: `title`, `period` or `previousTitle`, `tag`, `rows`, `difference`, `notes` · Hover: `card`, `side`, `align`, `tap` (`false` when a tap already does something, like open the row) |
+| The card behind a figure | `FigureCard` + `FigureHover`, or `card` on a `DataTable` column (your own table: `FigureGrid` around it) | Card: `title`, `period` or `previousTitle`, `tag`, `rows`, `difference`, `notes`, `action` · Hover: `card`, `side`, `align`, `interactive` (the card has something to press), `tap` (`false` when a tap already does something, like open the row) |
 | The color rule, and figures as text | `changeTone`, `figureChange`, `changeOf`, `formatFigure`, `formatDifference`, `formatCompact`, `CHANNEL_COLOR`, `partColors` | functions and tokens, no JSX |
 | A headline total broken into shares with a bar | `SummaryStrip` | `label`, `total`, `caption`, `items`, `hideBar` |
 | A ranked list of values as horizontal bars | `BarBreakdown` | `items`, `formatValue`, `showPercent`, `max` |
@@ -87,7 +87,7 @@ component's TSDoc for the full surface. **Style through tokens, never raw hex.**
 | A tiny inline trend (no axes) | `Sparkline` | `data`, `variant`, `className` |
 | A drag-free column board | `KanbanBoard`, `KanbanColumn`, `KanbanCard` | Column: `label`, `count`, `value`, `dotClassName` · Card: `href`, `onClick` |
 | An avatar / stacked avatars | `Avatar`, `AvatarGroup` | Avatar: `name`, `src`, `size` |
-| A status (done, moving, needs a look, late, nothing yet) | `StatusPill` (server components: from `@curvgroup/design-system/table`) | `tone` (`green` · `blue` · `amber` · `red` · `grey`), `children` |
+| A status (done, moving, needs a look, late, nothing yet) | `StatusPill` (server components: from `@curvgroup/design-system/table`) | `tone` (`green` · `blue` · `amber` · `red` · `grey`), `plain` (a result in a table of figures: no mark), `children` |
 | A label or category chip | `Badge` | `variant` (`neutral`, `outline`, `green`, `blue`, `amber`, `red`) |
 | A loading placeholder | `Skeleton` | `width`, `height`, `circle` |
 | A copy-to-clipboard affordance (e.g. in a cell) | `CopyButton` | `value`, `label`, `revealOnHover` |

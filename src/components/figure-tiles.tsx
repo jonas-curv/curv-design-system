@@ -149,13 +149,13 @@ export function SelectorTiles({ items, selected, onSelectedChange, max = 2, load
                   </span>
                 )}
               </span>
-              {!busy && !missing && <Notes notes={item.notes} />}
+              {busy ? <NotesLoading count={item.notes?.length ?? 0} /> : !missing && <Notes notes={item.notes} />}
               {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5" style={{ background: color }} />}
             </button>
           );
           const whole =
             item.card != null ? (
-              <FigureHover key={item.key} card={item.card} align="start">
+              <FigureHover key={item.key} card={item.card} align="start" disabled={busy}>
                 {tile}
               </FigureHover>
             ) : item.reasonDetail ? (
@@ -212,6 +212,14 @@ function Notes({ notes }: { notes?: SummaryTileNote[] }) {
     <span key={i} className="mt-1 block whitespace-normal text-caption tabular-nums text-muted-foreground">
       {note.lead && <span className={cn("font-medium", note.tone ? CHANGE_TONE_CLASS[note.tone] : "text-foreground", note.text && "mr-1.5")}>{note.lead}</span>}
       {note.text}
+    </span>
+  ));
+}
+
+function NotesLoading({ count }: { count: number }) {
+  return Array.from({ length: count }, (_, i) => (
+    <span key={i} className="mt-1 flex h-4 items-center">
+      <Skeleton width={96} height={12} />
     </span>
   ));
 }
@@ -273,9 +281,7 @@ export function SummaryTiles({ items, selected, onSelect, loading, className, "a
                 {!busy && item.share != null && <span className="shrink-0 text-caption font-medium tabular-nums text-muted-foreground @min-[540px]:hidden">{item.share}</span>}
               </span>
               {busy ? (
-                <span className="mt-1 flex h-4 items-center">
-                  <Skeleton width={96} height={12} />
-                </span>
+                <NotesLoading count={Math.max(1, item.notes?.length ?? 0)} />
               ) : missing && item.reason ? (
                 <span className="mt-1 block whitespace-normal text-caption text-muted-foreground">{item.reason}</span>
               ) : (

@@ -1,6 +1,7 @@
 import * as React from "react";
 import {
   BreakdownCard,
+  Button,
   ChangeFigure,
   changeTone,
   CHANNEL_COLOR,
@@ -10,6 +11,7 @@ import {
   Drawer,
   FigureCard,
   figureChange,
+  FigureGrid,
   FigureHover,
   formatCompact,
   formatDifference,
@@ -18,7 +20,14 @@ import {
   Popover,
   RatingPill,
   SelectorTiles,
+  StatusPill,
   SummaryTiles,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
   type BreakdownCardItem,
   type DataTableColumn,
   type NumberChartMetric,
@@ -271,6 +280,14 @@ export function NumberChartStatesDemo() {
       <ChartCard title="Fifty-two weeks">
         <NumberChart label="Orders by week" periods={weeks} metric={{ label: "Orders", unit: "number", values: weeks.map((_, i) => 620 + Math.round(210 * Math.sin(i / 6)) + (i % 5) * 18) }} open={51} />
       </ChartCard>
+      <ChartCard title="A brand in its own color, still open">
+        <NumberChart
+          label="Lakeside by month"
+          periods={MONTHS}
+          open={MONTHS.length - 1}
+          metric={{ label: "Lakeside", color: "var(--data-2)", values: MONTHS.map((_, i) => 30_000 + i * 2_100), previous: MONTHS.map((_, i) => 26_000 + i * 1_700), expected: MONTHS.map((_, i) => (i === MONTHS.length - 1 ? 66_000 : null)) }}
+        />
+      </ChartCard>
       <ChartCard title="Nothing found">
         <NumberChart label="Revenue by month" periods={MONTHS} metric={{ label: "Revenue", values: none }} />
       </ChartCard>
@@ -358,6 +375,60 @@ export function FigureCardDemo() {
         <span className="cursor-default rounded-xs text-body font-medium tabular-nums">$392,417</span>
       </FigureHover>
     </div>
+  );
+}
+
+/** Results against a goal: the pill says how it went, its card has the ads behind it. */
+export function ResultsDemo() {
+  const [shown, setShown] = React.useState<string | null>(null);
+  const results = [
+    { name: "Northfield", now: 104, tone: "green", word: "Goal met", ads: 4 },
+    { name: "Lakeside", now: 91, tone: "amber", word: "Close to goal", ads: 2 },
+    { name: "Harbor", now: 62, tone: "red", word: "Under goal", ads: 7 },
+  ] as const;
+  return (
+    <FigureGrid className="w-full overflow-hidden rounded-lg bg-card shadow-card">
+      <Table aria-label="Goals by brand">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Brand</TableHead>
+            <TableHead className="text-right">Of goal</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {results.map((r) => (
+            <TableRow key={r.name}>
+              <TableCell>{r.name}</TableCell>
+              <FigureHover
+                interactive
+                card={() => (
+                  <FigureCard
+                    title={r.name}
+                    rows={[
+                      { key: "goal", label: "Goal", value: "$50,000" },
+                      { key: "now", label: "Actual", value: formatFigure(r.now * 500) },
+                    ]}
+                    notes={[r.word]}
+                    action={
+                      <Button size="sm" variant="outline" onClick={() => setShown(r.name)}>
+                        {`Show ${r.ads} ads`}
+                      </Button>
+                    }
+                  />
+                )}
+              >
+                <TableCell className="text-right">
+                  <StatusPill tone={r.tone} plain>{`${r.now}%`}</StatusPill>
+                </TableCell>
+              </FigureHover>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <Drawer open={shown != null} onOpenChange={(open) => !open && setShown(null)} title={shown}>
+        <span className="text-body">Ads</span>
+      </Drawer>
+    </FigureGrid>
   );
 }
 

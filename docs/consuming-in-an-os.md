@@ -288,7 +288,10 @@ The [guide](design-system.md#number-pages) describes number pages and statements
 they are now. Nothing looks different after vendoring.
 
 **New:** a `SelectorTiles` tile takes a `mark` after its figure, an `onOpen` that makes
-it open a list instead of a chart line, and `loading` of its own.
+it open a list instead of a chart line, and `loading` of its own. A `NumberChart`
+metric takes a `color`, so a brand shown alone keeps its own. `FigureHover` is
+`interactive` when its card has something to press (`FigureCard`'s `action`), and
+`StatusPill` is `plain` for a result in a table of figures.
 
 **New:** two lint rules, `curv/no-raw-recharts` and `curv/no-hand-made-number`
 (warnings in the default and migration presets, errors in `strict`), with

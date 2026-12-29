@@ -207,7 +207,7 @@ test('a plan for fewer months is held against the same months, in the table, on 
   const rows = [{ key: 'r', label: 'Revenue', kind: 'result', cells: { total: { value: 1_100, share: 100, against: { value: 200, share: 8, label: 'Budget', now } } } }];
   const c = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', columns, rows, unitsMenu: false }));
   assert.deepEqual(cellsOf(c, 'Revenue'), ['$1,100', '+5.0%Oct to Nov 2026', '+$10Oct to Nov 2026']);
-  assert.deepEqual(ds.statementExport({ columns, rows, display: 'usd' }).rows[0], ['Revenue', 1100, 5, 10]);
+  assert.deepEqual(ds.statementExport({ columns, rows, display: 'usd' }).rows[0], ['Revenue', 1100, 5, 'Oct to Nov 2026', 10, 'Oct to Nov 2026']);
   assert.equal(ds.statementExport({ columns, rows, display: 'pct' }).rows[0][2], 2);
   await act(async () => { c.querySelector('tbody td span[data-figure-cell]').dispatchEvent(new MouseEvent('pointerover', { bubbles: true })); });
   await wait(300);
@@ -237,6 +237,44 @@ test('one cell can still load, carry a line, need a look or be close enough to i
   assert.equal(rowOf(c, 'Freight').querySelectorAll('.curv-skeleton, [class*=animate], [class*=skeleton]').length >= 2, true);
   await click(rowOf(c, 'Revenue').querySelector('th button'));
   assert.deepEqual(opened, ['revenue']);
+});
+
+test('a change that is close enough is gray in its cell and on both cards', async () => {
+  const columns = [{ key: 'now', label: 'Now' }, { key: 'plan', label: 'Plan' }, { key: 'vs', label: 'vs Plan', change: { of: 'now', against: 'plan' } }];
+  const rows = [{ key: 'r', label: 'Revenue', kind: 'result', cells: { now: { value: 900 }, plan: { value: 1_000 }, vs: { good: 'none' } } }];
+  const c = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', columns, rows, unitsMenu: false }));
+  for (const i of [0, 2]) {
+    const figure = rowOf(c, 'Revenue').querySelectorAll('td')[i].querySelector('[data-figure-cell]');
+    await act(async () => { figure.dispatchEvent(new MouseEvent('pointerover', { bubbles: true })); });
+    await wait(300);
+    const card = document.querySelector('[role=tooltip]');
+    assert.match(text(card), /−10\.0%/);
+    assert.doesNotMatch(card.innerHTML, /verdict/);
+    await act(async () => { figure.dispatchEvent(new MouseEvent('pointerout', { bubbles: true, relatedTarget: document.body })); });
+    await wait(30);
+  }
+});
+
+test('a figure on its way is blank in the file, and a file held against fewer months names them', () => {
+  const columns = [{ key: 'total', label: 'Total' }, { key: 'vs', label: 'vs Budget', change: { of: 'total', as: 'amount' } }];
+  const late = [{ key: 'r', label: 'Freight', cells: { total: { value: 900, loading: true, against: { value: 1_000 } } } }];
+  assert.deepEqual(ds.statementExport({ columns, rows: late, display: 'usd' }).rows[0], ['Freight', '', '']);
+  const part = [{ key: 'r', label: 'Freight', cells: { total: { value: 30_000, against: { value: 19_000, now: { value: 18_000, note: 'Oct to Nov' } } } } }];
+  const file = ds.statementExport({ columns, rows: part, display: 'usd' });
+  assert.deepEqual(file.headers, ['Line', 'Total', 'vs Budget', 'vs Budget, months']);
+  assert.deepEqual(file.rows[0], ['Freight', 30_000, -1_000, 'Oct to Nov']);
+  assert.deepEqual(file.align, ['left', 'right', 'right', 'left']);
+});
+
+test('one figure loading changes neither the height of its row nor the width of its column', async () => {
+  const columns = [{ key: 'a', label: 'A' }, { key: 'total', label: 'Total', pinned: true }, { key: 'vs', label: 'vs Plan', change: { of: 'total' } }];
+  const against = { value: 100, now: { value: 110, note: 'Oct to Nov' } };
+  const table = (loading) => h(ds.StatementTable, { 'aria-label': 'P&L', columns, rows: [{ key: 'r', label: 'Freight', kind: 'result', cells: { a: { value: 5 }, total: loading ? { loading, against } : { value: 1_234_567, against } } }], unitsMenu: false });
+  const [before, after] = [await mount(table(true)), await mount(table(false))];
+  assert.equal(rowOf(before, 'Freight').className, rowOf(after, 'Freight').className);
+  assert.equal(rowOf(before, 'Freight').innerHTML.match(/h-1[0-9]|h-9/)?.[0], rowOf(after, 'Freight').innerHTML.match(/h-1[0-9]|h-9/)?.[0]);
+  const widths = (c) => [...c.querySelectorAll('col')].map((col) => col.getAttribute('style'));
+  assert.deepEqual(widths(before), widths(after));
 });
 
 test('headings over the columns count only the ones that are drawn, and the widths stand apart from them', async () => {

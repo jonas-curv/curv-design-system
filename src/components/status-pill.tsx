@@ -7,6 +7,10 @@ import { cn } from "../lib/cn";
  * otherwise. A word or two of status; counts, categories, people, prices and
  * dates are not pills.
  *
+ * `plain` is for a result in a table of figures: "104%" against its goal. No mark,
+ * and the corners of a `RatingPill`. The color is then the only sign of the
+ * result, so the cell's label or its card says it too.
+ *
  * No hooks, no context and no "use client": server components render it (import
  * it from "@curvgroup/design-system/table" there).
  */
@@ -22,19 +26,22 @@ const TONES: Record<StatusPillTone, string> = {
 
 export interface StatusPillProps extends React.HTMLAttributes<HTMLSpanElement> {
   tone: StatusPillTone;
+  plain?: boolean;
 }
 
-export function StatusPill({ tone, className, children, ...props }: StatusPillProps) {
+export function StatusPill({ tone, plain, className, children, ...props }: StatusPillProps) {
   return (
     <span
       className={cn(
-        "inline-flex h-6 max-w-full items-center gap-1 whitespace-nowrap rounded-full px-2 text-caption font-medium",
+        "inline-flex h-6 max-w-full items-center gap-1 whitespace-nowrap px-2 text-caption",
+        // eslint-disable-next-line curv/no-odd-radius -- the corners of RatingPill, beside it in the same table
+        plain ? "rounded-[6px] font-semibold tabular-nums" : "rounded-full font-medium",
         TONES[tone],
         className,
       )}
       {...props}
     >
-      {tone === "green" ? (
+      {plain ? null : tone === "green" ? (
         // 12px with a 1.5px line: strokeWidth is in the 24-unit viewBox.
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden>
           <path d="M20 6 9 17l-5-5" />

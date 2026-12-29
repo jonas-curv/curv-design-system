@@ -257,7 +257,8 @@ check with a 1.5px line when green, otherwise a 6px dot). Never hand-build it
 - A word or two. Not for counts, plain categories (stage, product type, brand),
   people, prices or dates. Brand stays a small colored dot. A judged figure (a
   margin ratio, days on hand) may wear a tinted pill (`StatusPill` or `Badge`,
-  never hand-built).
+  never hand-built). In a table of results against goals it is `plain`: no mark,
+  6px corners, and the cell's label or card says the result in words.
 - **Color is an exception, not wallpaper.** Where nearly every row would carry the
   same red or amber pill, keep a dot and text.
 
@@ -1067,6 +1068,8 @@ Data display.
   by side with each channel, or one figure against its plan or last year. On a
   phone a tap opens it over the chart; the arrow keys walk through it; a screen
   reader gets a table.
+- **A channel or a brand keeps its color on every page**: `CHANNEL_COLOR`,
+  `parts[].color`, and `metric.color` when it is shown alone.
 - **A missing figure is a gap, never a 0.** Pass `null`. A line breaks there, a
   column is absent, the tile shows a dash and its `reason`.
 - **An amount is never cut.** Where a tile is narrow its notes go to a second line.

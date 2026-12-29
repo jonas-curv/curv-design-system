@@ -6,6 +6,7 @@ import {
   NumberChartStatesDemo,
   NumberPageDemo,
   ProductsDemo,
+  ResultsDemo,
   RatingDemo,
   StatementChartDemo,
   TileKindsDemo,
@@ -1999,6 +2000,7 @@ const byPo = (line) => line.po;
     demos: [
       { title: "Two periods, one figure, an open month", canvas: "surface", render: () => <FigureCardDemo /> },
       { title: "In a table", canvas: "plain", render: () => <ProductsDemo /> },
+      { title: "Results, with something to press in the card", canvas: "plain", render: () => <ResultsDemo /> },
     ],
   },
   {
