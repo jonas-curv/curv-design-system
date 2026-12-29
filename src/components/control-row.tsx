@@ -317,13 +317,24 @@ export function CompareMenu({ options, value, onValueChange, none = "none", cust
         aria-label="Compare with"
         value={value}
         onValueChange={(next) => onValueChange(String(next))}
-        // The arrows walk through the options and pick as they go; Enter, Space or a click is the choice.
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && value !== custom?.value) setOpen(false);
-        }}
       >
         {options.map((o) => (
-          <Radio.Root key={o.value} value={o.value} disabled={o.disabled} nativeButton render={<button type="button" />} onClick={() => o.value !== custom?.value && setOpen(false)} className={ROW}>
+          <Radio.Root
+            key={o.value}
+            value={o.value}
+            disabled={o.disabled}
+            nativeButton
+            render={<button type="button" />}
+            // The arrows walk through the options and pick as they go; Enter, Space or a click is the choice.
+            onClick={() => o.value !== custom?.value && setOpen(false)}
+            // A radio takes no Enter of its own, so the option in focus is chosen here: with nothing picked yet, it is not the picked one.
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              if (o.value !== value) onValueChange(o.value);
+              if (o.value !== custom?.value) setOpen(false);
+            }}
+            className={ROW}
+          >
             <Tick on={o.value === value} off={o.disabled} />
             <span className="min-w-0 flex-1 truncate">{o.label}</span>
             {o.hint != null && <span className="ml-4 shrink-0 text-muted-foreground">{o.hint}</span>}

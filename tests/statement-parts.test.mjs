@@ -716,3 +716,26 @@ test('an amount in place of a percent has the color of the difference', async ()
   assert.ok(words.every((el) => color(el) === 'green'), 'and on the card');
   assert.deepEqual(ds.statementExport({ columns, rows, display: 'usd' }).rows.map((r) => r.at(-1)), ['+$940', '-$40', '+$36', '+$36', '+$36', 'n/m']);
 });
+
+test('Enter in the compare menu chooses the option in focus', async () => {
+  const got = [];
+  const options = [{ value: 'plan', label: 'Plan' }, { value: 'year', label: 'Last year' }, { value: 'own', label: 'Own dates' }];
+  const page = (value) => h(ds.CompareMenu, { options, value, onValueChange: (v) => got.push(v), custom: { value: 'own', children: 'A calendar' } });
+  const c = await mount(page('none'));
+  const enter = async (name) => {
+    if (!document.querySelector('[role=radio]')) await click(c.querySelector('button'));
+    await wait(30);
+    const option = [...document.querySelectorAll('[role=radio]')].find((el) => text(el) === name);
+    await act(async () => { option.focus(); });
+    await act(async () => { option.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); });
+    await wait(250);
+    return document.querySelectorAll('[role=radio]').length;
+  };
+  assert.equal(await enter('Plan'), 0, 'and closes');
+  assert.deepEqual(got, ['plan'], 'with nothing picked before');
+  await c.rerender(page('plan'));
+  assert.equal(await enter('Plan'), 0);
+  assert.deepEqual(got, ['plan'], 'the picked one is not picked again');
+  assert.equal(await enter('Own dates'), 3, 'stays open for its dates');
+  assert.deepEqual(got, ['plan', 'own']);
+});
