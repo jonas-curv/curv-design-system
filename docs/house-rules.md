@@ -67,7 +67,7 @@ color follows from that, in one function (`changeTone`), and is never chosen in 
 
 | Chart color | Rule |
 | --- | --- |
-| Series | `--series-1` to `--series-5`, then `--series-other` in gray. Never verdict green or red. |
+| Series | `--data-1` to `--data-5`, then `--data-other` in gray. Never verdict green or red. |
 | A channel | Keeps its color on every page (`CHANNEL_COLOR`): Shopify blue, Amazon orange, B2B teal, TikTok purple. |
 | The first figure picked | Blue. The second is an ink line on the right axis. |
 | Last year or the period before | The lighter blue column beside it, a dashed line in the line view |

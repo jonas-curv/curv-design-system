@@ -105,14 +105,14 @@
   --color-chart-soft: var(--chart-soft);
   --color-chart-prev: var(--chart-prev);
   --color-chart-compare: var(--chart-compare);
-  --color-series-1: var(--series-1);
-  --color-series-2: var(--series-2);
-  --color-series-3: var(--series-3);
-  --color-series-4: var(--series-4);
-  --color-series-5: var(--series-5);
-  --color-series-other: var(--series-other);
-  --color-series-prev: var(--series-prev);
-  --color-series-prev-edge: var(--series-prev-edge);
+  --color-data-1: var(--data-1);
+  --color-data-2: var(--data-2);
+  --color-data-3: var(--data-3);
+  --color-data-4: var(--data-4);
+  --color-data-5: var(--data-5);
+  --color-data-other: var(--data-other);
+  --color-data-prev: var(--data-prev);
+  --color-data-prev-edge: var(--data-prev-edge);
   --shadow-card: var(--shadow-card);
   --shadow-card-hover: var(--shadow-card-hover);
 }
@@ -210,16 +210,17 @@
   /* Number pages (house-rules.md → What a color means): one color per channel,
      brand, country or product family, the same on every page. Five, then gray
      for what is left. A new set, so nothing that reads --chart-1…5 (the neutral
-     grays) changes. Never a verdict, and never told apart by color alone. */
-  --series-1: #1966D0;
-  --series-2: #EB8A3C;
-  --series-3: #1C9A84;
-  --series-4: #7C55CC;
-  --series-5: #D9A520;
-  --series-other: #A3A7AF;
-  /* The earlier period, beside series-1. */
-  --series-prev: #9DC6FB;
-  --series-prev-edge: #5E94DE;
+     grays) changes, and not named --series-*: two apps have older chart colors
+     under those names. Never a verdict, and never told apart by color alone. */
+  --data-1: #1966D0;
+  --data-2: #EB8A3C;
+  --data-3: #1C9A84;
+  --data-4: #7C55CC;
+  --data-5: #D9A520;
+  --data-other: #A3A7AF;
+  /* The earlier period, beside data-1. */
+  --data-prev: #9DC6FB;
+  --data-prev-edge: #5E94DE;
 }
 
 .dark {
@@ -288,14 +289,14 @@
   --chart-prev: rgba(91, 168, 255, 0.45);
   --chart-compare: #A78BFA;
 
-  --series-1: #4A93EC;
-  --series-2: #DB8238;
-  --series-3: #249A8C;
-  --series-4: #9A76DB;
-  --series-5: #BC9522;
-  --series-other: #75787F;
-  --series-prev: #34567F;
-  --series-prev-edge: #5C8BC4;
+  --data-1: #4A93EC;
+  --data-2: #DB8238;
+  --data-3: #249A8C;
+  --data-4: #9A76DB;
+  --data-5: #BC9522;
+  --data-other: #75787F;
+  --data-prev: #34567F;
+  --data-prev-edge: #5C8BC4;
 }
 
 /* One icon line weight: Lucide icons draw a 1.25px line at every size.
