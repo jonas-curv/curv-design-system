@@ -63,12 +63,17 @@ const toned = (text: string, amount: number, unit: FigureUnit, good: MetricDirec
   value: statementNumber(amount, unit),
 });
 
-/** The difference in what the figure counts: dollars in the statement's units, orders, points. */
+/**
+ * The difference in what the figure counts: dollars in the statement's units, orders,
+ * points. One too small for those units is "<1", gray and without a sign.
+ */
 export function statementAmountChange(now: Figure, against: Figure, options: { unit?: FigureUnit; units?: StatementUnits; symbol?: boolean; good?: MetricDirection } = {}): StatementChange {
   if (!known(now) || !known(against)) return UNKNOWN;
   const { unit = "money", units = "full", symbol = true, good = "up" } = options;
   if (unit === "percent") return statementPointsChange(now, against, good);
-  return toned(statementFigure(now - against, unit, units, symbol), now - against, unit, good);
+  const text = statementFigure(now - against, unit, units, symbol);
+  if (text.includes("<")) return { text: text.replace(MINUS, ""), tone: "neutral", value: statementNumber(now - against, unit) };
+  return toned(text, now - against, unit, good);
 }
 
 /**
@@ -129,7 +134,7 @@ export function statementChange({ now, against, unit }: StatementPair, display: 
   return statementPointsChange(now.text ? null : now.share, against.share, good);
 }
 
-/** Any figure in a statement: money by the statement's units, the rest by what it counts. */
+/** Any figure in a statement: money by the statement's units, the rest, a price too, in full. */
 export function statementFigure(value: Figure, unit: FigureUnit, units: StatementUnits, symbol: boolean): string {
   if (unit === "money") return statementMoney(value, units, symbol);
   return unit === "percent" ? statementPercent(value) : formatFigure(value, unit);

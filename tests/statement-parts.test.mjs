@@ -233,7 +233,7 @@ test('one cell can still load, carry a line, need a look or be close enough to i
   const c = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', columns, rows, unitsMenu: false }));
   assert.deepEqual(cellsOf(c, 'Revenue'), ['$5Feb to Mar', '$98', '−2.0%']);
   assert.doesNotMatch([...rowOf(c, 'Revenue').querySelectorAll('td')].at(-1).innerHTML, /verdict/, 'within its plan it is gray');
-  assert.deepEqual(cellsOf(c, 'Freight'), ['Needs a look: 7', '', ''], 'nothing reads as a figure that is not there yet');
+  assert.deepEqual(cellsOf(c, 'Freight'), ['Needs a look: 7', 'Loading', 'Loading'], 'nothing reads as a figure that is not there yet');
   assert.equal(rowOf(c, 'Freight').querySelectorAll('.curv-skeleton, [class*=animate], [class*=skeleton]').length >= 2, true);
   await click(rowOf(c, 'Revenue').querySelector('th button'));
   assert.deepEqual(opened, ['revenue']);
@@ -587,4 +587,38 @@ test('a loss is red on a result row only, and never in the plan, a cost or the s
   const c = await mount(h(ds.StatementTable, { label: 'P&L', columns, rows: [row('Contribution margin', 'result', -17_000), row('EBITDA', 'headline', -43_000), row('Normalization', 'line', -56_000), row('Tiny', 'result', -200), row('Refunded', 'result', -9_000, { good: 'none' })] }));
   const red = [...c.querySelectorAll('.text-verdict-red')].map((e) => text(e));
   assert.deepEqual(red, ['−$17', '−$43', '−<$1']);
+});
+
+test('a price prints in full in every unit and every view, on the card and in the file', async () => {
+  const columns = [{ key: 'now', label: 'Nov' }, { key: 'plan', label: 'Plan' }, { key: 'by', label: 'Change', change: { of: 'now', against: 'plan', as: 'amount' } }];
+  const rows = [
+    { key: 'sales', label: 'Sales', kind: 'result', cells: { now: { value: 1_286_000, share: 100 }, plan: { value: 1_250_000, share: 100 } } },
+    { key: 'aov', label: 'Average order', unit: 'price', good: 'up', cells: { now: { value: 3_215.4 }, plan: { value: 3_000 } } },
+  ];
+  for (const display of ['usd', 'both', 'pct']) {
+    const c = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', columns, rows, display, units: 'thousands' }));
+    assert.deepEqual(cellsOf(c, 'Average order').slice(0, 2), ['$3,215', '$3,000'], display);
+    if (display === 'usd') assert.equal(cellsOf(c, 'Average order')[2], '+$215');
+  }
+  assert.equal(ds.formatCompact(3_215.4, 'price'), '$3,215');
+  assert.equal(ds.formatDifference(-215.4, 'price'), '−$215');
+  assert.deepEqual(ds.statementExport({ columns, rows, display: 'usd' }).rows[1].slice(1), [3215, 3000, 215]);
+});
+
+test('a change too small for the units has no sign and no color, and the file still has it', () => {
+  const small = ds.statementAmountChange(1_000_400, 1_000_000, { units: 'thousands', symbol: false });
+  assert.deepEqual(small, { text: '<1', tone: 'neutral', value: 400 });
+  assert.equal(ds.statementAmountChange(1_000_000, 1_000_400, { units: 'thousands' }).text, '<$1');
+  assert.equal(ds.statementAmountChange(1_000_400, 1_000_000, { units: 'full' }).text, '+$400');
+});
+
+test('what a name means is read out with it, and a figure on its way says so', async () => {
+  const columns = [{ key: 'now', label: 'Nov', hint: 'Sales by order date' }, { key: 'late', label: 'Dec' }];
+  const rows = [{ key: 'returns', label: 'Returns', hint: 'Refunded in the period', cells: { now: { value: -9_000 }, late: { loading: true } } }, { key: 'plain', label: 'Freight', cells: { now: { value: 3_000 } } }];
+  const c = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', columns, rows }));
+  const said = (el) => c.querySelector(`[id="${el.getAttribute('aria-describedby')}"]`).textContent;
+  assert.equal(said(rowOf(c, 'Returns').querySelector('[aria-describedby]')), 'Refunded in the period');
+  assert.equal(said(c.querySelector('thead [aria-describedby]')), 'Sales by order date');
+  assert.equal(rowOf(c, 'Freight').querySelector('th [aria-describedby]'), null);
+  assert.equal(cellsOf(c, 'Returns')[1], 'Loading');
 });

@@ -289,7 +289,8 @@ be 300px wide.
 1440. On a phone, a chart's card is as wide as its figures need and never wider than
 the screen. Stacked columns no longer show the earlier period as a mark; it is on the
 card. A small loss no longer costs a chart half its height. In a `StatementTable` a
-loss on a result row is red. `FilterMenu`'s `toggles` are switches.
+loss on a result row is red, and a change in dollars too small for its units prints
+"<1", gray and without a sign (it was "+<1"). `FilterMenu`'s `toggles` are switches.
 
 **New in `NumberChart`:** `more` holds up to four more figures, as columns side by
 side or as lines; `scale="own"` for figures of different sizes; `endNames` for groups;
@@ -297,6 +298,11 @@ side or as lines; `scale="own"` for figures of different sizes; `endNames` for g
 behind some periods. A metric takes a `fixed`
 line (a target, break-even), `settling` for the last periods that may still change,
 `rank` for a place in a list, and `digits`.
+
+**New in `StatementTable`:** the unit `"price"` prints an average in full in every
+view. `startAtEnd` keeps the newest column in view when the columns or the width
+change, until someone scrolls. Screen readers get a name's `hint`, and "Loading" for
+a figure on its way.
 
 **New elsewhere:** `SelectorTiles` picks up to five (`max`), each in a color of its own
 from `useSeriesColors`, and `perRow={4}` gives eight long figures two rows.

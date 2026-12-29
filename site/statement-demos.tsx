@@ -156,7 +156,7 @@ export function StatementDemo({ view = "months", display = "both", units: first 
   );
   return (
     <>
-    <StatementTable
+    <StatementTable startAtEnd
       aria-label="Profit and loss"
       columns={COLUMNS[view]}
       rows={none ? [] : rows}
@@ -305,7 +305,7 @@ export function StatementPageDemo({ view: firstView = "months", loading }: { vie
   );
 }
 
-/** One month by channel, where a small one loses money. */
+/** One month by channel, where a small one loses money, with a price that thousands never shorten. */
 export function StatementLossDemo() {
   const channels = ["shopify", "amazon", "tiktok"] as const;
   const names = { shopify: "Shopify", amazon: "Amazon", tiktok: "TikTok" };
@@ -337,7 +337,7 @@ export function StatementLossDemo() {
         { key: "plan", label: "Plan", tone: "muted" as const },
         { key: "change", label: "vs Plan", change: { of: "total", against: "plan" } },
       ]}
-      rows={[row("Revenue", "result", sales, 2_830_000), row("Landed COGS", "line", costsOf, 985_000), row("Marketing", "line", marketing, 1_290_000), row("Contribution margin", "headline", margin, 555_000)]}
+      rows={[row("Revenue", "result", sales, 2_830_000), row("Landed COGS", "line", costsOf, 985_000), row("Marketing", "line", marketing, 1_290_000), row("Contribution margin", "headline", margin, 555_000), { key: "aov", label: "Average order", unit: "price", good: "up", cells: { shopify: { value: 1_862 }, amazon: { value: 1_214 }, tiktok: { value: 743 }, total: { value: 1_508 }, plan: { value: 1_475 } } }]}
     />
   );
 }

@@ -183,7 +183,7 @@ export interface StatementTableProps {
   expanded?: ReadonlySet<string>;
   defaultExpanded?: Iterable<string>;
   onExpandedChange?: (expanded: ReadonlySet<string>) => void;
-  /** Opens on the newest column, at the right. */
+  /** Opens on the newest column, at the right, and stays there until someone scrolls. */
   startAtEnd?: boolean;
   /** Px from the top of the page where the head stays: the height of the app's top bar. */
   stickyTop?: number;
@@ -443,19 +443,40 @@ export function StatementTable({
   const keys = useFigureGrid(root, !loading && !nothing);
   // With every column in view nothing scrolls, and the head can stay under the top bar.
   const [fits, setFits] = React.useState(false);
+  const atEnd = React.useRef(!!startAtEnd);
+  const end = React.useRef({ left: 0, room: "" });
+  const toEnd = React.useCallback(() => {
+    const el = scroller.current;
+    if (!el) return;
+    el.scrollLeft = el.scrollWidth;
+    end.current = { left: el.scrollLeft, room: `${el.scrollWidth}/${el.clientWidth}` };
+  }, []);
   React.useEffect(() => {
     const el = scroller.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const measure = () => setFits(el.scrollWidth <= el.clientWidth + 1);
+    const measure = () => {
+      setFits(el.scrollWidth <= el.clientWidth + 1);
+      if (atEnd.current) toEnd();
+    };
+    // A turn of the phone moves the columns too: only a scroll within the same widths is someone's.
+    const scrolled = () => {
+      if (`${el.scrollWidth}/${el.clientWidth}` === end.current.room) atEnd.current = Math.abs(el.scrollLeft - end.current.left) < 2;
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     if (root.current) observer.observe(root.current);
-    return () => observer.disconnect();
-  }, []);
+    el.addEventListener("scroll", scrolled, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", scrolled);
+    };
+  }, [toEnd]);
+  // While every column is in view nothing can scroll, so it goes there again once they are not.
   React.useEffect(() => {
-    if (startAtEnd && scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth;
-  }, [startAtEnd, columns.length, loading]);
+    atEnd.current = !!startAtEnd;
+    if (startAtEnd) toEnd();
+  }, [startAtEnd, columns.length, fits, toEnd]);
 
   const firstPinned = drawn.findIndex((d) => d.column.pinned);
   const line = (d: Drawn, i: number) => d.part === "main" && (d.column.divider ?? i === firstPinned);
@@ -679,11 +700,11 @@ export function StatementTable({
                             </button>
                           ) : (
                             column.hint && d.part === "main" ? (
-                              <Tooltip content={column.hint}>
+                              <Hinted hint={column.hint}>
                                 <span tabIndex={0} className="rounded-xs underline decoration-muted-foreground/50 decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring">
                                   {name}
                                 </span>
-                              </Tooltip>
+                              </Hinted>
                             ) : (
                               name
                             )
@@ -751,6 +772,7 @@ export function StatementTable({
                           >
                             {loading || text.loading ? (
                               <span className={cn("absolute inset-0 flex flex-col items-end", edge(i), seat(gap, noted))}>
+                                <span className="sr-only">Loading</span>
                                 <Skeleton height={10} width={d.column.change || d.part === "beside" ? 36 : 44} className={cn(both && "mt-1", kind === "headline" && "bg-foreground/8")} />
                                 {both && d.part === "main" && !d.column.change && <Skeleton height={8} width={30} className={cn("mt-2", d.column.beside && "@min-[700px]:hidden", kind === "headline" && "bg-foreground/8")} />}
                               </span>
@@ -801,6 +823,19 @@ function Named({ label, after }: { label: string; after?: React.ReactNode }) {
   );
 }
 
+/** What a name means, on hover, and read out when the name has the focus. */
+function Hinted({ hint, children }: { hint: string; children: React.ReactElement<{ "aria-describedby"?: string }> }) {
+  const id = React.useId();
+  return (
+    <>
+      <Tooltip content={hint}>{React.cloneElement(children, { "aria-describedby": id })}</Tooltip>
+      <span id={id} hidden>
+        {hint}
+      </span>
+    </>
+  );
+}
+
 /** A line's name: it opens the lines under it, or puts the line in the chart, or both. */
 function RowName({ row, kind, open, onToggle }: { row: StatementRow; kind: string; open: boolean; onToggle: () => void }) {
   const { chart, children, hint, lock } = row;
@@ -828,7 +863,7 @@ function RowName({ row, kind, open, onToggle }: { row: StatementRow; kind: strin
     ) : null;
   // The whole name cell takes the press.
   const press = "flex min-w-0 items-start gap-2 rounded-xs outline-none after:absolute after:inset-0 focus-visible:after:rounded-sm focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring";
-  let name: React.ReactElement;
+  let name: React.ReactElement<{ "aria-describedby"?: string }>;
   if (children?.length) {
     name = (
       <button type="button" aria-expanded={open} onClick={onToggle} className={press}>
@@ -861,7 +896,7 @@ function RowName({ row, kind, open, onToggle }: { row: StatementRow; kind: strin
   return (
     <span className="flex min-w-0 flex-col">
       <span className="flex min-w-0 items-start">
-        {hint ? <Tooltip content={hint}>{name}</Tooltip> : name}
+        {hint ? <Hinted hint={hint}>{name}</Hinted> : name}
         {(children?.length || chart || row.onOpen) && locked}
         {children?.length && chart ? (
           <button type="button" aria-pressed={chart.active} aria-label={`Show ${row.label} in the chart`} onClick={chart.onSelect} className={cn("relative z-1 ml-2 mt-0.5 rounded-xs text-muted-foreground opacity-0 outline-none transition-opacity after:absolute after:-inset-1.5 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/row:opacity-100", chart.active && "text-data-1 opacity-100")}>

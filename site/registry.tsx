@@ -1937,7 +1937,7 @@ const byPo = (line) => line.po;
       { title: "Summary", canvas: "plain", render: () => <StatementDemo view="summary" /> },
       { title: "Brands side by side", canvas: "plain", render: () => <StatementDemo view="brands" /> },
       { title: "Twelve months in full dollars", canvas: "plain", render: () => <MonthGridDemo /> },
-      { title: "A channel that loses money", canvas: "plain", render: () => <StatementLossDemo /> },
+      { title: "A loss, and an average in full", canvas: "plain", render: () => <StatementLossDemo /> },
       { title: "Every kind of line and figure", canvas: "plain", render: () => <StatementKindsDemo /> },
       { title: "Loading", canvas: "plain", render: () => <StatementDemo loading /> },
       { title: "Nothing found", canvas: "plain", render: () => <MonthGridDemo none /> },
