@@ -42,7 +42,7 @@ It is fine tuning: calmer, not different. Nobody should have to relearn a screen
 | Sort arrow | Before the label on right-aligned columns, after it on text columns (the shared `TableHead` does this). A sortable head carries its padding on the inner button, so overriding the cell's padding shifts the label off its figures. |
 | Filter button | "Filter" with the funnel icon (the shared `FilterButton` is the icon alone, named Filter). Chips only for filters that are on. |
 | Names | About 360 wide from a 1920 screen up, but never cut a name that was whole before. Campaign and ticket names up to 600, video titles 500. |
-| Chart axes | Labels are never cut, and a line passes through every point. |
+| Chart axes | Labels are never cut. |
 
 ## Corners and edges
 

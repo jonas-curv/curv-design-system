@@ -1367,21 +1367,21 @@ test('in a dark sheet an error and a plain button are inked from the theme and c
 
 test('a stage card avatar colours from the bare name when it has one, and from the label when it does not', () => {
   const board = avatar => render(h(mobile.MobileStageBoard, { label: 'Board', activeColumnId: 'todo', columns: [{ id: 'todo', label: 'To do', count: 1, cards: [{ id: 'a', title: 'A', href: '/a', avatar }] }] }));
-  const named = board({ initials: 'JS', label: 'Owner Justin Shook', name: 'Justin Shook' });
-  assert.ok(named.includes(`aria-label="Owner Justin Shook" style="background:${mobile.mobileAvatarColor('Justin Shook')}"`), named);
+  const named = board({ initials: 'JS', label: 'Owner Jamie Stone', name: 'Jamie Stone' });
+  assert.ok(named.includes(`aria-label="Owner Jamie Stone" style="background:${mobile.mobileAvatarColor('Jamie Stone')}"`), named);
   // Pick a label whose hash differs from the bare name's, so the test fails if the label is what is hashed.
-  const labels = ['Owner Justin Shook', 'Owned by Justin Shook', 'Assigned to Justin Shook'];
-  assert.ok(labels.some(label => mobile.mobileAvatarColor(label) !== mobile.mobileAvatarColor('Justin Shook')), 'sanity');
-  for (const label of labels) assert.ok(board({ initials: 'JS', label, name: 'Justin Shook' }).includes(`style="background:${mobile.mobileAvatarColor('Justin Shook')}"`), label);
-  assert.ok(board({ initials: 'JS', label: 'Justin Shook' }).includes(`style="background:${mobile.mobileAvatarColor('Justin Shook')}"`), 'no name: the label');
-  assert.ok(board({ initials: 'JS', label: 'Owner Justin Shook', name: 'Justin Shook', color: '#7a5af8' }).includes('style="background:#7a5af8"'), 'a colour the app gives still wins');
+  const labels = ['Owner Jamie Stone', 'Owned by Jamie Stone', 'Assigned to Jamie Stone'];
+  assert.ok(labels.some(label => mobile.mobileAvatarColor(label) !== mobile.mobileAvatarColor('Jamie Stone')), 'sanity');
+  for (const label of labels) assert.ok(board({ initials: 'JS', label, name: 'Jamie Stone' }).includes(`style="background:${mobile.mobileAvatarColor('Jamie Stone')}"`), label);
+  assert.ok(board({ initials: 'JS', label: 'Jamie Stone' }).includes(`style="background:${mobile.mobileAvatarColor('Jamie Stone')}"`), 'no name: the label');
+  assert.ok(board({ initials: 'JS', label: 'Owner Jamie Stone', name: 'Jamie Stone', color: '#7a5af8' }).includes('style="background:#7a5af8"'), 'a colour the app gives still wins');
 });
 
 test('the pure phone helpers are in the main entry too, for server components, and the files that define them have no React and no directive', async () => {
   const main = await import('../dist/index.js');
   assert.equal(typeof main.mobileAvatarColor, 'function');
   assert.equal(typeof main.mobileButtonClassName, 'function');
-  assert.equal(main.mobileAvatarColor('Justin Shook'), mobile.mobileAvatarColor('Justin Shook'));
+  assert.equal(main.mobileAvatarColor('Jamie Stone'), mobile.mobileAvatarColor('Jamie Stone'));
   assert.equal(main.mobileButtonClassName({ variant: 'plain', block: true, className: 'x' }), mobile.mobileButtonClassName({ variant: 'plain', block: true, className: 'x' }));
   assert.doesNotMatch(read('dist/index.js').slice(0, 40), /use client/, 'the main entry is not a client module');
   assert.match(read('dist/mobile.js').slice(0, 14), /^"use client";/, 'the mobile entry is');
