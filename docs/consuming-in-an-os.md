@@ -295,7 +295,10 @@ the color rule also come from `@curvgroup/design-system/table`, for server code.
 
 ## Upgrading to 0.11.0
 
-**Looks different after vendoring, with no code change:** nothing on a page. A CSV
+**Looks different after vendoring, with no code change:** on a phone, a note or a
+margin in `SummaryTiles` goes to its own line instead of being cut, and the tiles
+line up from the top. A change from a profit to a loss has a percent (−183%), and
+stacked columns show the earlier period as a mark when the page passes one. A CSV
 from `DataTable` now holds a negative number as a number; it had an apostrophe in
 front, so a spreadsheet could not add it up. A PDF prints a figure with a true minus
 sign (−) right; it came out as loose signs.
