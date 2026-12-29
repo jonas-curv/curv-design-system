@@ -282,6 +282,12 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.15.0
+
+Nothing looks different. A menu, panel or card opens without moving the page, also for people
+who turned motion off. Before, an app that gives everything a very short transition then moved
+the popup itself, and the page scrolled to where it started.
+
 ## Upgrading to 0.14.0
 
 **Looks different after vendoring, with no code change:** from 2200 pixels wide the number

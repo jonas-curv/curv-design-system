@@ -94,7 +94,7 @@ export function MultiSelect({
         </span>
       </C.Trigger>
       <C.Portal>
-        <C.Positioner side="bottom" align="start" sideOffset={6} className="z-50">
+        <C.Positioner side="bottom" align="start" sideOffset={6} className="z-50 transition-none">
           <C.Popup
             {...size}
             className={cn(

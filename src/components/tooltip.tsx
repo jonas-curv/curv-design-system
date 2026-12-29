@@ -73,7 +73,7 @@ export function Tooltip({ content, children, side = "top", sideOffset = 6, delay
         })}
       />
       <T.Portal>
-        <T.Positioner side={side} sideOffset={sideOffset} className="z-50">
+        <T.Positioner side={side} sideOffset={sideOffset} className="z-50 transition-none">
           <T.Popup
             {...size}
             className={cn(

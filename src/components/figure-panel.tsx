@@ -131,7 +131,7 @@ export function FigurePanel({ open, onOpenChange, anchor, ...content }: FigurePa
       }}
     >
       <P.Portal>
-        <P.Positioner anchor={anchor} side="bottom" align="end" sideOffset={6} collisionPadding={8} className="z-50">
+        <P.Positioner anchor={anchor} side="bottom" align="end" sideOffset={6} collisionPadding={8} className="z-50 transition-none">
           <Grows>
             <P.Popup
               finalFocus={back}

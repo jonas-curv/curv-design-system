@@ -41,7 +41,7 @@ export function Menu({
     <M.Root>
       <M.Trigger render={trigger} />
       <M.Portal>
-        <M.Positioner side={side} align={align} sideOffset={sideOffset} className="z-50">
+        <M.Positioner side={side} align={align} sideOffset={sideOffset} className="z-50 transition-none">
           <M.Popup
             {...size}
             className={cn(
