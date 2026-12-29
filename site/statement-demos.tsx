@@ -227,7 +227,7 @@ export function StatementKindsDemo() {
       units="full"
       display="usd"
       columns={[
-        { key: "shop", label: "Shopify", swatch: "var(--data-1)", group: "Direct" },
+        { key: "shop", label: "Shopify", swatch: "var(--data-1)", group: "Direct", hint: "Includes the outlet store" },
         { key: "tiktok", label: "TikTok", swatch: "var(--data-4)", group: "Direct" },
         { key: "amazon", label: "Amazon", swatch: "var(--data-2)", group: "Marketplace", divider: true },
         { key: "total", label: "Total", tone: "strong", group: "All", divider: true },
@@ -235,11 +235,12 @@ export function StatementKindsDemo() {
       ]}
       rows={[
         { key: "s1", label: "Income", kind: "section" },
-        { key: "sales", label: "Net sales", kind: "result", cells: { shop: { value: 812_400 }, tiktok: { value: 64_120 }, amazon: { value: 540_080 }, total: { value: 1_416_600, against: { value: 1_380_000, label: "Plan" } } } },
+        { key: "sales", label: "Net sales", kind: "result", onOpen: () => undefined, cells: { shop: { value: 812_400 }, tiktok: { value: 64_120 }, amazon: { value: 540_080 }, total: { value: 1_416_600, against: { value: 1_380_000, label: "Plan" } } } },
         { key: "returns", label: "Returns", good: "up", hint: "Refunded in the period, whenever it was sold", cells: { shop: { value: -31_900 }, tiktok: { value: null, reason: "TikTok has not reported returns yet" }, amazon: { value: -28_410, estimated: true, reason: "Estimated from the last three months" }, total: { value: -60_310, against: { value: -52_000, label: "Plan" } } } },
         { key: "margin", label: "Gross margin", kind: "subtotal", unit: "percent", good: "up", cells: { shop: { value: 54.2 }, tiktok: { value: 41.8 }, amazon: { value: 38.6 }, total: { value: 47.7, against: { value: 49.1, label: "Plan" } } } },
         { key: "s2", label: "Costs", kind: "section" },
-        { key: "ads", label: "Ad spend", cells: { shop: { value: 214_300 }, tiktok: { value: 22_640 }, amazon: { value: 96_520 }, total: { value: 333_460, against: { value: 320_000, label: "Plan" } } } },
+        { key: "ads", label: "Ad spend", cells: { shop: { value: 214_300 }, tiktok: { value: 22_640 }, amazon: { value: 96_520, caution: "Amazon is 6 hours behind" }, total: { value: 333_460, against: { value: 320_000, label: "Plan" } } } },
+        { key: "freight", label: "Freight", cells: { shop: { value: 41_900 }, tiktok: { value: 3_310, note: "Oct to Nov" }, amazon: { loading: true }, total: { value: 96_400, against: { value: 16_800, label: "Plan", now: { value: 17_250, note: "Oct to Nov" } } } } },
         { key: "people", label: "People", lock: true, cells: { total: { value: 118_000, planned: true, reason: "December is not closed", against: { value: 118_000, label: "Plan" } } } },
         { key: "rent", label: "Rent", cells: { total: { text: "Not closed", reason: "Rent is booked on the 31st" } } },
         { key: "profit", label: "Channel profit", kind: "headline", cells: { shop: { value: 221_500 }, tiktok: { value: -4_210 }, amazon: { value: 88_900 }, total: { value: 306_190, against: { value: -12_000, label: "Plan" } } } },

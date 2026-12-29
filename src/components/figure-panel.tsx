@@ -21,6 +21,8 @@ export interface FigurePanelBase {
   fullLabel?: string;
   /** The figure then. Null: not known. */
   value: number | null | undefined;
+  /** When it covers fewer months than the figure: the figure over the same ones. The change and its moves start from it. `note` names them. */
+  now?: { value: number | null | undefined; note?: string };
   /** What moved the figure from there. Left out: there is no list. */
   moves?: FigureMove[];
   /** In place of the list: "No plan for November". */
@@ -166,13 +168,14 @@ function PanelBody({
   const wanted = givenBase ?? ownBase;
   const base = bases.find((b) => b.key === wanted) ?? bases[0];
   const known = (n: number | null | undefined): n is number => typeof n === "number" && Number.isFinite(n);
-  const amount = known(value) && known(base?.value) ? value - base.value : null;
+  const held = base?.now ? base.now.value : value;
+  const amount = known(held) && known(base?.value) ? held - base.value : null;
   // Blank against zero or a loss, like the cell it opened from.
-  const percent = unit === "percent" ? "" : statementPercentChange(value, base?.value, good, unit).text;
+  const percent = unit === "percent" || amount == null ? null : statementPercentChange(held, base?.value, good, unit);
   const { top, others } = base?.moves ? topMoves(base.moves, amount, max, unit) : { top: [], others: null };
   const largest = Math.max(...top.map((m) => Math.abs(m.value)), Math.abs(others?.value ?? 0)) || 1;
   const moved = amount == null ? "" : formatDifference(amount, unit);
-  const tone = statementAmountChange(value, base?.value, { unit, good }).tone;
+  const tone = statementAmountChange(held, base?.value, { unit, good }).tone;
   const line = "col-span-full grid min-h-11 grid-cols-subgrid items-center sm:min-h-8";
 
   return (
@@ -206,6 +209,12 @@ function PanelBody({
         )}
         {base && (
           <div className="mt-2 grid grid-cols-[minmax(0,1fr)_72px_auto] gap-x-3 tabular-nums">
+            {!loading && base.now && (
+              <div className={cn(line, "text-muted-foreground")}>
+                <span className="col-span-2 truncate">{base.now.note ?? "Same months"}</span>
+                <span className="text-right">{formatFigure(base.now.value, unit)}</span>
+              </div>
+            )}
             {(loading || known(base.value)) && (
               <div className={cn(line, "text-muted-foreground")}>
                 <span className="col-span-2 truncate">{base.fullLabel ?? base.label}</span>
@@ -232,7 +241,7 @@ function PanelBody({
                   <Skeleton height={10} width={64} className="col-start-3 justify-self-end" />
                 ) : (
                   <>
-                    <span className={cn("text-right", CHANGE_TONE_CLASS[tone])}>{percent}</span>
+                    <span className={cn("text-right", percent && CHANGE_TONE_CLASS[percent.tone])}>{percent?.text}</span>
                     <span className={cn("text-right", CHANGE_TONE_CLASS[tone])}>{moved}</span>
                   </>
                 )}

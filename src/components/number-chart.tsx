@@ -201,7 +201,7 @@ export function NumberChart({
         return [values.reduce((s, v) => s + Math.max(0, v), 0), values.reduce((s, v) => s + Math.min(0, v), 0)];
       })
     : [];
-  const drawn: ChartValues = stacked ? [...totals, ...(metric.plan ?? [])] : [...metric.values, ...(metric.previous ?? []), ...(metric.plan ?? []), ...(metric.expected ?? [])];
+  const drawn: ChartValues = stacked ? [...totals, ...(metric.previous ?? []), ...(metric.plan ?? [])] : [...metric.values, ...(metric.previous ?? []), ...(metric.plan ?? []), ...(metric.expected ?? [])];
   const scale = chartScale(loading ? [] : drawn, second ? (loading ? [] : second.values) : undefined);
   const { first, second: right } = scale;
   const y = (v: number) => ((first.max - v) / (first.max - first.min)) * 100;
@@ -312,7 +312,7 @@ export function NumberChart({
         <FigureCard
           title={periodNames[i]}
           previousTitle={previousPeriodNames[i]}
-          previousMark={some(metric.previous) ? (columns ? { kind: "previous" } : lines ? { kind: "dash" } : undefined) : undefined}
+          previousMark={some(metric.previous) ? { kind: columns ? "previous" : lines ? "dash" : "level" } : undefined}
           tag={known(landing) ? "Estimate" : undefined}
           rows={[
             {
@@ -375,7 +375,7 @@ export function NumberChart({
           ...partRows(false),
           ...(has.expected ? [{ key: "expected", label: name.expected, mark: stacked ? undefined : { kind: "open" as const }, value: value(at(metric.expected, i)), share: share("expected", i) }] : []),
           ...(has.plan ? [{ key: "plan", label: name.plan, mark: { kind: "plan" as const }, value: value(at(metric.plan, i)), share: share("plan", i) }] : []),
-          ...(has.previous ? [{ key: "previous", label: name.previous, mark: stacked ? undefined : { kind: lines ? ("dash" as const) : ("previous" as const) }, value: value(at(metric.previous, i)), share: share("previous", i) }] : []),
+          ...(has.previous ? [{ key: "previous", label: name.previous, mark: { kind: stacked ? ("level" as const) : lines ? ("dash" as const) : ("previous" as const) }, value: value(at(metric.previous, i)), share: share("previous", i) }] : []),
           ...(second ? [{ key: "second", label: second.label, strong: true, divided: true, mark: { kind: "line" as const, color: INK }, value: formatFigure(at(second.values, i), second.unit) }] : []),
         ]}
         difference={[
@@ -501,17 +501,18 @@ export function NumberChart({
             style={{ ...span(value, 0), ...(isOpen(i) && landing == null ? { background: hatch(MAIN), boxShadow: `inset 0 0 0 1.5px ${MAIN}` } : { background: MAIN }) }}
           />
         )}
-        {drawPlan(plan)}
+        {drawLevel(plan)}
       </>
     );
   }
 
-  function drawPlan(plan: number | null) {
-    if (!known(plan)) return null;
+  /** A short mark across a column: the plan in ink, an earlier period behind a stack in its own blue. */
+  function drawLevel(level: number | null, color = "bg-foreground") {
+    if (!known(level)) return null;
     return (
       <div
-        className={cn("absolute h-0.5 -translate-y-1/2 bg-foreground dark:shadow-[0_0_0_1px_var(--card)]", pair ? "left-[calc(50%-1px)] w-[calc(26%+4px)] max-w-[34px]" : "left-1/2 w-[calc(44%+8px)] max-w-[44px] -translate-x-1/2")}
-        style={{ top: `${y(plan)}%` }}
+        className={cn("absolute h-0.5 -translate-y-1/2 dark:shadow-[0_0_0_1px_var(--card)]", pair ? "left-[calc(50%-1px)] w-[calc(26%+4px)] max-w-[34px]" : "left-1/2 w-[calc(44%+8px)] max-w-[44px] -translate-x-1/2", color)}
+        style={{ top: `${y(level)}%` }}
       />
     );
   }
@@ -549,7 +550,8 @@ export function NumberChart({
     return (
       <>
         {drawnParts}
-        {drawPlan(at(metric.plan, i))}
+        {drawLevel(at(metric.previous, i), "bg-data-prev-edge")}
+        {drawLevel(at(metric.plan, i))}
       </>
     );
   }

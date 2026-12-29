@@ -83,7 +83,9 @@ test('days step by their number, whole months by months, and never past the newe
   same(ds.stepDays({ from: day(11, 1), to: day(11, 30) }, 1, { max: day(12, 28) }), day(12, 1), day(12, 28));
   assert.equal(ds.stepDays({ from: day(12, 22), to: day(12, 28) }, 1, { max: day(12, 28) }), null);
   const at = (d, hour) => new Date(2026, 11, d, hour);
-  same(ds.stepDays({ from: at(22, 15), to: at(28, 15) }, 1, { max: at(29, 9) }), day(12, 29), day(12, 29));
+  const last = ds.stepDays({ from: at(22, 15), to: at(28, 15) }, 1, { max: at(29, 9) });
+  same(last, day(12, 29), day(12, 29));
+  assert.ok(last.to >= last.from, 'it never ends before it starts');
   same(ds.periodBefore({ from: day(12, 22), to: day(12, 28) }), day(12, 15), day(12, 21));
   same(ds.periodBefore({ from: day(3, 1), to: day(3, 31) }), day(2, 1), day(2, 28));
   assert.equal(ds.daysIn({ from: day(3, 1), to: day(3, 31) }), 31, 'a clock change is not a day');
@@ -164,6 +166,8 @@ test('in the percent view a rate stays in the file, and what is not known is a d
   assert.deepEqual(file.rows.find((r) => r[0] === 'EBITDA').slice(2), [18.1, -0.7, 8.2, -91.8]);
   const c = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', columns: COLUMNS, rows, display: 'pct' }));
   assert.equal(cellsOf(c, 'Rent')[0], '—');
+  const open = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', columns: [{ key: 'nov', label: 'Nov' }, { key: 'vs', label: 'vs Oct', change: { of: 'nov' } }], rows: [{ key: 'r', label: 'Rent', cells: { nov: { value: null, against: { value: 5000, share: 4 } } } }], display: 'pct' }));
+  assert.deepEqual(cellsOf(open, 'Rent'), ['—', '—'], 'and so is its change');
 });
 
 test('a loss in a CSV stays a number, and text that could be a formula does not run', async () => {
@@ -197,6 +201,44 @@ test('a loss in the PDF reads as a loss', async () => {
 
 /* ---- the table ---- */
 
+test('a plan for fewer months is held against the same months, in the table, on the card, in the panel and in the file', async () => {
+  const columns = [{ key: 'total', label: 'Total' }, { key: 'vs', label: 'vs Budget', change: { of: 'total' } }, { key: 'by', label: 'Change', change: { of: 'total', as: 'amount' } }];
+  const now = { value: 210, share: 10, note: 'Oct to Nov 2026' };
+  const rows = [{ key: 'r', label: 'Revenue', kind: 'result', cells: { total: { value: 1_100, share: 100, against: { value: 200, share: 8, label: 'Budget', now } } } }];
+  const c = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', columns, rows, unitsMenu: false }));
+  assert.deepEqual(cellsOf(c, 'Revenue'), ['$1,100', '+5.0%Oct to Nov 2026', '+$10Oct to Nov 2026']);
+  assert.deepEqual(ds.statementExport({ columns, rows, display: 'usd' }).rows[0], ['Revenue', 1100, 5, 10]);
+  assert.equal(ds.statementExport({ columns, rows, display: 'pct' }).rows[0][2], 2);
+  await act(async () => { c.querySelector('tbody td span[data-figure-cell]').dispatchEvent(new MouseEvent('pointerover', { bubbles: true })); });
+  await wait(300);
+  const card = text(document.querySelector('[role=tooltip]'));
+  assert.match(card, /\$1,100/);
+  assert.match(card, /Oct to Nov 2026\$210/);
+  assert.match(card, /Difference\+\$10\+5\.0%/);
+  for (const root of mounted.splice(0)) await act(async () => { root.unmount(); });
+  wide(true);
+  const anchor = document.body.appendChild(document.createElement('button'));
+  await mount(h(ds.FigurePanel, { open: true, onOpenChange() {}, anchor, title: 'Revenue', value: 1_100, bases: [{ key: 'b', label: 'Budget', value: 200, now }] }));
+  await wait(30);
+  assert.match(text(document.querySelector('[role=dialog]')), /Oct to Nov 2026\$210Budget\$200Change\+5\.0%\+\$10/);
+});
+
+test('one cell can still load, carry a line, need a look or be close enough to its plan', async () => {
+  const columns = [{ key: 'a', label: 'Shopify', hint: 'Includes the outlet store' }, { key: 'b', label: 'Amazon' }, { key: 'vs', label: 'vs Plan', change: { of: 'b' } }];
+  const opened = [];
+  const rows = [
+    { key: 'r', label: 'Revenue', kind: 'result', onOpen: () => opened.push('revenue'), cells: { a: { value: 5, note: 'Feb to Mar' }, b: { value: 98, good: 'none', against: { value: 100, label: 'Plan' } } } },
+    { key: 'f', label: 'Freight', cells: { a: { value: 7, caution: '2.3% off' }, b: { loading: true, against: { value: 9 } } } },
+  ];
+  const c = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', columns, rows, unitsMenu: false }));
+  assert.deepEqual(cellsOf(c, 'Revenue'), ['$5Feb to Mar', '$98', '−2.0%']);
+  assert.doesNotMatch([...rowOf(c, 'Revenue').querySelectorAll('td')].at(-1).innerHTML, /verdict/, 'within its plan it is gray');
+  assert.deepEqual(cellsOf(c, 'Freight'), ['Needs a look: 7', '', ''], 'nothing reads as a figure that is not there yet');
+  assert.equal(rowOf(c, 'Freight').querySelectorAll('.curv-skeleton, [class*=animate], [class*=skeleton]').length >= 2, true);
+  await click(rowOf(c, 'Revenue').querySelector('th button'));
+  assert.deepEqual(opened, ['revenue']);
+});
+
 test('headings over the columns count only the ones that are drawn, and the widths stand apart from them', async () => {
   const brands = ['North', 'Lake'].flatMap((group) => [{ key: group, label: 'Actual', group }, { key: `${group}-vs`, label: 'vs Plan', group, wideOnly: true, change: { of: group } }]);
   const columns = [...brands, { key: 'total', label: 'Total', group: 'All', pinned: true }];
@@ -218,6 +260,11 @@ test('loading again keeps the widths the figures had', async () => {
   assert.deepEqual(widths(), before);
   await c.rerender(h(ds.StatementTable, { ...props, rows: [], loading: true, loadingRows: 3 }));
   assert.deepEqual(widths(), before, 'also when the rows are gone');
+  const first = await mount(h(ds.StatementTable, { ...props, rows: [], loading: true }));
+  const later = await mount(h(ds.StatementTable, { ...props, rows: [] }));
+  await later.rerender(h(ds.StatementTable, { ...props, rows: [], loading: true }));
+  const of = (el) => [...el.querySelectorAll('col')].map((col) => col.getAttribute('style'));
+  assert.deepEqual(of(later), of(first), 'an empty table has no widths worth keeping');
 });
 
 test('the units menu works when the page only listens', async () => {
@@ -339,6 +386,14 @@ test('a figure opens its panel, the same figure closes it, on a computer and on 
     await wait(400);
     assert.equal(document.querySelector('[role=dialog]'), null);
   }
+});
+
+test('a percent that prints as zero is gray in the panel too', async () => {
+  wide(true);
+  const anchor = document.body.appendChild(document.createElement('button'));
+  await mount(h(ds.FigurePanel, { open: true, onOpenChange() {}, anchor, title: 'EBITDA', value: 100_000, bases: [{ key: 'plan', label: 'Plan', value: 100_010 }] }));
+  await wait(30);
+  assert.doesNotMatch([...document.querySelectorAll('[role=dialog] span')].find((el) => text(el) === '0.0%').className, /verdict/);
 });
 
 test('from nothing to something the panel leaves the percent blank and still says it is better', async () => {

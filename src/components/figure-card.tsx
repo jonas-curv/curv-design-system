@@ -8,10 +8,10 @@ import { ChangeFigure } from "./change-figure";
 export interface FigureMark {
   /**
    * `"column"` a square, `"line"` a short line, `"previous"` the lighter square of
-   * the earlier period, `"dash"` its dashed line, `"plan"` the plan's mark,
+   * the earlier period, `"dash"` its dashed line, `"level"` its mark over a stack, `"plan"` the plan's mark,
    * `"open"` the hatch of a period that is not over.
    */
-  kind: "column" | "line" | "previous" | "dash" | "plan" | "open";
+  kind: "column" | "line" | "previous" | "dash" | "level" | "plan" | "open";
   /** Default `var(--data-1)`. A plan is always ink. */
   color?: SeriesColor;
 }
@@ -25,8 +25,8 @@ export function SeriesMark({ kind, color = "var(--data-1)", className }: FigureM
         ? { background: "repeating-linear-gradient(90deg, var(--data-prev-edge) 0 3px, transparent 3px 5px)" }
         : kind === "open"
           ? { background: hatch(color), boxShadow: `inset 0 0 0 1.5px ${color}` }
-          : { background: kind === "plan" ? "var(--foreground)" : color };
-  const line = kind === "line" || kind === "dash" || kind === "plan";
+          : { background: kind === "plan" ? "var(--foreground)" : kind === "level" ? "var(--data-prev-edge)" : color };
+  const line = kind === "line" || kind === "dash" || kind === "level" || kind === "plan";
   return <span aria-hidden className={cn("inline-block shrink-0", line ? "h-0.5 w-3.5 rounded-full" : "size-2 rounded-xs", className)} style={style} />;
 }
 
