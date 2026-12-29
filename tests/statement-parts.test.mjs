@@ -619,6 +619,7 @@ test('what a name means is read out with it, and a figure on its way says so', a
   const said = (el) => c.querySelector(`[id="${el.getAttribute('aria-describedby')}"]`).textContent;
   assert.equal(said(rowOf(c, 'Returns').querySelector('[aria-describedby]')), 'Refunded in the period');
   assert.equal(said(c.querySelector('thead [aria-describedby]')), 'Sales by order date');
+  assert.deepEqual([text(rowOf(c, 'Returns').querySelector('th')), text(c.querySelector('thead th:nth-child(2)'))], ['Returns', 'Nov'], 'a heading says its name and no more');
   assert.equal(rowOf(c, 'Freight').querySelector('th [aria-describedby]'), null);
   assert.equal(cellsOf(c, 'Returns')[1], 'Loading');
 });
@@ -680,4 +681,14 @@ test('the export menu says which file it needs', async () => {
   await pick('PDF');
   window.removeEventListener('error', quiet);
   assert.deepEqual(asked, ['pdf']);
+});
+
+test('a word in place of a percent is gray on the card too', async () => {
+  const c = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', ...FAR, display: 'both', units: 'full' }));
+  const cell = [...rowOf(c, 'Credits').querySelectorAll('td')][2].querySelector('[data-figure-cell], [tabindex]');
+  await act(async () => { cell.dispatchEvent(new window.PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); });
+  await wait(400);
+  const word = [...document.querySelectorAll('.shadow-lg span')].filter((el) => text(el) === 'n/m');
+  assert.equal(word.length, 1);
+  assert.doesNotMatch(word[0].className, /verdict/);
 });

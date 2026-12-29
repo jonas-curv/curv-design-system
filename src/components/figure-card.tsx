@@ -55,6 +55,8 @@ export interface FigureCardDifference {
   value: React.ReactNode;
   percent?: React.ReactNode;
   tone?: ChangeTone;
+  /** When it is not the amount's: a word in place of the percent is gray. */
+  percentTone?: ChangeTone;
 }
 
 /**
@@ -161,7 +163,7 @@ export const FigureCard = React.forwardRef<HTMLDivElement, FigureCardProps>(
             <React.Fragment key={i}>
               <span className={cn("group-data-[fit=stack]/card:col-span-full", space)}>{d.label}</span>
               <span className={cn("text-right font-medium group-data-[fit=stack]/card:mt-0 group-data-[fit=stack]/card:text-left", tone, space)}>{d.value}</span>
-              <span className={cn("text-right group-data-[fit=stack]/card:mt-0", twoPeriods && "col-span-2", tone ?? "text-muted-foreground", space)}>{d.percent}</span>
+              <span className={cn("text-right group-data-[fit=stack]/card:mt-0", twoPeriods && "col-span-2", d.percentTone ? CHANGE_TONE_CLASS[d.percentTone] : (tone ?? "text-muted-foreground"), space)}>{d.percent}</span>
             </React.Fragment>
           );
         })}
