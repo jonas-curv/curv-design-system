@@ -287,6 +287,9 @@ be 300px wide.
 The [guide](design-system.md#number-pages) describes number pages and statements as
 they are now. Nothing looks different after vendoring.
 
+**New:** a `SelectorTiles` tile takes a `mark` after its figure, an `onOpen` that makes
+it open a list instead of a chart line, and `loading` of its own.
+
 **New:** two lint rules, `curv/no-raw-recharts` and `curv/no-hand-made-number`
 (warnings in the default and migration presets, errors in `strict`), with
 `existing()` for the files an app already had. An app that runs

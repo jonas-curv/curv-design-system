@@ -8,6 +8,7 @@ import {
   ProductsDemo,
   RatingDemo,
   StatementChartDemo,
+  TileKindsDemo,
 } from "./number-demos";
 import { DayControls, MonthControls, NavControls } from "./control-demos";
 import { MonthGridDemo, StatementDemo, StatementKindsDemo, StatementPageDemo } from "./statement-demos";
@@ -1952,6 +1953,7 @@ const byPo = (line) => line.po;
       { title: "Against the plan", canvas: "plain", render: () => <StatementChartDemo /> },
       { title: "Against last year", canvas: "plain", render: () => <StatementChartDemo against="year" /> },
       { title: "As a line", canvas: "plain", render: () => <StatementChartDemo start="line" /> },
+      { title: "A marker, a card, a goal and a list", canvas: "plain", render: () => <TileKindsDemo /> },
     ],
   },
   {

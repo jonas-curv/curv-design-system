@@ -467,3 +467,25 @@ test('an earlier period behind a stack is a mark, in the scale and on the card',
   assert.match(chart([90, 95]), /\$100/);
   assert.doesNotMatch(chart(undefined), /bg-data-prev-edge/);
 });
+
+test('a tile can hold a marker of its own, open a list in place of a chart line, or load alone', async () => {
+  const [picked, opened, marked] = [[], [], []];
+  const items = [
+    { key: 'rev', label: 'Revenue', value: 5_000, mark: h('button', { type: 'button', 'aria-label': 'Off by 2.4%', onClick: () => marked.push(1) }, '!') },
+    { key: 'spend', label: 'Spend', value: 900, onOpen: () => opened.push('spend') },
+    { key: 'late', label: 'Contribution', value: 100, loading: true },
+  ];
+  const c = await mount(h(ds.SelectorTiles, { items, selected: ['rev', 'spend'], onSelectedChange: (next) => picked.push(next) }));
+  const press = (el) => act(async () => { el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); });
+  const mark = c.querySelector('[aria-label="Off by 2.4%"]');
+  assert.equal(mark.closest('[role=checkbox]'), null, 'a button never stands inside a button');
+  await press(mark);
+  assert.deepEqual([marked, picked], [[1], []]);
+  const spend = c.querySelector('[aria-haspopup=dialog]');
+  assert.match(text(spend), /Spend\s?\$900/);
+  assert.equal(spend.getAttribute('aria-checked'), null);
+  await press(spend);
+  assert.deepEqual([opened, picked], [['spend'], []]);
+  assert.doesNotMatch(text(c), /\$100/);
+  assert.equal(c.querySelectorAll('[role=checkbox]').length, 2);
+});

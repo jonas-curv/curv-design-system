@@ -1,22 +1,24 @@
 import * as React from "react";
 import {
   BreakdownCard,
-  CHANNEL_COLOR,
   ChangeFigure,
+  changeTone,
+  CHANNEL_COLOR,
   ChartCard,
   ChartViewSwitch,
   DataTable,
+  Drawer,
   FigureCard,
-  FigureHover,
-  NumberChart,
-  RatingPill,
-  SelectorTiles,
-  SummaryTiles,
-  changeTone,
   figureChange,
+  FigureHover,
   formatCompact,
   formatDifference,
   formatFigure,
+  NumberChart,
+  Popover,
+  RatingPill,
+  SelectorTiles,
+  SummaryTiles,
   type BreakdownCardItem,
   type DataTableColumn,
   type NumberChartMetric,
@@ -355,6 +357,59 @@ export function FigureCardDemo() {
       <FigureHover card={oneFigure}>
         <span className="cursor-default rounded-xs text-body font-medium tabular-nums">$392,417</span>
       </FigureHover>
+    </div>
+  );
+}
+
+/** What a tile can hold besides its figure: a marker, a card, a goal, a list it opens. */
+export function TileKindsDemo() {
+  const [picked, setPicked] = React.useState(["revenue"]);
+  const [open, setOpen] = React.useState(false);
+  return (
+    <div className="rounded-lg bg-card shadow-card">
+      <SelectorTiles
+        selected={picked}
+        onSelectedChange={setPicked}
+        items={[
+          {
+            key: "revenue",
+            label: "Revenue",
+            value: 1_240_551,
+            previous: 1_104_300,
+            notes: [{ lead: "86%", text: "of $1.44M goal" }],
+            mark: (
+              <Popover
+                aria-label="Off by 2.4%"
+                trigger={
+                  <button type="button" aria-label="Off by 2.4%" className="grid size-5 place-items-center rounded-full text-verdict-amber outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <span className="size-2 rounded-full bg-data-5" />
+                  </button>
+                }
+              >
+                <div className="p-3 text-body tabular-nums">Off by 2.4%</div>
+              </Popover>
+            ),
+            card: () => (
+              <FigureCard
+                title="Revenue"
+                rows={[
+                  { key: "before", label: "Before refunds", value: "$1,272,451" },
+                  { key: "refunds", label: "Refunds", value: "−$31,900" },
+                ]}
+              />
+            ),
+          },
+          { key: "spend", label: "Spend", value: 214_300, previous: 200_100, good: "none", onOpen: () => setOpen(true) },
+          { key: "cm", label: "CM", value: 88_100, previous: 91_000, loading: true },
+          { key: "roas", label: "ROAS", unit: "ratio", value: 3.64, previous: 3.12 },
+        ]}
+      />
+      <Drawer open={open} onOpenChange={setOpen} title="Spend">
+        <div className="flex justify-between text-body tabular-nums">
+          <span>Ads</span>
+          <span>$214,300</span>
+        </div>
+      </Drawer>
     </div>
   );
 }
