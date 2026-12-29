@@ -279,6 +279,24 @@ test('sticky offset: 0 when the page scrolls inside an element, the top bar defa
   assert.ok(win.innerHTML.includes('var(--changelog-top,var(--changelog-top-auto,'), 'an app --changelog-top is read first');
 });
 
+test('Avatar initials sit on plain grey, the same for every name; a photo has no fill', async () => {
+  const { Avatar } = await import('../dist/index.js');
+  const container = document.createElement('div');
+  const root = createRoot(container);
+  const render = props => act(async () => { root.render(h(Avatar, props)); });
+  const disc = () => container.firstElementChild;
+
+  for (const name of ['Ada Lovelace', 'Grace Hopper']) {
+    await render({ name });
+    assert.match(disc().className, /\bbg-secondary\b.*\btext-secondary-foreground\b/);
+    assert.match(disc().className, /\brounded-full\b/);
+    assert.equal(disc().getAttribute('style'), null, 'no colour from the name');
+  }
+  await render({ name: 'Ada Lovelace', src: 'https://img.example.com/ada.png' });
+  assert.doesNotMatch(disc().className, /bg-secondary|outline/);
+  await act(async () => root.unmount());
+});
+
 test('Avatar falls back to initials when the photo fails, and tries again for a new src', async () => {
   const { Avatar } = await import('../dist/index.js');
   const container = document.createElement('div');

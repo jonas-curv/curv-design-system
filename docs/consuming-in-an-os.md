@@ -234,7 +234,8 @@ For an app that was built before [the house rules](house-rules.md), in order:
    edges it left, and the lint warnings.
 6. **Delete any app rule that contradicts the house rules** (its `AGENTS.md`, its
    own design docs).
-7. **Check at the two sizes**, 1512 x 860 and 2560 x 1300, light and dark.
+7. **Measure at the [house rules' widths](house-rules.md#screen-sizes)**, 1280 to
+   2560, light and dark.
 8. **Switch on `strict`** once `npm run lint` shows no `curv/` warnings. It is one
    line, and the four 0.9.0 rules (with every other rule) become errors. Keep the
    overrides that turn them off for customer-facing and phone-only folders.
@@ -388,6 +389,20 @@ warnings. Turn the four rules off for customer-facing and phone-only folders; th
 pass is for staff desktop screens. On phones only corners, the control edge and
 the 16 inset move; heights and touch targets do not. A test that pinned `px-5 py-4`, `border-border` on a control or
 `rounded-[8px]` should assert the new class.
+
+## Upgrading to 0.9.4
+
+**Looks different after vendoring, with no code change:**
+
+- **Initials turn grey.** `Avatar` draws initials on plain grey instead of a color
+  made from the name, everywhere it is used, the account menu included. Photos,
+  sizes and props are the same. Nothing else moves. Phone avatars drawn with
+  `mobileAvatarColor` keep their colors.
+
+**New:** house rules for the main button, judged figures, status words, empty and
+negative figures, tables, charts and the widths to measure; and one lint rule,
+`curv/no-hyphen-minus` (a warning in the default and migration presets, an error
+in `strict`). An app that runs `eslint --max-warnings 0` will see it.
 
 ## Upgrading to 0.9.3
 

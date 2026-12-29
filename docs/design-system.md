@@ -240,7 +240,8 @@ Application rules:
   a small indicator (a dot, or a colored delta figure) over a full-cell fill on
   dense tables. Good: the P&L monthly grid (tints only vs-forecast, only on
   section totals, only ≥10%) and the leaderboard IQ column (extremes only). Bad:
-  a rate column that paints every row.
+  a rate nobody judges, painted on every row. A tinted pill on a judged figure
+  (a margin ratio, days on hand) is allowed.
 
 ## Status pill
 
@@ -263,7 +264,9 @@ check with a 1.5px line when green, otherwise a 6px dot). Never hand-build it
 | `grey` | nothing yet |
 
 - A word or two. Not for counts, plain categories (stage, product type, brand),
-  people, prices or dates. Brand stays a small colored dot.
+  people, prices or dates. Brand stays a small colored dot. A judged figure (a
+  margin ratio, days on hand) may wear a tinted pill (`StatusPill` or `Badge`,
+  never hand-built).
 - **Color is an exception, not wallpaper.** Where nearly every row would carry the
   same red or amber pill, keep a dot and text.
 
@@ -668,9 +671,10 @@ standard look.
   separate grids. They read ONE resolved template, published once as
   `--dt-cols` on the scroll area. Every track is px or `minmax(px, fr)`, never
   content-sized, so every grid resolves the same widths and columns can't drift.
-- **Wide screens.** Cap the identity column (`maxWidth: 360`, with a `minWidth`)
-  and leave at least one other text column without `width` or `maxWidth`: the
-  identity column grows to 360 first and the rest share the spare. If every other
+- **Wide screens.** Cap the identity column (`maxWidth: 360`, with a `minWidth`;
+  campaign and ticket names up to 600, video titles 500, and never cut a name that
+  was whole before) and leave at least one other text column without `width` or `maxWidth`: the
+  identity column grows to its cap first and the rest share the spare. If every other
   column is fixed, the spare is left empty at the end of the row. A table whose
   identity column is its only text column leaves it uncapped.
 - **Column widths.** Numbers, money, percentages, dates and statuses get a fixed
@@ -1208,7 +1212,7 @@ Per component:
   clearer label instead.
 - **Menu triggers follow the dropdown recipe above** — `Button
   variant="outline"` + trailing muted `ChevronDown`, `data-[popup-open]:
-  bg-accent`. Never a gray `secondary` button: `secondary` is the quiet
+  bg-accent`. The Filter button is the exception: a funnel, no chevron. Never a gray `secondary` button: `secondary` is the quiet
   *in-content* action (a dialog's Cancel); `outline` is toolbar chrome
   (triggers, filters); `primary` is the one black CTA.
 - **`Menu` / `MenuItem` / `MenuSeparator` / `MenuLabel`** — actions on an

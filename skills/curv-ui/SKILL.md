@@ -119,7 +119,8 @@ off-colour, or with a hand-rolled `bg-neutral-100` shell.*
      widths follow the Linear model:** leave at least one text column with no
      `width`/`maxWidth` (the filler, which stretches to fill and truncates down to
      `minWidth` when narrow); with more than one text column, cap the identity
-     one at `maxWidth: 360` so the rest share the spare on a wide screen; and
+     one at `maxWidth: 360` (campaign and ticket names up to 600, video titles 500)
+     so the rest share the spare on a wide screen; and
      render truncating text cells as inline/string content (a `<span>` Fragment,
      not a wrapping `<div>`) so `…` shows. Never hand-roll a table or the export
      button — use `DataTable` + `exportFilename`. (Full rules: `docs/cheatsheet.md`

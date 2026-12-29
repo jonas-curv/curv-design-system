@@ -48,9 +48,10 @@ doesn't scan).
   (scope → date → comparison → Options), Export rightmost, dates evaluated in
   `REPORTING_TZ`, no moved numbers.
 - **Statuses and screens** (house rules): a pill for a normal state, for being
-  away or for a category; an icon other than the check or dot in front of a
-  status; a page that clips or scrolls sideways at 1512 x 860, or strands a name
-  far from its status at 2560 x 1300.
+  away, a category, a count, a price or a date (a judged figure may have one); an icon other than the check or dot in front of a
+  status; a page that clips or scrolls sideways at any width from 1280 up, or
+  strands a name far from its status at 2560 (measure 1280, 1366, 1440, 1470,
+  1512, 1728, 1920, 2240 and 2560).
 - **Dialect drift.** New UI that doesn't match the comment density, naming, and
   structure of the best surrounding page.
 

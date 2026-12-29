@@ -16,6 +16,7 @@ It is fine tuning: calmer, not different. Nobody should have to relearn a screen
 | Customer-facing pages and documents | Out of scope: public pages, quotes, invoices, portals, emails, PDFs. |
 | Phones | Stay as they are below `md`, with 44 touch targets. They keep [their own guide](mobile.md). |
 | Color | Tokens from `theme.css`. Never a hex or a Tailwind palette class. |
+| Main button | `bg-primary` (black) in every app. No brand or department color on a filled button. Delete stays red. |
 
 ## Space and size
 
@@ -30,9 +31,18 @@ It is fine tuning: calmer, not different. Nobody should have to relearn a screen
 | Count beside a tab | A plain muted number (`font-normal text-muted-foreground`), no pill, no circle |
 | Main action of a table | At the right end of its toolbar, never alone on a row |
 | Page toolbar controls | 36 (`h-9`), 8 apart, in every app and department |
-| Card header and inside a card | 32 (`h-8`) |
+| Card header, and inside a card, drawer or dialog | 32 (`h-8`), also where the page toolbar is 36 |
 | Inside a table row | 28 (`h-7`). No other control height on desktop. |
 | Table rows | 44, or 36 in dense finance grids. Header 36, `bg-muted`, `text-caption font-medium text-muted-foreground`. Cell padding 12, outer 16. |
+
+## Tables and charts
+
+| Thing | Rule |
+| --- | --- |
+| Sort arrow | Before the label on right-aligned columns, after it on text columns (the shared `TableHead` does this). A sortable head carries its padding on the inner button, so overriding the cell's padding shifts the label off its figures. |
+| Filter button | "Filter" with the funnel icon (the shared `FilterButton` is the icon alone, named Filter). Chips only for filters that are on. |
+| Names | About 360 wide from a 1920 screen up, but never cut a name that was whole before. Campaign and ticket names up to 600, video titles 500. |
+| Chart axes | Labels are never cut, and a line passes through every point. |
 
 ## Corners and edges
 
@@ -60,6 +70,18 @@ It is fine tuning: calmer, not different. Nobody should have to relearn a screen
 | Icon line | 1.25px at every size, set by CSS, not per icon. Not in the top bar or sidebar. |
 | Icon sizes | 12, 14 in buttons and text, 16 for icon-only buttons. Bigger only for an empty state. |
 
+## Figures and words
+
+| Thing | Rule |
+| --- | --- |
+| Nothing to show | One muted long dash (`—`) in the cell. Unknown or failed says so. Zero is 0. Never as punctuation in text. |
+| Negative money | The real minus sign (`−`) before the currency sign, from one shared formatter per app (`formatMoney`). Round first, then add the sign, so a tiny loss is "$0". |
+| Keeping the sign | The figure never breaks from its sign: `white-space: nowrap` on the figure only, never on cells with web addresses or free text. |
+| Where the minus sign goes | Display only: never in exports, saved text, or text that is read back. Financial statements that use brackets keep them. |
+| Large figures | "$517K", capital K and M |
+| Labels | Sentence case. Product and brand names keep theirs. |
+| Profile pictures | Round, photo first, else initials on grey (`Avatar`). Phones keep [their own colors](mobile.md). |
+
 ## Status
 
 One pill, [`StatusPill`](design-system.md#status-pill), five tones.
@@ -72,6 +94,14 @@ One pill, [`StatusPill`](design-system.md#status-pill), five tones.
 | `red` | late or wrong |
 | `grey` | nothing yet |
 
+| Word | Tone |
+| --- | --- |
+| At risk | `amber` |
+| Off track | `red` |
+| Late, Overdue (only for a date that has passed) | `red` |
+| Approved, Sent | `green` |
+| Draft | `grey` |
+
 | Question | Rule |
 | --- | --- |
 | Which mark goes in front? | A check (green) or a dot. Never a minus, clock, X or other icon. |
@@ -79,7 +109,9 @@ One pill, [`StatusPill`](design-system.md#status-pill), five tones.
 | Someone is away | Not a status. Quiet text with the day they are back ("Back Jan 4"), never a pill. The reason shows only where the viewer may already see it. |
 | Several apply | Show the most urgent first (red, amber, blue, green, grey), then "+1". A red or amber one is never hidden behind a grey one. |
 | Categories (contractor, freelancer, country, team) | Plain text |
-| Counts, stages, product types, people, prices, dates | Not a pill |
+| A judged figure (a margin ratio, days on hand) | A tinted pill is allowed |
+| Counts, categories, stages, product types, people, prices, dates | Not a pill |
+| A flagged row | No color of its own, only its pill |
 | Brand | A small colored dot |
 | One status on two pages | Same word, same tone. Map it once in shared code; never pick the tone in the page. |
 | Text inside | One phrase. Two spans inside a pill lose the space between them, and a second icon doubles the mark. |
@@ -99,10 +131,11 @@ Desktop and laptop only for now. Sizes are the space inside the browser.
 | Screen | Size | What must hold |
 | --- | --- | --- |
 | 14 inch laptop | 1512 x 860 | Nothing clipped. The page never scrolls sideways; a wide table scrolls inside its card with its first column frozen. The toolbar stays on one row: what does not fit goes into Filters or More. |
-| 27 inch | 2560 x 1300 | Tables and boards use the full width. The first column stops growing at 360 and the other text columns share the spare, so a name is never far from its status. Dashboards (tiles, charts, cards in a grid) fill the width too. Forms, settings, single records and running text keep their maximum width. Under a page bar, content starts on the same left line as the first tab. |
+| 27 inch | 2560 x 1300 | Tables and boards use the full width. The name column stops growing (see Names above) and the other text columns share the spare, so a name is never far from its status. Dashboards (tiles, charts, cards in a grid) fill the width too. Forms, settings, single records and running text keep their maximum width. Under a page bar, content starts on the same left line as the first tab. |
 | Narrowest supported desktop | 1280 wide | |
 
-Check every changed page at both sizes, in light and dark. In dark, look for fixed whites: a
+Measure every changed page at these widths: 1280, 1366, 1440, 1470, 1512, 1728, 1920,
+2240 and 2560. Look in light and dark. In dark, look for fixed whites: a
 `bg-white` surface or a dark logo shows only there. Use `bg-card` or `bg-popover`.
 
 ## Enforcing it

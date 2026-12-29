@@ -33,6 +33,8 @@ const RULES = {
   "curv/no-odd-spacing": "warn",
   "curv/no-border-and-shadow": "warn",
   "curv/no-hand-tinted-pill": "warn",
+  // New in 0.9.4.
+  "curv/no-hyphen-minus": "warn",
 };
 
 const every = (severity) => Object.fromEntries(Object.keys(RULES).map((rule) => [rule, severity]));

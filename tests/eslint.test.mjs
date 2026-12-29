@@ -79,7 +79,7 @@ test('presets: default keeps the older rules as errors and starts the new ones a
   assert.deepEqual(severity(strict), { 'curv/no-uppercase-utility': 2, 'curv/no-arbitrary-text-size': 2, 'curv/no-wide-tracking': 2 });
   assert.deepEqual(severity(migration), { 'curv/no-uppercase-utility': 1, 'curv/no-arbitrary-text-size': 1, 'curv/no-wide-tracking': 1 });
   for (const config of [curv, strict, migration]) {
-    assert.deepEqual(Object.keys(config[0].rules).sort(), ['curv/no-arbitrary-text-size', 'curv/no-border-and-shadow', 'curv/no-hand-tinted-pill', 'curv/no-odd-radius', 'curv/no-odd-spacing', 'curv/no-palette-utility', 'curv/no-raw-hex', 'curv/no-uppercase-utility', 'curv/no-wide-tracking']);
+    assert.deepEqual(Object.keys(config[0].rules).sort(), ['curv/no-arbitrary-text-size', 'curv/no-border-and-shadow', 'curv/no-hand-tinted-pill', 'curv/no-hyphen-minus', 'curv/no-odd-radius', 'curv/no-odd-spacing', 'curv/no-palette-utility', 'curv/no-raw-hex', 'curv/no-uppercase-utility', 'curv/no-wide-tracking']);
   }
 });
 
@@ -178,4 +178,20 @@ test('the 0.9.0 rules warn by default and in migration, and error in strict', ()
   assert.deepEqual(severity(curv), [1]);
   assert.deepEqual(severity(migration), [1]);
   assert.deepEqual(severity(strict), [2]);
+});
+
+test('no-hyphen-minus: a hyphen as the minus before "$" in a template string warns', () => {
+  const file = body => `export const f = (n, a, b) => ${body};`;
+  for (const bad of [
+    '`-$${n}`', '`Refund of -$${n}`', '`Net (-$${n})`', '`${n < 0 ? "-" : ""}$${Math.abs(n)}`', '`${n >= 0 ? "+" : "-"}$${Math.abs(n)}`',
+  ]) {
+    assert.deepEqual(rules(lint(file(bad))), ['curv/no-hyphen-minus'], bad);
+  }
+  for (const ok of [
+    '`−$${n}`', '`$${a}-$${b}`', '`$${a} - $${b}`', '`${a}-$${b}`', '`margin-$`', '`kill -$SIG ${n}`',
+    '`${n < 0 ? "−" : ""}$${n}`', '`${n ? "-" : ""}${a}`', 'a.replace(/x/, "$1 -$2")',
+  ]) {
+    assert.deepEqual(rules(lint(file(ok))), [], ok);
+  }
+  assert.equal(lint(file('`-$${n}`'), curv)[0].severity, 1);
 });

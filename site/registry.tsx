@@ -561,7 +561,7 @@ const PL_SECTIONS = [
   },
 ] satisfies ReportSectionT[];
 
-const plUsd = (n: number) => `${n < 0 ? "-" : ""}$${(Math.abs(n) / 1e6).toFixed(2)}M`;
+const plUsd = (n: number) => `${n < 0 ? "−" : ""}$${(Math.abs(n) / 1e6).toFixed(2)}M`;
 const pctTag = (v: number) => (
   <span className="tabular-nums">{v > 0 ? "+" : ""}{v}%</span>
 );
@@ -727,7 +727,7 @@ function ReportTableDemo() {
       <ReportTable
         metricLabel="P&L · year to date"
         periods={PL_PERIODS}
-        formatValue={(n) => `${n < 0 ? "-" : ""}$${Math.abs(Math.round(n / 1000)).toLocaleString()}K`}
+        formatValue={(n) => `${n < 0 ? "−" : ""}$${Math.abs(Math.round(n / 1000)).toLocaleString()}K`}
         maxHeight={460}
         onCellClick={(row, col) => setDrill(`${typeof row.label === "string" ? row.label : row.key} · ${col}`)}
         summaryColumns={[
@@ -2462,7 +2462,7 @@ const [open, setOpen] = useState(false);
     name: "Avatar",
     group: "Data display",
     isNew: true,
-    summary: "A person, rendered identically everywhere — initials on a colour derived from the name, or an image. Powers table cells, menus, comments.",
+    summary: "A person, rendered identically everywhere: a round photo, or initials on plain grey. Powers table cells, menus, comments.",
     usage: `import { Avatar, AvatarGroup } from "@curvgroup/design-system";
 
 <Avatar name="Alex Morgan" />

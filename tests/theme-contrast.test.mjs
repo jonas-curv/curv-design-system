@@ -74,6 +74,8 @@ for (const [theme, selector] of [['light', ':root'], ['dark', '.dark']]) {
       expect(`verdict-blue on its soft fill on ${surface}`, solid('verdict-blue'), solid('verdict-blue-soft', solid(surface)), 4.5);
     }
     expect('primary-foreground on primary', solid('primary-foreground'), solid('primary'), 4.5);
+    // Avatar initials.
+    expect('secondary-foreground on secondary', solid('secondary-foreground'), solid('secondary'), 4.5);
     expect('topbar-foreground on topbar', solid('topbar-foreground'), solid('topbar'), 4.5);
   });
 
