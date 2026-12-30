@@ -772,6 +772,36 @@ test('a panel closed by a press on another control leaves the focus there, and a
   assert.ok((await press(other)) === other, 'and again');
 });
 
+test('a closed panel gives the focus back once, so what that opens keeps it, also after moving to another figure', async () => {
+  wide(true);
+  const drawer = document.body.appendChild(document.createElement('button'));
+  const Page = () => {
+    const panel = ds.useFigurePanel();
+    const accounts = () => {
+      panel.props.anchor.addEventListener('focus', () => drawer.focus(), { once: true });
+      panel.close();
+    };
+    return h('div', null,
+      ['a', 'b'].map((id) => h('button', { key: id, type: 'button', id, onClick: panel.toggle(id) }, id)),
+      panel.key && h(ds.FigurePanel, { key: panel.key, ...panel.props, title: panel.key, value: 5, bases: [], footer: h('button', { type: 'button', onClick: accounts }, 'All accounts') }));
+  };
+  const c = await mount(h(Page));
+  const panel = () => document.querySelector('[data-figure-panel]');
+  const open = async (id) => { await click(c.querySelector(`#${id}`)); await wait(60); };
+  const close = async (name) => { await click([...panel().querySelectorAll('button')].find((el) => (el.getAttribute('aria-label') ?? text(el)) === name)); await wait(300); assert.ok(!panel()); };
+  await open('a');
+  await open('b');
+  await close('Close');
+  assert.equal(document.activeElement.id, 'b', 'the figure it moved to');
+  await open('b');
+  await close('All accounts');
+  assert.ok(document.activeElement === drawer, 'what opened has it');
+  await open('a');
+  await open('b');
+  await close('All accounts');
+  assert.ok(document.activeElement === drawer, 'also after moving');
+});
+
 test('beside an open panel no hover card opens, so one Escape closes the panel', async () => {
   wide(true);
   const anchor = document.body.appendChild(document.createElement('button'));
