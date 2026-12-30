@@ -5,7 +5,7 @@ import { cn } from "../lib/cn";
 import { usePhone } from "../lib/use-phone";
 import { ChartCard } from "./chart-card";
 import { SeriesMark } from "./figure-card";
-import { ChartViewSwitch, NumberChart, type NumberChartProps, type NumberChartView } from "./number-chart";
+import { ChartViewSwitch, NumberChart, metricDefaults, type NumberChartProps, type NumberChartView } from "./number-chart";
 import { PeriodComparison, type PeriodComparisonProps } from "./period-comparison";
 
 /**
@@ -34,8 +34,6 @@ export interface ReportChartProps extends Omit<NumberChartProps, "label" | "view
   onViewChange?: (view: "columns" | "line") => void;
   /** At the right of the switch: the grain `Select`. */
   grain?: React.ReactNode;
-  /** `SelectorTiles` over the chart, in the same card. */
-  tiles?: React.ReactNode;
   /** The strip under the chart. Its unit, good direction and digits come from `metric`. */
   comparison?: Omit<PeriodComparisonProps, "unit" | "good" | "digits" | "changeUnit" | "loading" | "className">;
   /** The plot's height. Default 300, and 260 on a phone. */
@@ -45,13 +43,14 @@ export interface ReportChartProps extends Omit<NumberChartProps, "label" | "view
   className?: string;
 }
 
-export function ReportChart({ title, label, years, view: given, defaultView = "line", onViewChange, grain, tiles, comparison, names, metric, height, markedPeriod, loading, className, ...chart }: ReportChartProps) {
+export function ReportChart({ title, label, years, view: given, defaultView = "line", onViewChange, grain, comparison, names, metric, height, markedPeriod, loading, className, ...chart }: ReportChartProps) {
   const phone = usePhone();
   const [own, setOwn] = React.useState<"columns" | "line">(defaultView);
   const view = given ?? own;
   const heading = title ?? metric.label;
   const color = metric.color ?? "var(--data-1)";
-  const compared = !!years?.previous && !!metric.previous?.some((v) => v != null) && chart.drawPrevious !== false;
+  // Only where the chart draws it: not beside other figures, and not when told to leave it off.
+  const compared = !!years?.previous && !!metric.previous?.some((v) => v != null) && chart.drawPrevious !== false && !chart.more?.length && chart.scale !== "own";
   // The earlier period's lighter shade of a brand or channel color, as the chart draws it.
   const shades = metric.color
     ? ({ "--data-prev": `color-mix(in srgb, ${color} 45%, var(--card))`, "--data-prev-edge": `color-mix(in srgb, ${color} 75%, var(--card))` } as React.CSSProperties)
@@ -59,7 +58,6 @@ export function ReportChart({ title, label, years, view: given, defaultView = "l
   return (
     <ChartCard
       className={cn("min-w-0", className)}
-      tiles={tiles}
       wrapControls
       title={
         <span className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-1">
@@ -109,7 +107,7 @@ export function ReportChart({ title, label, years, view: given, defaultView = "l
         areaFill
         endValues
       />
-      {comparison && <PeriodComparison {...comparison} unit={metric.unit} digits={metric.digits} good={metric.good} changeUnit={metric.changeUnit} loading={loading} className="mt-3" />}
+      {comparison && <PeriodComparison {...comparison} {...metricDefaults(metric)} digits={metric.digits} changeUnit={metric.changeUnit} loading={loading} className="mt-3" />}
     </ChartCard>
   );
 }

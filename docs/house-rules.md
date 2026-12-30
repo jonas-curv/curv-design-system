@@ -81,7 +81,7 @@ color follows from that, in one function (`changeTone`), and is never chosen in 
 | The first figure picked | Blue. The second is an ink line on the right axis. |
 | Last year or the period before | The lighter blue column beside it, a dashed line in the line view |
 | Plan | An ink mark across the column, a thin ink line in the line view |
-| A month that is not over | Hatched, up to where it is expected to land |
+| A month that is not over | Hatched, up to where it is expected to land. On a reporting page a month labelled with its days and compared over the same days stays solid; one without that label, or with an expected landing, is hatched. |
 
 ## Corners and edges
 

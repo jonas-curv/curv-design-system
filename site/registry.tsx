@@ -1899,7 +1899,7 @@ const byPo = (line) => line.po;
 
 <ReportChart
   metric={{ label: "Gross profit", values, previous }}
-  periods={[..."Jan to Nov", "Dec 1–29"]}
+  periods={["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec 1–29"]}
   years={{ current: "2026", previous: "2025" }}
   grain={<Select items={grains} value={grain} onValueChange={setGrain} />}
   comparison={{ title: "December", caption: "Month to date", days: "Dec 1–29", value, comparisons }}

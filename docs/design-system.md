@@ -1091,7 +1091,9 @@ Data display.
   for the whole app, sidebar included.
 - **A month that is not over is hatched** from what is there so far (`values`) up
   to where it should land (`expected`). The card says To date, Expected and
-  Estimate. Without `expected` the whole column is hatched.
+  Estimate. Without `expected` the whole column is hatched. On a reporting page a
+  month labelled with its days and compared over the same days stays solid (no
+  `open`); one without that label, or with an expected landing, is hatched.
 - **The plan is a mark across the column** and last year a lighter column beside
   it. In the line view the plan is a thin ink line and last year is dashed. Stacked
   columns stay plain: last year is on the card.
@@ -1150,7 +1152,7 @@ figures. The showcase has it whole under Data display, Reporting page. The
 tiles stand where [Number pages](#number-pages) says for a reporting page.
 
 ```tsx
-import { Button, Card, CompareMenu, ControlRow, DateRangePicker, ReportChart, Select, SelectorTiles } from "@curvgroup/design-system";
+import { Button, Card, ChangeFigure, CompareMenu, ControlRow, DateRangePicker, ReportChart, Select, SelectorTiles } from "@curvgroup/design-system";
 
 <div className="grid min-w-0 gap-4">
   <ControlRow
@@ -1172,10 +1174,12 @@ import { Button, Card, CompareMenu, ControlRow, DateRangePicker, ReportChart, Se
       caption: "Month to date",
       days: "Dec 1–29",
       value: december,
-      comparisons: [
-        { label: "vs last year", previous: decemberLastYear },
-        { label: "vs Nov 1–29", previous: novemberSameDays },
-      ],
+      comparisons: compare === "year"
+        ? [
+            { label: "vs last year", previous: decemberLastYear },
+            { label: "vs Nov 1–29", previous: novemberSameDays },
+          ]
+        : [],
       action: <Button variant="outline" size="sm">Add note</Button>,
     }}
   />
@@ -1186,17 +1190,21 @@ The page works out every figure. `value` and `previous` count the same days.
 `ReportChart` opens as a line; `view`, `defaultView` and `onViewChange` set it.
 Its plot is 300 high (260 on a phone), its lines carry a dot at every point, and
 with a `comparison` the last period is named in the series color (`markedPeriod`).
-The strip writes short amounts with the full one on hover (`full` for all of it).
+The strip writes short amounts, and the full one opens on hover, focus and a tap
+(`full` writes them all out).
 Without `ReportChart`, turn on `areaFill`, `endValues`, `points` and `markedPeriod`
 on a `NumberChart`.
 
 The card on hover compares with last year. To add the period before, give it a line:
 
 ```tsx
-notes={(i) => (i > 0 ? [<span>vs {periods[i - 1]} <ChangeFigure current={values[i]} previous={values[i - 1]} /></span>] : null)}
+// The open month is compared over the same days, as in the strip: never with the whole month before.
+notes={(i) =>
+  i > 0
+    ? [<span>vs {i === last ? "Nov 1–29" : periods[i - 1]} <ChangeFigure current={values[i]} previous={i === last ? novemberSameDays : values[i - 1]} /></span>]
+    : null
+}
 ```
-
-For the open period, hand it the same days before, as in the strip.
 
 - **Short date labels**: `shortLabel`, so the button reads YTD, QTD, MTD or WTD.
 - **The comparison has its own short menu** (`CompareMenu`), not a place inside another one.

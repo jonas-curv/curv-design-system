@@ -162,10 +162,14 @@ const some = (values: ChartValues | null | undefined): values is ChartValues => 
 
 // A longer list (February beside January) would draw past the last period.
 const cut = <T extends ChartValues | null | undefined>(values: T, count: number): T => (values && values.length > count ? (values.slice(0, count) as unknown as T) : values);
-const cutMetric = (m: NumberChartMetric, count: number): NumberChartMetric => ({
-  ...m,
+/** What a metric leaves unsaid: a place in a list is a number, and less of it is better. Also for what stands beside a chart. */
+export const metricDefaults = (m: Pick<NumberChartMetric, "unit" | "good" | "rank">): Pick<NumberChartMetric, "unit" | "good"> => ({
   good: m.good ?? (m.rank ? "down" : undefined),
   unit: m.unit ?? (m.rank ? "number" : undefined),
+});
+const cutMetric = (m: NumberChartMetric, count: number): NumberChartMetric => ({
+  ...m,
+  ...metricDefaults(m),
   values: cut(m.values, count),
   previous: cut(m.previous, count),
   plan: cut(m.plan, count),
@@ -345,6 +349,10 @@ export function NumberChart({
       : [];
   const endWidth = ends.length ? Math.ceil(Math.max(...ends.map((e) => textWidth(e.text, 12) * 1.08))) : 0;
   const endRoom = ends.length ? endWidth + 12 : 0;
+  // Room kept for a second figure holds the end values too, and is made wider where they need it.
+  const rightRoom = hasRight ? `max(var(--right), ${widest(ticks.map((t) => t.right))}px${endRoom ? `, ${endRoom}px` : ""})` : undefined;
+  // A series color is for lines and marks. As text only the chart blue is readable enough in both themes.
+  const textTint = tint === MAIN ? tint : INK;
 
   // Labels that would touch are left out: every one, or about eight of them.
   const columnWidth = (width || 640) / Math.max(1, count);
@@ -611,7 +619,7 @@ export function NumberChart({
         )}
         style={{
           marginLeft: margin,
-          marginRight: hasRight ? `max(var(--right), ${widest(ticks.map((t) => t.right))}px)` : named ? "var(--names)" : endRoom || undefined,
+          marginRight: hasRight ? rightRoom : named ? "var(--names)" : endRoom || undefined,
         }}
       >
         <div ref={plot} className="relative" style={{ height, minHeight: least }} aria-hidden>
@@ -655,7 +663,7 @@ export function NumberChart({
           {ends.length > 0 && drawEnds()}
 
           {card != null && active != null && (
-            <ChartFloat id={cardId} index={active} count={count} width={width} left={strip?.short ? `calc(${margin} * -1)` : own ? "0px" : "calc(var(--gutter) * -1)"} right={hasRight ? "calc(var(--right) * -1)" : named ? "calc(var(--names) * -1)" : `${-endRoom}px`}>
+            <ChartFloat id={cardId} index={active} count={count} width={width} left={strip?.short ? `calc(${margin} * -1)` : own ? "0px" : "calc(var(--gutter) * -1)"} right={hasRight ? (endRoom ? `calc(${rightRoom} * -1)` : "calc(var(--right) * -1)") : named ? "calc(var(--names) * -1)" : `${-endRoom}px`}>
               {card}
             </ChartFloat>
           )}
@@ -670,7 +678,7 @@ export function NumberChart({
                   <span
                     key={i}
                     className={cn("absolute -translate-x-1/2 whitespace-nowrap", i === markedPeriod ? "font-semibold" : (i === active || (active == null && i === selected)) && "font-medium text-foreground")}
-                    style={{ left: `${x(i)}%`, ...(i === markedPeriod && { color: tint }) }}
+                    style={{ left: `${x(i)}%`, ...(i === markedPeriod && { color: textTint }) }}
                   >
                     {p}
                   </span>
@@ -861,23 +869,31 @@ export function NumberChart({
     );
   }
 
-  /** Each line's last value beside its last point, moved apart where the two would touch. */
+  /** Each line's last value beside its last point, moved apart where two would touch and off a line that runs on past it. */
   function drawEnds() {
+    const px = (i: number) => (i + 0.5) * columnWidth;
+    const py = (v: number) => (y(v) / 100) * height;
+    const drawnLines = [lineValues, metric.previous, metric.plan, metric.fixed && periods.map(() => metric.fixed!.value)].flatMap((values) => (values ? lineRuns(values, px, py) : []));
     const tops = endLabelTops(
-      ends.map((e) => ({ x: (e.index + 0.5) * columnWidth, y: (y(e.value) / 100) * height })),
+      ends.map((e) => ({ x: px(e.index), y: py(e.value) })),
       endWidth,
       height,
+      drawnLines,
     );
-    return ends.map((e, i) => (
-      <span
-        key={e.key}
-        data-end={e.key}
-        className={cn("pointer-events-none absolute -translate-y-1/2 whitespace-nowrap text-caption tabular-nums", e.key === "current" ? "font-semibold" : "text-muted-foreground")}
-        style={{ left: `calc(${x(e.index)}% + 10px)`, top: `${(tops[i] / height) * 100}%`, ...(e.key === "current" && { color: tint }) }}
-      >
-        {e.text}
-      </span>
-    ));
+    return ends.map((e, i) => {
+      // In the middle of the plot, other lines can run behind it.
+      const inside = e.index < count - 1;
+      return (
+        <span
+          key={e.key}
+          data-end={e.key}
+          className={cn("pointer-events-none absolute -translate-y-1/2 whitespace-nowrap text-caption tabular-nums", inside && "rounded-xs bg-card px-1", e.key === "current" ? "font-semibold" : "text-muted-foreground")}
+          style={{ left: `calc(${x(e.index)}% + ${inside ? 6 : 10}px)`, top: `${(tops[i] / height) * 100}%`, ...(e.key === "current" && { color: textTint }) }}
+        >
+          {e.text}
+        </span>
+      );
+    });
   }
 
   function drawLines() {

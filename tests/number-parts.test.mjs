@@ -1146,7 +1146,6 @@ test('points and the running period are asked for, and points are left out where
 test('PeriodComparison writes each difference, and Unavailable for what is not known', async () => {
   const c = await mount(h(ds.PeriodComparison, { title: 'December', caption: 'Month to date', days: 'Dec 1–29', value: 82_000, comparisons: [{ label: 'vs last year', previous: 50_000 }, { label: 'vs Nov 1–29', previous: null }] }));
   assert.match(text(c), /DecemberMonth to dateDec 1–29\$82Kvs last year\+\$32KUp 64\.0%vs Nov 1–29Unavailable/);
-  assert.deepEqual([...c.querySelectorAll('[title]')].map((el) => el.title), ['$82,000', '+$32,000']);
   const whole = await mount(h(ds.PeriodComparison, { title: 'x', days: 'd', value: 82_000, full: true, comparisons: [{ label: 'vs', previous: 50_000 }] }));
   assert.match(text(whole), /\$82,000vs\+\$32,000/);
   assert.equal(ds.formatCompactDifference(-950), '−$950');
@@ -1186,4 +1185,98 @@ test('a short label names a to-date period in a few letters, and keeps the full 
   const full = await label('ytd', new Date(2026, 0, 1), {});
   assert.match(text(full), /^Year to date/);
   assert.equal(full.getAttribute('aria-label'), null);
+});
+
+/* ---- the reporting page, after review ---- */
+
+const strip = (c) => c.querySelector('[role=group][aria-label^="December"]');
+const year = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const december = (more) => ({ title: 'December', days: 'Dec 1–29', ...more });
+
+test('a ReportChart of a place writes places in the strip, and its unit, direction and digits reach it', async () => {
+  const report = (metric, value, previous) => mount(h(ds.ReportChart, { periods: months, metric, comparison: december({ value, comparisons: [{ label: 'vs last year', previous }] }) }));
+  const rank = await report({ label: 'Place', rank: true, values: [4, 5, 4, 3] }, 3, 8);
+  assert.match(text(strip(rank)), /Dec 1–293vs last year−5/);
+  assert.doesNotMatch(text(strip(rank)), /\$/);
+  assert.match(strip(rank).innerHTML, /text-verdict-green/);
+  assert.doesNotMatch(strip(rank).innerHTML, /text-verdict-red/, 'a lower place number is better');
+  const spend = await report({ label: 'CPM', unit: 'cents', good: 'down', digits: 3, values: [1, 2, 3, 4] }, 12.5, 10);
+  assert.match(text(strip(spend)), /\$12\.500vs last year\+\$2\.500/);
+  assert.match(strip(spend).innerHTML, /text-verdict-red/);
+});
+
+const flat = { label: 'x', periods: year, view: 'line', endValues: true, points: true, metric: { label: 'x', values: year.map((_, i) => (i < 8 ? 67_000 : null)), previous: year.map(() => 67_000) } };
+const topOf = (el) => (parseFloat(el.style.top) / 100) * 176;
+
+test('a value written in the middle of the plot stands off the other line, on the card color', async () => {
+  const c = await mount(h(ds.NumberChart, flat));
+  const label = endOf(c, 'current');
+  const line = topOf(c.querySelector('[data-point]'));
+  assert.ok(Math.abs(topOf(label) - line) >= 12, `label at ${topOf(label)}, line at ${line}`);
+  assert.match(label.className, /\bbg-card\b/);
+  assert.doesNotMatch(endOf(c, 'previous').className, /\bbg-card\b/, 'one at the end of the plot needs none');
+});
+
+test('with room kept for a second figure the end value has its room too', () => {
+  const html = renderToString(h(ds.NumberChart, { label: 'x', periods: months, view: 'line', endValues: true, second: null, metric: { label: 'x', values: [1, 2, 3, 1_234_567] } }));
+  assert.match(html, /margin-right:max\(var\(--right\), 14px, \d\dpx\)/);
+});
+
+test('the earlier year has no key where the chart does not draw it', async () => {
+  const base = { periods: months, years: { current: '2026', previous: '2025' }, metric: { label: 'x', values: [1, 2, 3, 4], previous: [4, 3, 2, 1] } };
+  const key = async (more) => text((await mount(h(ds.ReportChart, { ...base, ...more }))).querySelector('[role=heading]').parentElement);
+  assert.match(await key({}), /20262025/);
+  for (const more of [{ more: [{ label: 'y', values: [1, 1, 1, 1] }] }, { scale: 'own' }, { drawPrevious: false }]) {
+    assert.doesNotMatch(await key(more), /2025/, Object.keys(more)[0]);
+  }
+});
+
+test('the exact amount and the detail open in the card, on hover, focus and a tap', async () => {
+  const c = await mount(h(ds.PeriodComparison, december({ value: 82_140, comparisons: [{ label: 'vs last year', previous: 50_300, detail: 'Dec 1–29, 2025' }, { label: 'vs', previous: null }] })));
+  assert.equal(c.querySelectorAll('[title]').length, 0);
+  const figures = [...c.querySelectorAll('[tabindex="0"]')];
+  assert.equal(figures.length, 2, 'nothing to open where nothing is known');
+  await pointer(figures[0], 'pointerdown', { pointerType: 'touch' });
+  await click(figures[0]);
+  assert.match(text(cardShown()), /Dec 1–29December\$82,140/);
+  await key(figures[0], 'Escape');
+  await pointer(figures[1], 'pointerover');
+  await wait(160);
+  assert.match(text(cardShown()), /vs last year.*\+\$31,840.*Dec 1–29, 2025/);
+  await key(figures[1], 'Escape');
+  await act(async () => { figures[0].focus(); });
+  assert.ok(cardShown(), 'on focus');
+  const small = await mount(h(ds.PeriodComparison, december({ value: 418, unit: 'number', comparisons: [] })));
+  assert.equal(small.querySelectorAll('[tabindex]').length, 0, 'a figure already whole has nothing to add');
+});
+
+test('the docs of the reporting page keep the rules of the page', () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  const [rules, design, registry, cheat] = ['docs/house-rules.md', 'docs/design-system.md', 'site/registry.tsx', 'docs/cheatsheet.md'].map(read);
+  assert.match(rules, /labelled with its days and compared over the same days stays solid/);
+  assert.match(design, /labelled with its days and compared over the same days stays solid/);
+  const recipe = design.slice(design.indexOf('### Reporting page'), design.indexOf('## Choosing a control'));
+  assert.match(recipe, /i === last \? novemberSameDays : values\[i - 1\]/);
+  assert.match(recipe, /comparisons: compare === "year"/);
+  assert.doesNotMatch(registry, /\.\.\."Jan to Nov"/);
+  assert.doesNotMatch(read('src/components/report-chart.tsx'), /tiles\??[:=}]/);
+  assert.doesNotMatch(cheat.match(/^.*`ReportChart`.*$/m)[0], /tiles/);
+});
+
+test('wrapControls lets the controls go under the title, and only when asked', () => {
+  const card = (wrapControls) => renderToString(h(ds.ChartCard, { title: 'T', controls: 'c', wrapControls, children: 'x' }));
+  assert.match(card(true), /flex-wrap gap-y-2/);
+  assert.doesNotMatch(card(false), /flex-wrap/);
+});
+
+test('ReportChart marks the last period when there is a comparison, or the one it is told', async () => {
+  const marked = async (more) => {
+    const c = await mount(h(ds.ReportChart, { periods: months, metric: { label: 'x', values: [1, 2, 3, 4] }, ...more }));
+    return [...c.querySelectorAll('span.font-semibold.absolute')].filter((el) => months.includes(el.textContent)).map((el) => el.textContent);
+  };
+  const comparison = december({ value: 4, comparisons: [] });
+  assert.deepEqual(await marked({ comparison }), ['Apr']);
+  assert.deepEqual(await marked({}), []);
+  assert.deepEqual(await marked({ comparison, markedPeriod: null }), []);
+  assert.deepEqual(await marked({ markedPeriod: 1 }), ['Feb']);
 });
