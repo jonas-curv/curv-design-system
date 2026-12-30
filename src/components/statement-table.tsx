@@ -612,7 +612,8 @@ export function StatementTable({
       <section
         aria-label={ariaLabel}
         aria-busy={loading || undefined}
-        className={cn("@container min-w-0 overflow-clip rounded-lg bg-card shadow-card", className)}
+        // `isolate`: the layers of its fixed cells stay inside, so a page's own sticky bar covers them.
+        className={cn("@container isolate min-w-0 overflow-clip rounded-lg bg-card shadow-card", className)}
         style={{ "--sticky-top": `calc(${stickyTop}px / var(--number-scale, 1))`, "--row": "var(--card)", "--full": full == null ? "100cqw" : `${full}px` } as React.CSSProperties}
       >
         <div

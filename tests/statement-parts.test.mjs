@@ -772,6 +772,11 @@ test('a panel closed by a press on another control leaves the focus there, and a
   assert.ok((await press(other)) === other, 'and again');
 });
 
+test("a statement's fixed cells stay under a sticky bar of the page", async () => {
+  const c = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', columns: [{ key: 'now', label: '2026' }], rows: [{ key: 'r', label: 'Revenue', cells: { now: { value: 5 } } }] }));
+  assert.match(c.querySelector('section[aria-label="P&L"]').className, /(^| )isolate( |$)/);
+});
+
 test('a closed panel gives the focus back once, so what that opens keeps it, also after moving to another figure', async () => {
   wide(true);
   const drawer = document.body.appendChild(document.createElement('button'));
