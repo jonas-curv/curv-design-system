@@ -1,5 +1,5 @@
 import tseslint from "typescript-eslint";
-import curvPlugin from "./plugin.js";
+import curvPlugin, { stylesheet } from "./plugin.js";
 
 /**
  * Shared ESLint flat config for every Curv OS app + this repo.
@@ -13,6 +13,9 @@ import curvPlugin from "./plugin.js";
  *              app that upgrades keeps a green CI while it migrates.
  *   strict     every rule errors. The target once an app is clean.
  *   migration  every rule warns. For an app still clearing the older rules.
+ *
+ * `no-zoom` is an error in all three, in stylesheets too: text and controls have
+ * one size on every screen.
  *
  * `existing(lists)` lets the files an app already had keep a rule off.
  *
@@ -42,6 +45,9 @@ const RULES = {
   "curv/no-hand-made-number": "warn",
 };
 
+/** An error in every preset: no app has one left, and none may come back. */
+const ALWAYS = { "curv/no-zoom": "error" };
+
 const every = (severity) => Object.fromEntries(Object.keys(RULES).map((rule) => [rule, severity]));
 
 const preset = (rules) => [
@@ -52,8 +58,10 @@ const preset = (rules) => [
       parserOptions: { ecmaFeatures: { jsx: true }, sourceType: "module" },
     },
     plugins: { curv: curvPlugin },
-    rules,
+    rules: { ...rules, ...ALWAYS },
   },
+  // Stylesheets are opened for this one rule.
+  { files: ["**/*.css"], languageOptions: { parser: stylesheet }, plugins: { curv: curvPlugin }, rules: ALWAYS },
 ];
 
 // A path is not a pattern: `app/(app)/[id]/page.tsx` has brackets of its own.

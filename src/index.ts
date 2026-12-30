@@ -124,6 +124,7 @@ export { CHANNEL_COLOR, SERIES_COLORS, SERIES_OTHER, partColors, seriesColor, ty
 export { PeriodComparison, type PeriodComparisonProps, type PeriodComparisonItem } from "./components/period-comparison";
 export { ReportChart, type ReportChartProps } from "./components/report-chart";
 export { ChartCard, type ChartCardProps, type ChartLegendItem, type ChartCardState } from "./components/chart-card";
+export { ChartWithTable, type ChartWithTableProps } from "./components/chart-with-table";
 export { DateRangePicker, type DateRangePickerProps, type DateRange, type DateRangeValue, type DateRangePreset } from "./components/date-range-picker";
 export { StatCard, StatGroup, BreakdownRow, type StatCardProps, type StatDelta } from "./components/stat-card";
 export { SummaryStrip, type SummaryStripProps, type SummaryStripItem } from "./components/summary-strip";

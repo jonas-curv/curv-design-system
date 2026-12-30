@@ -950,3 +950,18 @@ test('from figure to figure, the last one gets the focus back when its panel clo
   assert.ok(!document.querySelector('[data-figure-panel]'));
   assert.equal(document.activeElement.id, 'b');
 });
+
+test('wider than a laptop the names stop at 360 or at the longest one, and the figures share the rest', async () => {
+  const table = (label) => mount(h(ds.StatementTable, {
+    'aria-label': 'Statement', unitsMenu: false,
+    columns: [{ key: 'now', label: 'Nov' }, { key: 'then', label: 'Oct' }],
+    rows: [{ key: 'a', label, values: { now: 1200, then: 900 } }],
+  }));
+  const beyond = (c) => [...c.querySelectorAll('col')].slice(1).map((col) => /max\(0px, min\(\(var\(--full\) - 1600px\) \* 999, var\(--full\) - ([\d.]+)px\)\) \* ([\d.]+)/.exec(col.getAttribute('style'))?.slice(1).map(Number));
+  const short = beyond(await table('Sales'));
+  assert.equal(short.length, 2);
+  assert.equal(short[0][0], short[1][0], 'all from the same width');
+  assert.ok(Math.abs(short.reduce((sum, [, share]) => sum + share, 0) - 1) < 0.001, 'together they take all of it');
+  const long = beyond(await table('Marketplace fees, commissions and everything else that is taken before a payout arrives'));
+  assert.ok(long[0][0] > short[0][0], 'a longer name keeps its room');
+});

@@ -150,7 +150,7 @@ export interface NumberChartProps {
   notes?: (index: number) => React.ReactNode[] | null | undefined;
   /** Another card for a period, in place of the built-in one. */
   renderCard?: (index: number) => React.ReactNode;
-  /** The plot's height without the labels. Default 176. From there up it is at least 280 on a very wide screen. */
+  /** The plot's height without the labels. Default 176. From there up it is at least 320 on a very wide screen. */
   height?: number;
   loading?: boolean;
   className?: string;

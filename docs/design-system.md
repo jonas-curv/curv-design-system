@@ -286,8 +286,9 @@ degrade when stretched?
   runs these full-bleed and it works at any resolution.
 - **Dashboards fill the width too.** On a 27 inch screen a page that stops
   partway looks half empty, and next to pages that fill it looks broken. Give
-  the room to more columns (tiles in one row, a second card beside the chart),
-  not to one stretched card.
+  the room to more columns (tiles in one row, cards in a grid), not to one stretched
+  card. Which pages put the table beside its chart is in the
+  [house rules](house-rules.md#a-chart-and-its-table).
 - **Prose, forms, settings and single records DO degrade.** A line of text or a
   field stretched to 2400px cannot be read. They keep a maximum width.
 
@@ -1057,6 +1058,7 @@ Data display.
 | The controls on top | `ControlRow`: period, filter, compare at the left; view, `$`/`%`, export at the right |
 | The figures over the chart | `SelectorTiles` (one or two picked, up to five with `max`) or `SummaryTiles` (a statement's results, one picked). Where they go: on a [reporting page](#reporting-page) they are their own card above the chart, on every other number page they are in `ChartCard`'s `tiles` slot |
 | The chart | `NumberChart`, with `ChartViewSwitch` in `ChartCard`'s `controls` |
+| The chart and its table, side by side on a 27 inch screen (never a statement) | `ChartWithTable` |
 | The card behind a figure | `FigureCard`. The chart opens its own; a `DataTable` column takes `card`; anything else is wrapped in `FigureHover` |
 | How much it moved | `ChangeFigure`; `RatingPill` for a review rating; `TrendFigure` for the last weeks in a table cell, with a `TrendCard` behind it |
 | What a total is made of | `BreakdownCard`: table, bars or pie, one height where the pie has its list beside it, with more `columns` beside the value and `totals` under the parts. The largest part stands in the middle of the pie, or the one the page is about (`middle`) |
@@ -1085,10 +1087,17 @@ Data display.
   column is absent, the tile shows a dash and its `reason`.
 - **An amount is never cut.** Where a tile is narrow its notes go to a second line.
 - **One size on every screen.** Text, tiles, controls and tables are as large at 2560
-  as on a laptop, and as large as the sidebar and tabs around them. A wide screen
-  shows more: more rows, all columns, a chart at least 280 high. Never `zoom` a part
-  of a page or give it larger text there. Someone who wants everything larger does so
-  for the whole app, sidebar included.
+  as on a laptop, and as large as the sidebar and tabs around them. Never `zoom` a part
+  of a page or give it larger text there: `curv/no-zoom` stops it in code and in
+  stylesheets. Someone who wants everything larger does so for the whole app, sidebar
+  included.
+- **A statement has its chart on top and its table under it, on every screen**, both at the
+  full width. On a very wide screen the chart is 320 high. Never `ChartWithTable` there.
+- **A page like Profit Hub has the table beside its chart on 27 inch**, with
+  `ChartWithTable`: from 2160 of page, each as wide as on a laptop, the chart as high as
+  ten rows and in view beside a longer table. `stacked` keeps a table of more than nine
+  columns of figures under its chart. Which pages do this is in the
+  [house rules](house-rules.md#a-chart-and-its-table).
 - **A month that is not over is hatched** from what is there so far (`values`) up
   to where it should land (`expected`). The card says To date, Expected and
   Estimate. Without `expected` the whole column is hatched. On a reporting page a

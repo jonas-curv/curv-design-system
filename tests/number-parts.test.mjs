@@ -1008,10 +1008,10 @@ const chart = (props) => h(ds.NumberChart, { label: 'Sales', periods: THREE, per
 test('no part of a page is enlarged on a wide screen: it would stop matching the sidebar and tabs around it', () => {
   const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
   for (const file of ['theme.css', 'dist/index.js']) assert.doesNotMatch(read(file).replace(/\/\*[\s\S]*?\*\//g, ''), /[\s{;"'](zoom|--number-scale)["']?\s*:/, file);
-  assert.match(read('theme.css').replace(/\s+/g, ' '), /@media \(min-width: 2200px\) \{ :root \{ --number-plot: 280px; \} \}/);
+  assert.match(read('theme.css').replace(/\s+/g, ' '), /@media \(min-width: 2200px\) \{ :root \{ --number-plot: 320px; \} \}/);
 });
 
-test("a page's chart is at least 280 high there, a small one stays low", async () => {
+test("a page's chart is at least 320 high there, a small one stays low", async () => {
   const least = async (height) => [...(await mount(chart({ height }))).querySelectorAll('[aria-hidden]')].find((el) => el.style.height === `${height}px`).style.minHeight;
   assert.equal(await least(206), 'var(--number-plot, 0px)');
   assert.equal(await least(120), '');
@@ -1279,4 +1279,22 @@ test('ReportChart marks the last period when there is a comparison, or the one i
   assert.deepEqual(await marked({}), []);
   assert.deepEqual(await marked({ comparison, markedPeriod: null }), []);
   assert.deepEqual(await marked({ markedPeriod: 1 }), ['Feb']);
+});
+
+test('a chart and its table stand side by side only where the page has room for both at laptop width', async () => {
+  const c = await mount(h(ds.ChartWithTable, { chart: h('p', null, 'chart'), table: h('p', null, 'table'), stickyTop: 56 }));
+  const [grid] = c.firstElementChild.children;
+  const [chart, table] = grid.children;
+  assert.equal(text(c), 'charttable', 'the chart first, stacked or not');
+  assert.match(grid.className, /@min-\[2160px\]\/figures:grid-cols-2/);
+  assert.match(grid.className, /@min-\[2160px\]\/figures:\[--number-plot:472px\]/, 'as high as ten rows');
+  assert.equal(grid.style.getPropertyValue('--chart-top'), '56px');
+  assert.match(chart.className, /figures:sticky/, 'in view beside a long table');
+  for (const half of [chart, table]) assert.match(half.className, /(^| )@container /, 'what stands in a half follows the half');
+
+  const wide = await mount(h(ds.ChartWithTable, { stacked: true, chart: 'chart', table: 'table' }));
+  assert.doesNotMatch(wide.innerHTML, /2160px/, 'a table with many columns keeps the whole width');
+  const alone = await mount(h(ds.ChartWithTable, { chart: false, table: 'table' }));
+  assert.equal(alone.firstElementChild.firstElementChild.children.length, 1, 'no empty half without a chart');
+  assert.doesNotMatch(alone.innerHTML, /2160px/);
 });
