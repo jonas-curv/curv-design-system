@@ -291,11 +291,12 @@ Nothing to change, and no screen looks different after vendoring.
 `wrapControls` on a `ChartCard` and `formatCompactDifference`. To bring a reporting
 page up to this look, follow [Reporting page](design-system.md#reporting-page).
 
-## Upgrading to 0.17.1
+## Upgrading to 0.17.2
 
-**Looks different after vendoring:** from 2200 pixels wide a chart of 176 or more is at least
-320 high, not 280. The names in a `StatementTable` stop at 360 only on a card of 1600 or
-wider, so a statement on a laptop is as it was in 0.16.
+**Looks different after vendoring:** from 2200 pixels wide a page's chart of 176 or more is at
+least 320 high. In a `Drawer` or `Dialog` it keeps its own height. The names in a
+`StatementTable` stop at 360 only on a card of 1840 or wider, so a statement on a laptop or a
+24 inch screen is as it was in 0.16.
 
 **On your page:** put the table beside its chart (`ChartWithTable`) only where the
 [house rules](house-rules.md#a-chart-and-its-table) say so. A statement keeps its chart on top.

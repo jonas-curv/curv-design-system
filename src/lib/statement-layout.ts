@@ -34,15 +34,16 @@ export function repeating(sizes: readonly number[]): number {
   return 0;
 }
 
+/** Wider than the card of any laptop or 24 inch screen, its sidebar folded away or its text at 90%, px. */
+const SPREAD_FROM = 1840;
+
 /**
  * Too many columns scroll between the names and the pinned ones, always a whole
  * number of them, because half a figure reads as another figure. With room to
- * spare they grow to their roomy width and the names take the rest. On a card wider
- * than a laptop's the names stop at `most` and the figures share what is over, so a
+ * spare they grow to their roomy width and the names take the rest. On a 27 inch
+ * screen's card the names stop at `most` and the figures share what is over, so a
  * name is never far from its first figure.
  */
-/** Wider than any laptop's card, px. */
-const SPREAD_FROM = 1600;
 export function statementWidths(columns: readonly ColumnSize[], label: number, most = Infinity): StatementWidths {
   const end = (c: ColumnSize) => c.end ?? 0;
   const pinned = columns.reduce((sum, c) => sum + (c.pinned ? c.roomy + end(c) : 0), 0);

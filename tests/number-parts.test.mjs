@@ -1019,6 +1019,15 @@ test("a page's chart is at least 320 high there, a small one stays low", async (
   assert.deepEqual([waiting(228), waiting(142)], [true, false], 'the same while it loads');
 });
 
+test('a chart in a drawer or a dialog keeps its own height', async () => {
+  for (const part of [ds.Drawer, ds.Dialog]) {
+    await mount(h(part, { open: true, onOpenChange() {}, title: 'Order' }, chart({ height: 206 })));
+    const [popup] = [...document.querySelectorAll('[role="dialog"]')].slice(-1);
+    assert.match(popup.className, /\[--number-plot:0px\]/);
+    assert.ok([...popup.querySelectorAll('[aria-hidden]')].some((el) => el.style.minHeight === 'var(--number-plot, 0px)'));
+  }
+});
+
 test("a statement's heading stays under the page's own bar", async () => {
   const c = await mount(h(ds.StatementTable, { 'aria-label': 'Statement', stickyTop: 56, columns: [{ key: 'jan', label: 'Jan' }], rows: [{ key: 'rev', label: 'Revenue', cells: { jan: { value: 5 } } }] }));
   assert.equal(c.querySelector('section').style.getPropertyValue('--sticky-top'), '56px');

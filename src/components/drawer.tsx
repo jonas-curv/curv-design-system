@@ -48,6 +48,8 @@ export function Drawer({
         <D.Backdrop className="fixed inset-0 z-50 bg-overlay transition-opacity duration-200 data-[starting-style]:opacity-0 data-[ending-style]:opacity-0" />
         <D.Popup
           className={cn(
+            // Not a page: a chart in here keeps its own height on a very wide screen.
+            "[--number-plot:0px]",
             "fixed inset-y-0 z-50 flex h-dvh w-[26rem] max-w-full sm:max-w-[calc(100vw-3rem)] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] flex-col bg-card shadow-card outline-none",
             side === "right" ? "right-0" : "left-0",
             // Slide from the anchored edge; exit a touch faster. Reduced-motion

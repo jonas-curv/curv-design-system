@@ -188,6 +188,9 @@ Measure every changed page at these widths: 1280, 1366, 1440, 1470, 1512, 1728, 
 
 Text is one size on all of them, never zoomed.
 
+A chart in a `Drawer` or `Dialog` keeps its own height. In a panel of your own, or on a page
+that must stay as it is, put `[--number-plot:0px]` on the element around the chart.
+
 ## Enforcing it
 
 | Step | How |
