@@ -141,10 +141,14 @@ export function FigurePanel({ open, onOpenChange, anchor, ...content }: FigurePa
         pressed.current = !!outside?.closest(CONTROL);
         onOpenChange(next);
       }}
-      // One that moved from figure to figure gives the focus to none of them, so it would be lost with the panel.
+      // One that moved from figure to figure gives the focus to none of them, so it would be lost with the panel. Looked at once
+      // the panel is gone and has given it back where it does: a figure that got it twice took it from what its focus opened.
       onOpenChangeComplete={(now) => {
-        const at = anchor?.ownerDocument.activeElement;
-        if (!now && at && (at === at.ownerDocument.body || at.closest("[data-figure-panel]"))) anchor.focus({ preventScroll: true });
+        if (now || !anchor) return;
+        setTimeout(() => {
+          const { activeElement, body } = anchor.ownerDocument;
+          if (!activeElement || activeElement === body) anchor.focus({ preventScroll: true });
+        });
       }}
     >
       <P.Portal>

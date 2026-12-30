@@ -282,6 +282,13 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.16.2
+
+Nothing to change. Since 0.16.0 a closed `FigurePanel` could give the focus to its figure
+twice, and the second time took it from a drawer that the first had opened. It gives it once.
+A `StatementTable` that scrolls under a sticky bar of the page stays under it, from `z-1` up.
+A wrapper with `isolate` for that can go.
+
 ## Upgrading to 0.16.1
 
 Nothing to change. In 0.16.0 a `StatementTable` with `startAtEnd` stayed where someone had
