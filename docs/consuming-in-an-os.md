@@ -282,13 +282,22 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
-## Upgrading to 0.17.3
+## Upgrading to 0.18.1
 
 House rules only. No code changes and nothing looks different after vendoring.
 
 **On your page:** the tab line holds tabs and their counts only. Controls over a list or board go
 on one row right under it, with the main action last. The [house rules](house-rules.md#space-and-size)
 have the order, and new rows for sort and grouping, a filter shown twice and the Views menu.
+
+## Upgrading to 0.18.0
+
+Nothing to change, and no screen looks different after vendoring.
+
+**New, each only where you ask for it:** `ReportChart` and `PeriodComparison`, `areaFill`,
+`endValues`, `points` and `markedPeriod` on a `NumberChart`, `shortLabel` on a `DateRangePicker`,
+`wrapControls` on a `ChartCard` and `formatCompactDifference`. To bring a reporting
+page up to this look, follow [Reporting page](design-system.md#reporting-page).
 
 ## Upgrading to 0.17.2
 

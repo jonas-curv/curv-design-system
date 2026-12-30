@@ -187,6 +187,36 @@ export function spreadNames(ends: readonly number[], height: number, gap = 17): 
 }
 
 /**
+ * Where the values at the ends of lines stand, in pixels: each beside its own
+ * point, two moved apart when they would touch, and one that a line runs through
+ * moved above or below it where there is room.
+ */
+export function endLabelTops(ends: readonly { x: number; y: number }[], width: number, height: number, lines: readonly (readonly { x: number; y: number }[])[] = []): number[] {
+  const near = (i: number, j: number) => Math.abs(ends[i].x - ends[j].x) <= width + 4;
+  const tops = ends.length > 1 && near(0, 1) ? spreadNames(ends.map((e) => e.y), height) : ends.map((e) => e.y);
+  ends.forEach((end, i) => {
+    // The label and a little air around it.
+    const [left, right] = [end.x + 4, end.x + width + 16];
+    const crossed = (top: number) =>
+      lines.some((run) =>
+        run.slice(1).some((q, k) => {
+          const p = run[k];
+          const [from, to] = [Math.max(left, p.x), Math.min(right, q.x)];
+          if (from >= to) return false;
+          const at = (x: number) => p.y + ((q.y - p.y) * (x - p.x)) / (q.x - p.x);
+          return Math.min(at(from), at(to)) < top + 10 && Math.max(at(from), at(to)) > top - 10;
+        }),
+      );
+    if (!crossed(tops[i])) return;
+    const free = [-14, 14, -20, 20, -28, 28, -40, 40]
+      .map((step) => end.y + step)
+      .find((top) => top >= 8 && top <= height - 8 && !crossed(top) && tops.every((other, j) => j === i || !near(i, j) || Math.abs(other - top) >= 17));
+    if (free !== undefined) tops[i] = free;
+  });
+  return tops;
+}
+
+/**
  * Which axis labels are drawn when they do not all fit: the first, every nth, and
  * the last. A pointed-at column always shows its label, and the ones it would
  * touch step aside.

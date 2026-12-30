@@ -150,6 +150,8 @@ off-colour, or with a hand-rolled `bg-neutral-100` shell.*
      base-ui — **never re-implement overlay behavior by hand**, never use the
      native `title` attribute or `<select>`.
    - `cn` — class merging.
+   **A reporting page** (figures over time, one year against another) starts from
+   `ReportChart` and the recipe in the guide: *Number pages* → *Reporting page*.
    **Any page where people read figures is a number page**: build it from those
    parts, never from recharts or a hand-made format (lint warns on both). The
    page says which way is better (`good`); only then is a change green or red.

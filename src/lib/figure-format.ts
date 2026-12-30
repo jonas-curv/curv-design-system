@@ -61,6 +61,13 @@ export function formatCompact(value: Figure, unit: FigureUnit = "money"): string
   return `${value < 0 ? MINUS : ""}${unit === "number" ? "" : "$"}${short}`;
 }
 
+/** A short difference with its sign: "+$32K", "−$950", "+1.5 pts". */
+export function formatCompactDifference(value: Figure, unit: FigureUnit = "money"): string {
+  if (!known(value) || unit === "price" || unit === "percent" || unit === "ratio") return formatDifference(value, unit);
+  const text = formatCompact(value, unit);
+  return value > 0 && /[1-9]/.test(text) ? `+${text}` : text;
+}
+
 /** An axis label: as short as the step allows ("$60K", "$2.5M", "12K", "20%", "4x"). */
 export function formatAxis(value: number, unit: FigureUnit = "money"): string {
   const size = Math.abs(value);

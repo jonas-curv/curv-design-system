@@ -57,10 +57,17 @@ export interface DateRangePickerProps {
    * the range ("Dec 4", "Dec 1 – 5"), and no second range text beside it. A `bare` preset still shows only its name.
    */
   compactLabel?: boolean;
+  /**
+   * The to-date presets read `YTD`, `QTD`, `MTD`, `WTD` on the trigger; everything else reads as with `compactLabel`.
+   * The full name and the dates are the trigger's hover title and spoken name. The menu keeps the full names.
+   */
+  shortLabel?: boolean;
   className?: string;
 }
 
 type Preset = DateRangePreset;
+
+const SHORT_PRESET: Partial<Record<string, string>> = { wtd: "WTD", mtd: "MTD", qtd: "QTD", ytd: "YTD" };
 
 function buildPresets(now: Date, weekStartsOn: 0 | 1) {
   const w = { weekStartsOn };
@@ -166,7 +173,8 @@ export function DateRangePicker({
   weekStartsOn = 1,
   align = "end",
   presets: customPresets,
-  compactLabel = false,
+  compactLabel: compact = false,
+  shortLabel = false,
   className,
 }: DateRangePickerProps) {
   const now = React.useMemo(() => today ?? new Date(), [today]);
@@ -227,6 +235,7 @@ export function DateRangePicker({
   };
 
   const allPresets = [...(customPresets ?? []), ...presets.toDate, ...presets.relative, ...presets.quarters];
+  const compactLabel = compact || shortLabel;
   // With compactLabel a range that equals a preset is named by it even when the caller did not pass the key.
   const presetKey =
     current.presetKey ??
@@ -237,9 +246,17 @@ export function DateRangePicker({
   const label = matched ? matched.label : compactLabel ? formatShortRange(current.range.from, current.range.to, now) : "Custom";
   const bare = compactLabel || matched?.bare === true;
 
+  const shown = (shortLabel && presetKey && SHORT_PRESET[presetKey]) || label;
+  // The spoken name starts with the words on the button, so saying them presses it. A range alone is already its dates.
+  const spoken = shortLabel
+    ? [...(matched ? [...new Set([shown, matched.label])] : []), formatRange(current.range.from, current.range.to)].join(", ")
+    : undefined;
+
   const trigger = (
     <button
       type="button"
+      aria-label={spoken}
+      title={spoken}
       className={cn(
         "inline-flex h-9 items-center gap-2 rounded-md border border-input bg-card px-3 text-body transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/20 data-[popup-open]:ring-1 data-[popup-open]:ring-foreground/20",
         className,
@@ -248,7 +265,7 @@ export function DateRangePicker({
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="text-muted-foreground">
         <rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" />
       </svg>
-      <span className="font-medium text-foreground">{label}</span>
+      <span className="font-medium text-foreground">{shown}</span>
       {bare ? null : <span className="tabular-nums text-muted-foreground">{formatRange(current.range.from, current.range.to)}</span>}
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="text-muted-foreground">
         <path d="m6 9 6 6 6-6" />
