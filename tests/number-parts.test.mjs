@@ -1008,10 +1008,10 @@ const chart = (props) => h(ds.NumberChart, { label: 'Sales', periods: THREE, per
 test('no part of a page is enlarged on a wide screen: it would stop matching the sidebar and tabs around it', () => {
   const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
   for (const file of ['theme.css', 'dist/index.js']) assert.doesNotMatch(read(file).replace(/\/\*[\s\S]*?\*\//g, ''), /[\s{;"'](zoom|--number-scale)["']?\s*:/, file);
-  assert.match(read('theme.css').replace(/\s+/g, ' '), /@media \(min-width: 2200px\) \{ :root \{ --number-plot: 280px; \} \}/);
+  assert.match(read('theme.css').replace(/\s+/g, ' '), /@media \(min-width: 2200px\) \{ :root \{ --number-plot: 320px; \} \}/);
 });
 
-test("a page's chart is at least 280 high there, a small one stays low", async () => {
+test("a page's chart is at least 320 high there, a small one stays low", async () => {
   const least = async (height) => [...(await mount(chart({ height }))).querySelectorAll('[aria-hidden]')].find((el) => el.style.height === `${height}px`).style.minHeight;
   assert.equal(await least(206), 'var(--number-plot, 0px)');
   assert.equal(await least(120), '');

@@ -282,6 +282,15 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.17.1
+
+**Looks different after vendoring:** from 2200 pixels wide a chart of 176 or more is at least
+320 high, not 280. The names in a `StatementTable` stop at 360 only on a card of 1600 or
+wider, so a statement on a laptop is as it was in 0.16.
+
+**On your page:** put the table beside its chart (`ChartWithTable`) only where the
+[house rules](house-rules.md#a-chart-and-its-table) say so. A statement keeps its chart on top.
+
 ## Upgrading to 0.17.0
 
 **Looks different after vendoring:** from 2200 pixels wide the number parts have the size they
@@ -291,8 +300,7 @@ tables beside them were not. A chart of 176 or more is at least 280 high there. 
 and the figures share the rest.
 
 **New:** `ChartWithTable`, for a chart with its table under it: side by side from 2160 of page.
-Wrap the two in it on every page that has them. Give `stickyTop` where the page has sticky
-bars, and `stacked` for a table of more than nine columns of figures.
+The house rules say which pages use it. Give `stickyTop` where the page has sticky bars, and `stacked` for a table of more than nine columns of figures.
 
 **New lint rule:** `curv/no-zoom`, an error in every preset, `migration` too. It also reads the
 app's stylesheets. A zoom on `html` for the whole app passes.

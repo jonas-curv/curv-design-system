@@ -21,6 +21,9 @@ export interface ChartWithTableProps {
  * stays in view beside a longer table. It follows the page's width, not the
  * window's, and nothing changes size.
  *
+ * For a page of products, channels or accounts. Never for a statement (P&L, balance
+ * sheet, cash flow): its chart stands on top and its table under it on every screen.
+ *
  * <ChartWithTable chart={<ChartCard>…</ChartCard>} table={<ProductTable />} />
  */
 export function ChartWithTable({ chart, table, stacked = false, stickyTop = 16, className }: ChartWithTableProps) {

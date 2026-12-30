@@ -313,7 +313,7 @@
 @layer base {
   @media (min-width: 2200px) {
     :root {
-      --number-plot: 280px;
+      --number-plot: 320px;
     }
   }
 }
