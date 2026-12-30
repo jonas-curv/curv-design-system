@@ -6,6 +6,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import React from 'react';
+import { renderToString } from 'react-dom/server';
+import * as ds from '../dist/index.js';
 
 const css = readFileSync(new URL('../theme.css', import.meta.url), 'utf8');
 
@@ -77,6 +80,17 @@ for (const [theme, selector] of [['light', ':root'], ['dark', '.dark']]) {
     // Avatar initials.
     expect('secondary-foreground on secondary', solid('secondary-foreground'), solid('secondary'), 4.5);
     expect('topbar-foreground on topbar', solid('topbar-foreground'), solid('topbar'), 4.5);
+  });
+
+  // A chart writes values and the running period's name beside its lines, sometimes in the series color.
+  test(`${theme}: text a chart writes in a series color clears 4.5:1 on a card`, () => {
+    for (const color of [undefined, ...ds.SERIES_COLORS, ds.SERIES_OTHER]) {
+      const html = renderToString(React.createElement(ds.NumberChart, { label: 'x', periods: ['Jan', 'Feb'], view: 'line', endValues: true, markedPeriod: 1, metric: { label: 'x', color, values: [1, 2] } }));
+      const inks = [...html.matchAll(/(?<![-\w])color:var\(--([a-z0-9-]+)\)/g)].map((m) => m[1]);
+      assert.equal(inks.length, 2, 'the end value and the period name');
+      for (const ink of inks) expect(`${ink} text for a ${color ?? 'default'} series`, solid(ink), solid('card'), 4.5);
+    }
+    assert.match(renderToString(React.createElement(ds.NumberChart, { label: 'x', periods: ['Jan'], view: 'line', endValues: true, metric: { label: 'x', values: [1] } })), /color:var\(--data-1\)/, 'the default blue stays');
   });
 
   test(`${theme}: graphics and the focus border clear 3:1 on a card`, () => {

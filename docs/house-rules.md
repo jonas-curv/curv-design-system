@@ -52,6 +52,12 @@ It is fine tuning: calmer, not different. Nobody should have to relearn a screen
 | Controls over a page's figures | One `ControlRow`: period, filter, compare at the left, view, `$`/`%`, export at the right. |
 | Financial statement or month grid | `StatementTable`. Only results carry a dollar sign, and only results are green or red. No tinted cells. |
 | Chart over a page's figures | `NumberChart` in a `ChartCard`, with `SelectorTiles` or `SummaryTiles` over it. No color key: the card on hover names everything. |
+| Year key | Only where a report holds two years against each other over time: small, beside the title (`ReportChart`, `years`). |
+| Reporting page | Start from the [recipe](design-system.md#reporting-page): `ControlRow`, `SelectorTiles`, `ReportChart`. |
+| Date and compare on a report | The button reads YTD, QTD, MTD, WTD (`shortLabel`). Compare is its own short menu. |
+| Chart choices on a report | Line or columns, nothing else. No "Chart options" menu. |
+| Actions on a report | Visible buttons at the right, nothing important in a More menu. The money figure that matters is a tile. |
+| The open month | Named with its days ("Dec 1–29") and compared over the same days. A late source is named with the days it really covers. Missing is a gap or "Unavailable", never 0. |
 | A figure people may ask about | Opens its card on hover, on focus and on a tap (`card` on a `DataTable` column, `FigureHover` elsewhere). |
 | New chart, new number format | Never recharts, never `$${n.toFixed()}`: the shared chart and `formatFigure`. Lint warns. |
 | Lines | Rounded (`NumberChart` does it), and they break where a figure is not known. A missing figure is never drawn as 0. |
@@ -75,7 +81,7 @@ color follows from that, in one function (`changeTone`), and is never chosen in 
 | The first figure picked | Blue. The second is an ink line on the right axis. |
 | Last year or the period before | The lighter blue column beside it, a dashed line in the line view |
 | Plan | An ink mark across the column, a thin ink line in the line view |
-| A month that is not over | Hatched, up to where it is expected to land |
+| A month that is not over | Hatched, up to where it is expected to land. On a reporting page a month labelled with its days and compared over the same days stays solid; one without that label, or with an expected landing, is hatched. |
 
 ## Corners and edges
 
