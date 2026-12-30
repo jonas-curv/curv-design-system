@@ -951,13 +951,13 @@ test('from figure to figure, the last one gets the focus back when its panel clo
   assert.equal(document.activeElement.id, 'b');
 });
 
-test('on a wide screen the names stop at 360 or at the longest one, and the figures share the rest', async () => {
+test('wider than a laptop the names stop at 360 or at the longest one, and the figures share the rest', async () => {
   const table = (label) => mount(h(ds.StatementTable, {
     'aria-label': 'Statement', unitsMenu: false,
     columns: [{ key: 'now', label: 'Nov' }, { key: 'then', label: 'Oct' }],
     rows: [{ key: 'a', label, values: { now: 1200, then: 900 } }],
   }));
-  const beyond = (c) => [...c.querySelectorAll('col')].slice(1).map((col) => /max\(0px, var\(--full\) - ([\d.]+)px\) \* ([\d.]+)/.exec(col.getAttribute('style'))?.slice(1).map(Number));
+  const beyond = (c) => [...c.querySelectorAll('col')].slice(1).map((col) => /max\(0px, min\(\(var\(--full\) - 1600px\) \* 999, var\(--full\) - ([\d.]+)px\)\) \* ([\d.]+)/.exec(col.getAttribute('style'))?.slice(1).map(Number));
   const short = beyond(await table('Sales'));
   assert.equal(short.length, 2);
   assert.equal(short[0][0], short[1][0], 'all from the same width');

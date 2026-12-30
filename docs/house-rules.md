@@ -165,12 +165,22 @@ Desktop and laptop only for now. Sizes are the space inside the browser.
 | Screen | Size | What must hold |
 | --- | --- | --- |
 | 14 inch laptop | 1512 x 860 | Nothing clipped. The page never scrolls sideways; a wide table scrolls inside its card with its first column frozen. The toolbar stays on one row: what does not fit goes into Filters or More. |
-| 27 inch | 2560 x 1300 | Tables and boards use the full width. The name column stops growing (see Names above) and the other text columns share the spare, so a name is never far from its status. Dashboards (tiles, charts, cards in a grid) fill the width too, and a chart has its table beside it (`ChartWithTable`). Text, controls and cards keep the size they have on a laptop: never enlarge a part of a page. Judge it, and draw it on a canvas, with the sidebar and tabs in view. Forms, settings, single records and running text keep their maximum width. Under a page bar, content starts on the same left line as the first tab. |
+| 27 inch | 2560 x 1300 | Tables and boards use the full width. The name column stops growing (see Names above) and the other text columns share the spare, so a name is never far from its status. Dashboards (tiles, charts, cards in a grid) fill the width too. Where the table goes is under [A chart and its table](#a-chart-and-its-table). Text, controls and cards keep the size they have on a laptop: never enlarge a part of a page. Judge it, and draw it on a canvas, with the sidebar and tabs in view. Forms, settings, single records and running text keep their maximum width. Under a page bar, content starts on the same left line as the first tab. |
 | Narrowest supported desktop | 1280 wide | |
 
 Measure every changed page at these widths: 1280, 1366, 1440, 1470, 1512, 1728, 1920,
 2240 and 2560. Look in light and dark. In dark, look for fixed whites: a
 `bg-white` surface or a dark logo shows only there. Use `bg-card` or `bg-popover`.
+
+### A chart and its table
+
+| Page | On a laptop | On 27 inch |
+| --- | --- | --- |
+| Statements: P&L, balance sheet, cash flow | One big chart on top, the table under it | The same, both at the full width, the chart 320 high |
+| Profit Hub | The chart, the table under it | Side by side (`ChartWithTable`) |
+| Any other page with a chart over a table | The chart, the table under it | The same, until the owner asks for side by side |
+
+Text is one size on all of them, never zoomed.
 
 ## Enforcing it
 

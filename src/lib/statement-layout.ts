@@ -37,9 +37,12 @@ export function repeating(sizes: readonly number[]): number {
 /**
  * Too many columns scroll between the names and the pinned ones, always a whole
  * number of them, because half a figure reads as another figure. With room to
- * spare they grow to their roomy width and the names take the rest, up to `most`.
- * Past that the figures share it, so a name is never far from its first figure.
+ * spare they grow to their roomy width and the names take the rest. On a card wider
+ * than a laptop's the names stop at `most` and the figures share what is over, so a
+ * name is never far from its first figure.
  */
+/** Wider than any laptop's card, px. */
+const SPREAD_FROM = 1600;
 export function statementWidths(columns: readonly ColumnSize[], label: number, most = Infinity): StatementWidths {
   const end = (c: ColumnSize) => c.end ?? 0;
   const pinned = columns.reduce((sum, c) => sum + (c.pinned ? c.roomy + end(c) : 0), 0);
@@ -53,7 +56,7 @@ export function statementWidths(columns: readonly ColumnSize[], label: number, m
   const fitted = unit > 0 ? `max(${unit}px, round(down, var(--full) - ${label + still}px, ${unit}px))` : `var(--full) - ${label + still}px`;
   // Beyond the widest name and every roomy column.
   const full = least + spare;
-  const beyond = (c: ColumnSize) => (Number.isFinite(most) && full > 0 ? ` + max(0px, var(--full) - ${most + still + full}px) * ${(c.roomy / full).toFixed(4)}` : "");
+  const beyond = (c: ColumnSize) => (Number.isFinite(most) && full > 0 ? ` + max(0px, min((var(--full) - ${SPREAD_FROM}px) * 999, var(--full) - ${most + still + full}px)) * ${(c.roomy / full).toFixed(4)}` : "");
   let right = pinned;
   return {
     pinned,
