@@ -14,7 +14,6 @@ import { Menu, MenuItem, MenuRadioGroup, MenuRadioItem } from "./menu";
 import { Popover } from "./popover";
 import { SegmentedControl } from "./segmented-control";
 import { Tooltip } from "./tooltip";
-import { Grows } from "./number-part";
 
 export interface ControlRowProps {
   /** The page name, for screen readers only (a visually hidden <h1>). Leave it out where the bar above already has one. */
@@ -53,29 +52,27 @@ export function ControlRow({ title, lead, period, filter, compare, more, status,
   // The period with one or two square buttons is a whole line, so what follows starts a new one.
   const beside = ((filter ? 1 : 0) + (actions ? 1 : 0)) * 52;
   return (
-    <Grows>
-      <div className={cn("flex min-h-9 flex-wrap items-center gap-2", className)}>
-        {title != null && title !== "" && <h1 className="sr-only">{title}</h1>}
-        {lead && <div className={cn("min-w-0 max-w-full max-sm:order-first max-sm:w-full", fill)}>{lead}</div>}
-        {period && (
-          <div className={cn("min-w-0 max-sm:grow max-sm:basis-[calc(100%-var(--beside))]", fill)} style={{ "--beside": `${beside}px` } as React.CSSProperties}>
-            {period}
-          </div>
-        )}
-        {filter && <div className="shrink-0">{filter}</div>}
-        {compare && <div className={cn("min-w-0 max-sm:order-3 max-sm:grow", fill)}>{compare}</div>}
-        {more && <div className={cn("min-w-0 max-sm:order-3 max-sm:grow", fill)}>{more}</div>}
-        {(status || view || display || actions) && (
-          // One group, so all of it folds at once. On a phone it is none: each control has its own place there.
-          <div className="max-sm:contents sm:ml-auto sm:flex sm:min-w-0 sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
-            {status && <div className="min-w-0 max-sm:order-6 max-sm:w-full">{status}</div>}
-            {view && <div className={cn("min-w-0 max-sm:order-5 max-sm:w-full", fill)}>{view}</div>}
-            {display && <div className={cn("max-sm:order-4 max-sm:grow-[99]", fill)}>{display}</div>}
-            {actions && <div className="flex shrink-0 items-center gap-2 max-sm:order-1">{actions}</div>}
-          </div>
-        )}
-      </div>
-    </Grows>
+    <div className={cn("flex min-h-9 flex-wrap items-center gap-2", className)}>
+      {title != null && title !== "" && <h1 className="sr-only">{title}</h1>}
+      {lead && <div className={cn("min-w-0 max-w-full max-sm:order-first max-sm:w-full", fill)}>{lead}</div>}
+      {period && (
+        <div className={cn("min-w-0 max-sm:grow max-sm:basis-[calc(100%-var(--beside))]", fill)} style={{ "--beside": `${beside}px` } as React.CSSProperties}>
+          {period}
+        </div>
+      )}
+      {filter && <div className="shrink-0">{filter}</div>}
+      {compare && <div className={cn("min-w-0 max-sm:order-3 max-sm:grow", fill)}>{compare}</div>}
+      {more && <div className={cn("min-w-0 max-sm:order-3 max-sm:grow", fill)}>{more}</div>}
+      {(status || view || display || actions) && (
+        // One group, so all of it folds at once. On a phone it is none: each control has its own place there.
+        <div className="max-sm:contents sm:ml-auto sm:flex sm:min-w-0 sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
+          {status && <div className="min-w-0 max-sm:order-6 max-sm:w-full">{status}</div>}
+          {view && <div className={cn("min-w-0 max-sm:order-5 max-sm:w-full", fill)}>{view}</div>}
+          {display && <div className={cn("max-sm:order-4 max-sm:grow-[99]", fill)}>{display}</div>}
+          {actions && <div className="flex shrink-0 items-center gap-2 max-sm:order-1">{actions}</div>}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -140,7 +137,7 @@ export function PeriodStepper({ "aria-label": ariaLabel = "Period", label, previ
           anchor={bar}
           align="start"
           aria-label={ariaLabel}
-          className={cn("w-auto max-w-[calc(var(--available-width)/var(--number-scale,1))] p-2", panelClassName)}
+          className={cn("w-auto max-w-[var(--available-width)] p-2", panelClassName)}
           trigger={
             <button
               type="button"
@@ -344,7 +341,7 @@ export function CompareMenu({ options, value, onValueChange, none = "none", cust
       onOpenChange={setOpen}
       align="start"
       aria-label="Compare with"
-      className="w-auto min-w-58 max-w-[calc(var(--available-width)/var(--number-scale,1))] p-1.5"
+      className="w-auto min-w-58 max-w-[var(--available-width)] p-1.5"
       trigger={
         <Button variant="outline" aria-label={off ? "Compare" : `Compare with ${current.label}`} className={cn(TRIGGER, "max-sm:*:w-full max-sm:*:justify-between")}>
           <span className="min-w-0 truncate">

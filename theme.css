@@ -307,19 +307,13 @@
   --data-soft: #1A2331;
 }
 
-/* A 27 inch screen: the number parts are drawn 1.4 times larger, in the same layout.
- * Every one of them carries `data-number-part`, its popups too. A part inside a part
- * is not enlarged again. `--number-scale` turns a length measured on the page into
- * one inside a part, and `--number-plot` is the least height of a chart there. */
+/* A very wide screen: a page's chart is at least this high, so it stays in proportion.
+ * Text, controls and cards keep one size at every width. Never `zoom` a part of a page:
+ * it stops matching the sidebar and tabs around it. */
 @layer base {
   @media (min-width: 2200px) {
-    [data-number-part] {
-      --number-scale: 1.4;
-      --number-plot: 230px;
-      zoom: 1.4;
-    }
-    [data-number-part] [data-number-part] {
-      zoom: 1;
+    :root {
+      --number-plot: 280px;
     }
   }
 }

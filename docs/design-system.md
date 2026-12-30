@@ -1080,16 +1080,11 @@ Data display.
 - **A missing figure is a gap, never a 0.** Pass `null`. A line breaks there, a
   column is absent, the tile shows a dash and its `reason`.
 - **An amount is never cut.** Where a tile is narrow its notes go to a second line.
-- **On a 27 inch screen everything is 1.4 times larger, in the same layout.** From
-  2200 pixels every part above is, with its menus and cards, and a chart is at least
-  230 high before that. It is one rule in `theme.css`; a page does nothing. Put a
-  page's own table or card in a `NumberPart`, so it keeps up with the parts beside
-  it; a figure's hover card is as large as the table it opens from. A drawer or
-  dialog keeps its size, with all that is in it: `Drawer` and `Dialog` do so by
-  themselves, and a drawer or a page of your own does with `UsualSize` around what
-  it holds. Never give a part a larger size for a wide screen yourself: it would
-  grow twice. A `ChartCard` without `tiles`, a period stepper outside a
-  `ControlRow` and everything else keep their size.
+- **One size on every screen.** Text, tiles, controls and tables are as large at 2560
+  as on a laptop, and as large as the sidebar and tabs around them. A wide screen
+  shows more: more rows, all columns, a chart at least 280 high. Never `zoom` a part
+  of a page or give it larger text there. Someone who wants everything larger does so
+  for the whole app, sidebar included.
 - **A month that is not over is hatched** from what is there so far (`values`) up
   to where it should land (`expected`). The card says To date, Expected and
   Estimate. Without `expected` the whole column is hatched.

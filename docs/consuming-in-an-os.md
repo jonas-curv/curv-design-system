@@ -282,6 +282,17 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.17.0
+
+**Looks different after vendoring:** from 2200 pixels wide the number parts have the size they
+have on a laptop again. They were 1.4 times larger since 0.14.0 while the sidebar, tabs and
+tables beside them were not. A chart of 176 or more is at least 280 high there. Nothing
+changes below 2200 pixels.
+
+**On your page:** `NumberPart` and `UsualSize` are gone. A `NumberPart` is a `div` again, and
+`UsualSize` goes without a replacement. Take out `--number-scale`. Take out any `zoom` or
+larger text of your own for wide screens, on a part of a page.
+
 ## Upgrading to 0.16.2
 
 Nothing to change. Since 0.16.0 a closed `FigurePanel` could give the focus to its figure

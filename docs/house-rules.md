@@ -165,7 +165,7 @@ Desktop and laptop only for now. Sizes are the space inside the browser.
 | Screen | Size | What must hold |
 | --- | --- | --- |
 | 14 inch laptop | 1512 x 860 | Nothing clipped. The page never scrolls sideways; a wide table scrolls inside its card with its first column frozen. The toolbar stays on one row: what does not fit goes into Filters or More. |
-| 27 inch | 2560 x 1300 | Tables and boards use the full width. The name column stops growing (see Names above) and the other text columns share the spare, so a name is never far from its status. Dashboards (tiles, charts, cards in a grid) fill the width too. The [number parts](design-system.md#number-pages) are 1.4 times larger by themselves, in the same layout. Forms, settings, single records and running text keep their maximum width. Under a page bar, content starts on the same left line as the first tab. |
+| 27 inch | 2560 x 1300 | Tables and boards use the full width. The name column stops growing (see Names above) and the other text columns share the spare, so a name is never far from its status. Dashboards (tiles, charts, cards in a grid) fill the width too. Text, controls and cards keep the size they have on a laptop: never enlarge a part of a page. Judge it, and draw it on a canvas, with the sidebar and tabs in view. Forms, settings, single records and running text keep their maximum width. Under a page bar, content starts on the same left line as the first tab. |
 | Narrowest supported desktop | 1280 wide | |
 
 Measure every changed page at these widths: 1280, 1366, 1440, 1470, 1512, 1728, 1920,
