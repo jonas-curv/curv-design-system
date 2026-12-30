@@ -28,7 +28,11 @@ It is fine tuning: calmer, not different. Nobody should have to relearn a screen
 | Between a page bar and the content | 16 |
 | Card inset | 16 (`p-4`) |
 | Space is set once | The page frame owns the page sides, so a page never adds its own. A `Card` whose content brings its own inset gets `md:py-0`, or its top has twice the space of its sides. |
-| Page bar (tabs under the top bar) | 48 with its hairline, white. The first tab's label starts at 24, on the same line as the content. Active tab: `text-foreground` with a 2px underline in the same ink, never the brand color. |
+| Page bar (tabs under the top bar) | 48 with its hairline, white. The first tab's label starts at 24, on the same line as the content. Active tab: `text-foreground` with a 2px underline in the same ink, never the brand color. Tabs and their counts only. No button, menu or switch shares this line. |
+| Controls over a list or board | One row right under the tabs, in this order: Board or List, search, filters, sort. The main action is always last, at the right end. |
+| Sort and grouping | One menu. How a board is grouped sits above the sort choices, not in its own control. |
+| Same filter twice | A filter is on the row or inside Filter, never in both. |
+| Views menu | Only filters saved for that page's list. Never links to other pages, and never which tab opens first. |
 | Count beside a tab | A plain muted number (`font-normal text-muted-foreground`), no pill, no circle |
 | Main action of a table | At the right end of its toolbar, never alone on a row |
 | Page toolbar controls | 36 (`h-9`), 8 apart, in every app and department |
@@ -170,7 +174,7 @@ Desktop and laptop only for now. Sizes are the space inside the browser.
 
 | Screen | Size | What must hold |
 | --- | --- | --- |
-| 14 inch laptop | 1512 x 860 | Nothing clipped. The page never scrolls sideways; a wide table scrolls inside its card with its first column frozen. The toolbar stays on one row: what does not fit goes into Filters or More. |
+| 14 inch laptop | 1512 x 860 | Nothing clipped. The page never scrolls sideways; a wide table scrolls inside its card with its first column frozen. The toolbar stays on one row: what does not fit goes into Filters or More. Words shorten first, then filters move into Filter. Search keeps at least 140, and the main action is never cut. |
 | 27 inch | 2560 x 1300 | Tables and boards use the full width. The name column stops growing (see Names above) and the other text columns share the spare, so a name is never far from its status. Dashboards (tiles, charts, cards in a grid) fill the width too. Where the table goes is under [A chart and its table](#a-chart-and-its-table). Text, controls and cards keep the size they have on a laptop: never enlarge a part of a page. Judge it, and draw it on a canvas, with the sidebar and tabs in view. Forms, settings, single records and running text keep their maximum width. Under a page bar, content starts on the same left line as the first tab. |
 | Narrowest supported desktop | 1280 wide | |
 
