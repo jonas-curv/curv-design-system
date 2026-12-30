@@ -187,6 +187,16 @@ export function spreadNames(ends: readonly number[], height: number, gap = 17): 
 }
 
 /**
+ * Where the values at the ends of two lines stand: each at its own point, moved
+ * apart when the points are close enough for the labels to touch.
+ */
+export function endLabelTops(ends: readonly { x: number; y: number }[], width: number, height: number): number[] {
+  const tops = ends.map((end) => end.y);
+  if (ends.length < 2 || Math.abs(ends[0].x - ends[1].x) > width + 4) return tops;
+  return spreadNames(tops, height);
+}
+
+/**
  * Which axis labels are drawn when they do not all fit: the first, every nth, and
  * the last. A pointed-at column always shows its label, and the ones it would
  * touch step aside.

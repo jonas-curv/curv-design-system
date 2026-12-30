@@ -282,6 +282,15 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.18.0
+
+Nothing to change, and no screen looks different after vendoring.
+
+**New, each only where you ask for it:** `ReportChart` and `PeriodComparison`, `areaFill`,
+`endValues`, `points` and `markedPeriod` on a `NumberChart`, `shortLabel` on a `DateRangePicker`,
+`wrapControls` on a `ChartCard` and `formatCompactDifference`. To bring a reporting
+page up to this look, follow [Reporting page](design-system.md#reporting-page).
+
 ## Upgrading to 0.17.0
 
 **Looks different after vendoring:** from 2200 pixels wide the number parts have the size they

@@ -14,6 +14,7 @@ import {
 } from "./number-demos";
 import { BreakdownColumnsDemo, CountStripDemo, FixedLineDemo, NamedLinesDemo, OwnPartDemo, OwnScaleDemo, RankDemo, SmallLossDemo, TestDaysDemo, TrendDemo, TwoColumnsDemo } from "./series-demos";
 import { DayControls, ListControls, MonthControls, NavControls } from "./control-demos";
+import { EndValuesDemo, PeriodComparisonDemo, ReportingPageDemo } from "./report-demos";
 import { MonthGridDemo, StatementDemo, StatementKindsDemo, StatementLossDemo, StatementPageDemo } from "./statement-demos";
 import {
   Bell,
@@ -1888,6 +1889,28 @@ const byPo = (line) => line.po;
     ],
   },
   {
+    slug: "reporting-page",
+    name: "Reporting page",
+    group: "Data display",
+    isNew: true,
+    summary:
+      "A whole reporting page from ready parts: a short date and compare on top, the figures as tiles, one chart with its year key, line or columns and grain, and the open month compared over the same days under it.",
+    usage: `import { ControlRow, DateRangePicker, ReportChart, SelectorTiles } from "@curvgroup/design-system";
+
+<ReportChart
+  metric={{ label: "Gross profit", values, previous }}
+  periods={[..."Jan to Nov", "Dec 1–29"]}
+  years={{ current: "2026", previous: "2025" }}
+  grain={<Select items={grains} value={grain} onValueChange={setGrain} />}
+  comparison={{ title: "December", caption: "Month to date", days: "Dec 1–29", value, comparisons }}
+/>`,
+    demos: [
+      { title: "A reporting page", canvas: "plain", render: () => <ReportingPageDemo /> },
+      { title: "A soft fill and the values at the line ends", description: "areaFill and endValues on a NumberChart. A month that is not known breaks the line and the fill.", canvas: "plain", render: () => <EndValuesDemo /> },
+      { title: "The strip under a chart", description: "PeriodComparison. A figure that is not known reads Unavailable, never 0.", canvas: "plain", render: () => <PeriodComparisonDemo /> },
+    ],
+  },
+  {
     slug: "control-row",
     name: "Control Row",
     group: "Data display",
@@ -3200,6 +3223,13 @@ export const PREVIEWS: Record<string, () => React.ReactNode> = {
         <span key={i} className="flex-1 rounded-t-[3px] bg-data-1" style={{ height: `${h}%` }} />
       ))}
     </div>
+  ),
+  "reporting-page": () => (
+    <svg className="h-24 w-44 rounded-md bg-card p-3 shadow-card" viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden>
+      <path d="M2 34C20 30 30 14 46 12s30 18 52 2v36H2Z" fill="var(--data-1)" opacity="0.1" />
+      <path d="M2 34C20 30 30 14 46 12s30 18 52 2" fill="none" stroke="var(--data-1)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      <path d="M2 40C20 38 30 28 46 30s30 4 52 6" fill="none" stroke="var(--data-prev-edge)" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
+    </svg>
   ),
   "figure-tiles": () => (
     <div className="relative w-36 overflow-hidden rounded-sm bg-muted px-3 py-2">

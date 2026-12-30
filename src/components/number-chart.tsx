@@ -3,8 +3,8 @@
 import * as React from "react";
 import { cn } from "../lib/cn";
 import { changeTone, figureChange, type ChangeUnit, type MetricDirection } from "../lib/change";
-import { chartScale, lineRuns, placeOn, roundedPath, shownLabels, spreadNames, type ChartPoint, type ChartValues } from "../lib/chart-scale";
-import { formatAxis, formatDifference, formatFigure, type FigureUnit } from "../lib/figure-format";
+import { chartScale, endLabelTops, lineRuns, placeOn, roundedPath, shownLabels, spreadNames, type ChartPoint, type ChartValues } from "../lib/chart-scale";
+import { formatAxis, formatCompact, formatDifference, formatFigure, type FigureUnit } from "../lib/figure-format";
 import { hatch, partColors, type SeriesColor } from "../lib/series";
 import { textWidth } from "../lib/statement-format";
 import { FigureCard, type FigureCardDifference, type FigureCardRow } from "./figure-card";
@@ -126,6 +126,20 @@ export interface NumberChartProps {
   band?: { from: number; to: number; label: string } | null;
   /** Default `"columns"`. */
   view?: NumberChartView;
+  /** Line view, one figure: a soft fill under the line, broken where a figure is not known. Not with `more`, `scale="own"` or `rank`. */
+  areaFill?: boolean;
+  /**
+   * Line view, one figure: its last known value written at the end of its line, and the earlier period's at the end of that one.
+   * Not with `second`, `endNames`, `more`, `scale="own"` or `rank`.
+   */
+  endValues?: boolean;
+  /**
+   * Line view, one figure: a small dot at every known point, filled on this period's line and hollow on the earlier one's.
+   * Left out where the periods stand too close to read them, and with `more`, `scale="own"` or `rank`.
+   */
+  points?: boolean;
+  /** A period whose label is written in the series color, semibold: the one that is still running. By index. */
+  markedPeriod?: number | null;
   /** The periods that are not over yet, by index. */
   open?: number | readonly number[] | null;
   names?: NumberChartNames;
@@ -220,6 +234,10 @@ export function NumberChart({
   drawPrevious,
   band,
   view = "columns",
+  areaFill,
+  endValues,
+  points,
+  markedPeriod,
   open,
   names,
   selected = null,
@@ -308,6 +326,25 @@ export function NumberChart({
   const widest = (labels: string[]) => Math.max(0, ...labels.map((l) => l.length)) * 6.6 + 14;
   const named = !!endNames && lines && !second;
   const hasRight = second !== undefined && !named;
+  // Into an open period the line goes where it will land, or else to what is there so far.
+  const lineValues = metric.values.map((v, i) => (isOpen(i) ? (at(metric.expected, i) ?? v) : v));
+  const oneLine = view === "line" && !many && !metric.rank && !loading;
+  const filled = !!areaFill && oneLine;
+  const fillId = `area-${cardId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const shortFigure = (v: number) => (metric.digits === undefined ? formatCompact(v, unit) : formatFigure(v, unit, metric.digits));
+  // The value at the end of each line: this period's, then the earlier one's.
+  const ends =
+    endValues && oneLine && !second && !named
+      ? ([["current", lineValues], ["previous", metric.previous]] as const).flatMap(([key, values]) => {
+          const index = values ? lastIndex(values) : -1;
+          if (index < 0) return [];
+          // A line that ends where it is expected to land says it is an estimate.
+          const estimate = key === "current" && isOpen(index) && known(at(metric.expected, index));
+          return [{ key, index, value: values![index]!, text: `${estimate ? "Est. " : ""}${shortFigure(values![index]!)}` }];
+        })
+      : [];
+  const endWidth = ends.length ? Math.ceil(Math.max(...ends.map((e) => textWidth(e.text, 12) * 1.08))) : 0;
+  const endRoom = ends.length ? endWidth + 12 : 0;
 
   // Labels that would touch are left out: every one, or about eight of them.
   const columnWidth = (width || 640) / Math.max(1, count);
@@ -574,7 +611,7 @@ export function NumberChart({
         )}
         style={{
           marginLeft: margin,
-          marginRight: hasRight ? `max(var(--right), ${widest(ticks.map((t) => t.right))}px)` : named ? "var(--names)" : undefined,
+          marginRight: hasRight ? `max(var(--right), ${widest(ticks.map((t) => t.right))}px)` : named ? "var(--names)" : endRoom || undefined,
         }}
       >
         <div ref={plot} className="relative" style={{ height, minHeight: least }} aria-hidden>
@@ -615,9 +652,10 @@ export function NumberChart({
           {!loading && second && right && drawFixed(second.fixed, y2)}
           {second && right && !loading && drawSecond()}
           {named && !loading && drawNames()}
+          {ends.length > 0 && drawEnds()}
 
           {card != null && active != null && (
-            <ChartFloat id={cardId} index={active} count={count} width={width} left={strip?.short ? `calc(${margin} * -1)` : own ? "0px" : "calc(var(--gutter) * -1)"} right={hasRight ? "calc(var(--right) * -1)" : named ? "calc(var(--names) * -1)" : "0px"}>
+            <ChartFloat id={cardId} index={active} count={count} width={width} left={strip?.short ? `calc(${margin} * -1)` : own ? "0px" : "calc(var(--gutter) * -1)"} right={hasRight ? "calc(var(--right) * -1)" : named ? "calc(var(--names) * -1)" : `${-endRoom}px`}>
               {card}
             </ChartFloat>
           )}
@@ -629,7 +667,11 @@ export function NumberChart({
             periods.map(
               (p, i) =>
                 labels.has(i) && (
-                  <span key={i} className={cn("absolute -translate-x-1/2 whitespace-nowrap", (i === active || (active == null && i === selected)) && "font-medium text-foreground")} style={{ left: `${x(i)}%` }}>
+                  <span
+                    key={i}
+                    className={cn("absolute -translate-x-1/2 whitespace-nowrap", i === markedPeriod ? "font-semibold" : (i === active || (active == null && i === selected)) && "font-medium text-foreground")}
+                    style={{ left: `${x(i)}%`, ...(i === markedPeriod && { color: tint }) }}
+                  >
                     {p}
                   </span>
                 ),
@@ -819,15 +861,48 @@ export function NumberChart({
     );
   }
 
+  /** Each line's last value beside its last point, moved apart where the two would touch. */
+  function drawEnds() {
+    const tops = endLabelTops(
+      ends.map((e) => ({ x: (e.index + 0.5) * columnWidth, y: (y(e.value) / 100) * height })),
+      endWidth,
+      height,
+    );
+    return ends.map((e, i) => (
+      <span
+        key={e.key}
+        data-end={e.key}
+        className={cn("pointer-events-none absolute -translate-y-1/2 whitespace-nowrap text-caption tabular-nums", e.key === "current" ? "font-semibold" : "text-muted-foreground")}
+        style={{ left: `calc(${x(e.index)}% + 10px)`, top: `${(tops[i] / height) * 100}%`, ...(e.key === "current" && { color: tint }) }}
+      >
+        {e.text}
+      </span>
+    ));
+  }
+
   function drawLines() {
-    // Into an open period the line goes where it will land, or else to what is there so far: dashed, with a hollow dot.
-    const values = metric.values.map((v, i) => (isOpen(i) ? (at(metric.expected, i) ?? v) : v));
+    // Into an open period the line is dashed, with a hollow dot.
+    const values = lineValues;
+    // The fill ends on the zero line.
+    const base = filled ? y(Math.max(first.min, 0)) : 0;
     const main = lineRuns(values, x, y);
     const last = lastIndex(values);
     const dotAt = active ?? (last >= 0 ? last : null);
     return (
       <>
         <svg className={SVG_CLASS} viewBox="0 0 100 100" preserveAspectRatio="none">
+          {filled && (
+            <>
+              <defs>
+                <linearGradient id={fillId} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2={base || 100}>
+                  <stop offset="0" style={{ stopColor: tint }} stopOpacity={0.13} />
+                  <stop offset="1" style={{ stopColor: tint }} stopOpacity={0.01} />
+                </linearGradient>
+              </defs>
+              {/* One run at a time, so a gap in the line is a gap in the fill. */}
+              {main.map((run, i) => run.length > 1 && <path key={i} data-area d={`${roundedPath(run)}L${run[run.length - 1].x} ${base}L${run[0].x} ${base}Z`} fill={`url(#${fillId})`} />)}
+            </>
+          )}
           {metric.previous && lineRuns(metric.previous, x, y).map((run, i) => <path key={i} d={roundedPath(run)} {...LINE} stroke="var(--data-prev-edge)" strokeWidth={1.75} strokeDasharray="3 5" />)}
           {metric.plan && lineRuns(metric.plan, x, y).map((run, i) => <path key={i} d={roundedPath(run)} {...LINE} stroke={INK} strokeWidth={1.5} />)}
           {main.map((run, i) => {
@@ -840,6 +915,13 @@ export function NumberChart({
             );
           })}
         </svg>
+        {/* This period's points over the earlier one's, so the line of the year stays whole. */}
+        {points && oneLine && columnWidth >= 18 && (
+          <>
+            {metric.previous?.map((v, i) => known(v) && i !== active && <Dot key={`p-${i}`} x={x(i)} y={y(v)} color="var(--data-prev-edge)" hollow small />)}
+            {values.map((v, i) => known(v) && i !== dotAt && !openAt.has(i) && <Dot key={`c-${i}`} x={x(i)} y={y(v)} color={tint} small />)}
+          </>
+        )}
         {active != null && known(at(metric.previous, active)) && <Dot x={x(active)} y={y(at(metric.previous, active)!)} color="var(--data-prev-edge)" />}
         {active != null && known(at(metric.plan, active)) && <Dot x={x(active)} y={y(at(metric.plan, active)!)} color={INK} />}
         {[...openAt].map((i) => i !== dotAt && known(at(values, i)) && <Dot key={i} x={x(i)} y={y(at(values, i)!)} color={tint} hollow />)}
@@ -924,11 +1006,12 @@ export function NumberChart({
   }
 }
 
-function Dot({ x, y, color, hollow }: { x: number; y: number; color: string; hollow?: boolean }) {
+function Dot({ x, y, color, hollow, small }: { x: number; y: number; color: string; hollow?: boolean; small?: boolean }) {
   return (
     <span
-      className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full shadow-[0_0_0_2px_var(--card)]"
-      style={{ left: `${x}%`, top: `${y}%`, ...(hollow ? { background: "var(--card)", border: `2px solid ${color}` } : { background: color }) }}
+      data-point={small || undefined}
+      className={small ? "pointer-events-none absolute size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full" : "pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full shadow-[0_0_0_2px_var(--card)]"}
+      style={{ left: `${x}%`, top: `${y}%`, ...(hollow ? { background: "var(--card)", border: `${small ? 1.5 : 2}px solid ${color}` } : { background: color }) }}
     />
   );
 }

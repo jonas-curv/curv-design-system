@@ -119,8 +119,10 @@ export {
   type ChangeUnit,
   type FigureChange,
 } from "./lib/change";
-export { formatFigure, formatDifference, formatCompact, formatAxis, formatRatio, type FigureUnit } from "./lib/figure-format";
+export { formatFigure, formatDifference, formatCompact, formatCompactDifference, formatAxis, formatRatio, type FigureUnit } from "./lib/figure-format";
 export { CHANNEL_COLOR, SERIES_COLORS, SERIES_OTHER, partColors, seriesColor, type SeriesColor } from "./lib/series";
+export { PeriodComparison, type PeriodComparisonProps, type PeriodComparisonItem } from "./components/period-comparison";
+export { ReportChart, type ReportChartProps } from "./components/report-chart";
 export { ChartCard, type ChartCardProps, type ChartLegendItem, type ChartCardState } from "./components/chart-card";
 export { DateRangePicker, type DateRangePickerProps, type DateRange, type DateRangeValue, type DateRangePreset } from "./components/date-range-picker";
 export { StatCard, StatGroup, BreakdownRow, type StatCardProps, type StatDelta } from "./components/stat-card";

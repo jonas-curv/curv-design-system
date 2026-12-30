@@ -40,6 +40,8 @@ export interface ChartCardProps {
   tiles?: React.ReactNode;
   /** Right-aligned controls (metric dropdown, compare toggle, period, export). */
   controls?: React.ReactNode;
+  /** Controls that do not fit beside the title go under it, so a title is not squeezed on a phone. */
+  wrapControls?: boolean;
   legend?: ChartLegendItem[];
   /** Skeleton the value + chart area while data loads. */
   loading?: boolean;
@@ -77,7 +79,7 @@ function LegendSwatch({ variant = "solid", className }: { variant?: ChartLegendI
   return <span className={cn("size-2 rounded-full border-[1.5px] border-current", className)} />;
 }
 
-export function ChartCard({ title, value, delta, change, tiles, controls, legend, loading, chartHeight = 240, children, className }: ChartCardProps) {
+export function ChartCard({ title, value, delta, change, tiles, controls, wrapControls, legend, loading, chartHeight = 240, children, className }: ChartCardProps) {
   const [hidden, setHidden] = React.useState<Set<string>>(new Set());
   const toggleable = typeof children === "function" && !!legend?.some((l) => l.key);
   const toggle = (key: string) =>
@@ -91,7 +93,7 @@ export function ChartCard({ title, value, delta, change, tiles, controls, legend
   const hasHeader = title != null || value != null || delta != null || change != null || controls != null || !tiles;
   const body = (
     <>
-      {hasHeader && <div className={cn("flex items-start justify-between gap-4", tiles ? "mb-3" : "mb-4")}>
+      {hasHeader && <div className={cn("flex items-start justify-between gap-4", wrapControls && "flex-wrap gap-y-2", tiles ? "mb-3" : "mb-4")}>
         <div className="min-w-0">
           {title && <div className="text-body text-muted-foreground">{title}</div>}
           {loading ? (

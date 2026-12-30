@@ -1055,13 +1055,15 @@ Data display.
 | Part | Component |
 | --- | --- |
 | The controls on top | `ControlRow`: period, filter, compare at the left; view, `$`/`%`, export at the right |
-| The figures over the chart | `SelectorTiles` (one or two picked, up to five with `max`) or `SummaryTiles` (a statement's results, one picked), in `ChartCard`'s `tiles` slot |
+| The figures over the chart | `SelectorTiles` (one or two picked, up to five with `max`) or `SummaryTiles` (a statement's results, one picked). Where they go: on a [reporting page](#reporting-page) they are their own card above the chart, on every other number page they are in `ChartCard`'s `tiles` slot |
 | The chart | `NumberChart`, with `ChartViewSwitch` in `ChartCard`'s `controls` |
 | The card behind a figure | `FigureCard`. The chart opens its own; a `DataTable` column takes `card`; anything else is wrapped in `FigureHover` |
 | How much it moved | `ChangeFigure`; `RatingPill` for a review rating; `TrendFigure` for the last weeks in a table cell, with a `TrendCard` behind it |
 | What a total is made of | `BreakdownCard`: table, bars or pie, one height where the pie has its list beside it, with more `columns` beside the value and `totals` under the parts. The largest part stands in the middle of the pie, or the one the page is about (`middle`) |
 | A statement or a month grid | `StatementTable`; `FigurePanel` for what is behind a figure |
 | Figures as text | `formatFigure`, `formatDifference`, `formatCompact` |
+| A figure against the days before, under its chart | `PeriodComparison` |
+| All of a reporting page's chart at once | `ReportChart` ([Reporting page](#reporting-page)) |
 
 - **The page says which way is better, never the color.** `good="up"` (revenue,
   margin), `"down"` (refund rate, CPA, returns) or `"none"` (spend, costs that
@@ -1071,8 +1073,10 @@ Data display.
   the right: view, `$`/`%`, export, also where the row folds. Everything that narrows the page is in the one
   Filter button, which counts what is on; a long list in it has a `search`. A page's own views can lead the row as
   a `SegmentedNav`. On a phone the period, filter and export share the first line.
-- **No color key.** Pointing at a column names everything in it: two periods side
-  by side with each channel, or one figure against its plan or last year. On a
+- **No color key, with one exception.** A report that holds two years against each
+  other over time shows a small year key beside the title (`ReportChart`, `years`).
+  Everywhere else there is none: pointing at a column names everything in it, two
+  periods side by side with each channel, or one figure against its plan or last year. On a
   phone a tap opens it over the chart; the arrow keys walk through it; a screen
   reader gets a table.
 - **A channel or a brand keeps its color on every page**: `CHANNEL_COLOR`,
@@ -1138,6 +1142,71 @@ Two lint rules hold the line for new code: `curv/no-raw-recharts` and
 `curv/no-hand-made-number`. What an app had before is on its own list
 ([how](consuming-in-an-os.md#3-wire-the-eslint-config-this-is-the-enforcement)) and moves over when its page
 is next worked on.
+
+### Reporting page
+
+A page that reports how figures move over time. Start from this and change the
+figures. The showcase has it whole under Data display, Reporting page. The
+tiles stand where [Number pages](#number-pages) says for a reporting page.
+
+```tsx
+import { Button, Card, CompareMenu, ControlRow, DateRangePicker, ReportChart, Select, SelectorTiles } from "@curvgroup/design-system";
+
+<div className="grid min-w-0 gap-4">
+  <ControlRow
+    title="Reporting"
+    period={<DateRangePicker shortLabel align="start" value={range} onValueChange={setRange} />}
+    compare={<CompareMenu value={compare} onValueChange={setCompare} options={[{ value: "year", label: "Last year" }, { value: "none", label: "No comparison" }]} />}
+    actions={<Button variant="outline">Targets</Button>}
+  />
+  <Card>
+    <SelectorTiles aria-label="Figures" items={tiles} selected={picked} onSelectedChange={setPicked} max={1} />
+  </Card>
+  <ReportChart
+    metric={{ label: "Gross profit", values, previous: compare === "year" ? previous : null }}
+    periods={["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec 1–29"]}
+    years={{ current: "2026", previous: "2025" }}
+    grain={<div className="w-28"><Select items={grains} value={grain} onValueChange={setGrain} className="h-11 sm:h-8" /></div>}
+    comparison={{
+      title: "December",
+      caption: "Month to date",
+      days: "Dec 1–29",
+      value: december,
+      comparisons: [
+        { label: "vs last year", previous: decemberLastYear },
+        { label: "vs Nov 1–29", previous: novemberSameDays },
+      ],
+      action: <Button variant="outline" size="sm">Add note</Button>,
+    }}
+  />
+</div>
+```
+
+The page works out every figure. `value` and `previous` count the same days.
+`ReportChart` opens as a line; `view`, `defaultView` and `onViewChange` set it.
+Its plot is 300 high (260 on a phone), its lines carry a dot at every point, and
+with a `comparison` the last period is named in the series color (`markedPeriod`).
+The strip writes short amounts with the full one on hover (`full` for all of it).
+Without `ReportChart`, turn on `areaFill`, `endValues`, `points` and `markedPeriod`
+on a `NumberChart`.
+
+The card on hover compares with last year. To add the period before, give it a line:
+
+```tsx
+notes={(i) => (i > 0 ? [<span>vs {periods[i - 1]} <ChangeFigure current={values[i]} previous={values[i - 1]} /></span>] : null)}
+```
+
+For the open period, hand it the same days before, as in the strip.
+
+- **Short date labels**: `shortLabel`, so the button reads YTD, QTD, MTD or WTD.
+- **The comparison has its own short menu** (`CompareMenu`), not a place inside another one.
+- **Columns or line is the only chart choice.** No "Chart options" menu.
+- **Nothing important is hidden in a More menu.** Actions are visible buttons at the right.
+- **The money figure that matters is a tile**, not buried in a table or a hover card.
+- **The open month is labelled with its days** ("Dec 1–29") and compared over the same days.
+- **Missing is a gap or "Unavailable"**, never 0. Pass `null`.
+- **A figure whose source is late is labelled with the days it really covers**, in
+  `days` and in the comparison labels.
 
 ## Choosing a control: segmented vs dropdown vs tabs
 

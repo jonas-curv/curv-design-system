@@ -1093,3 +1093,97 @@ test('every popup is placed at once, also in an app that gives everything a tran
   assert.ok(tags.length >= 9);
   assert.deepEqual(tags.filter((tag) => !/\btransition-none\b/.test(tag)), []);
 });
+
+/* ---- the reporting page ---- */
+
+const endOf = (c, key) => c.querySelector(`[data-end="${key}"]`);
+
+test('the soft fill and the end values are asked for: without them the chart is what it was', () => {
+  const props = { label: 'x', periods: months, view: 'line', metric: { label: 'x', values: [1, 2, 3, 4], previous: [2, 2, 2, 2] } };
+  const plain = renderToString(h(ds.NumberChart, props));
+  assert.doesNotMatch(plain, /data-area|data-end|linearGradient/);
+  for (const view of ['columns', 'stacked']) {
+    const asked = renderToString(h(ds.NumberChart, { ...props, view, areaFill: true, endValues: true }));
+    assert.equal(asked, renderToString(h(ds.NumberChart, { ...props, view })), `${view} is left alone`);
+  }
+  const more = { ...props, more: [{ label: 'y', values: [1, 1, 1, 1] }] };
+  const ids = (html) => html.replace(/_R_\w*_/g, '');
+  assert.equal(ids(renderToString(h(ds.NumberChart, { ...more, areaFill: true, endValues: true }))), ids(renderToString(h(ds.NumberChart, more))));
+});
+
+test('the fill breaks where a figure is not known, and each line has its last known value at its end', async () => {
+  const c = await mount(h(ds.NumberChart, { label: 'x', periods: ['1', '2', '3', '4', '5', '6'], view: 'line', areaFill: true, endValues: true, metric: { label: 'x', values: [1000, 2000, null, 3000, 82_140, null], previous: [1, 2, 3, 4, 5, 50_300] } }));
+  assert.equal(c.querySelectorAll('path[data-area]').length, 2);
+  assert.equal(endOf(c, 'current').textContent, '$82K');
+  assert.equal(endOf(c, 'previous').textContent, '$50K');
+  assert.match(endOf(c, 'previous').className, /text-muted-foreground/);
+});
+
+test('the two end values never stand on each other, and give way to a second figure', async () => {
+  const props = { label: 'x', periods: months, view: 'line', endValues: true, metric: { label: 'x', values: [1, 2, 3, 100], previous: [1, 2, 3, 100] } };
+  const c = await mount(h(ds.NumberChart, props));
+  const [a, b] = ['current', 'previous'].map((key) => parseFloat(endOf(c, key).style.top));
+  assert.ok(Math.abs(a - b) / 100 * 176 >= 16.9, `${a} and ${b}`);
+  const second = await mount(h(ds.NumberChart, { ...props, second: { label: 'y', values: [1, 2, 3, 4] } }));
+  assert.equal(endOf(second, 'current'), null);
+  const open = await mount(h(ds.NumberChart, { ...props, open: 3, metric: { label: 'x', values: [1, 2, 3, 40], expected: [null, null, null, 90] } }));
+  assert.equal(endOf(open, 'current').textContent, 'Est. $90', 'a landing is not written as a figure that is there');
+});
+
+test('points and the running period are asked for, and points are left out where periods crowd', async () => {
+  const props = { label: 'x', periods: months, view: 'line', metric: { label: 'x', values: [1, null, 3, 4], previous: [4, 3, 2, 1] } };
+  assert.doesNotMatch(renderToString(h(ds.NumberChart, props)), /data-point/);
+  const c = await mount(h(ds.NumberChart, { ...props, points: true, markedPeriod: 3 }));
+  // Four before, three known now, one of them drawn as the larger end dot.
+  assert.equal(c.querySelectorAll('[data-point]').length, 6);
+  const marked = [...c.querySelectorAll('span.font-semibold')].find((el) => el.textContent === 'Apr');
+  assert.match(marked.getAttribute('style'), /--data-1/);
+  const many = Array.from({ length: 60 }, (_, i) => String(i));
+  const crowded = await mount(h(ds.NumberChart, { label: 'x', periods: many, view: 'line', points: true, metric: { label: 'x', values: many.map(Number) } }));
+  assert.equal(crowded.querySelectorAll('[data-point]').length, 0);
+});
+
+test('PeriodComparison writes each difference, and Unavailable for what is not known', async () => {
+  const c = await mount(h(ds.PeriodComparison, { title: 'December', caption: 'Month to date', days: 'Dec 1–29', value: 82_000, comparisons: [{ label: 'vs last year', previous: 50_000 }, { label: 'vs Nov 1–29', previous: null }] }));
+  assert.match(text(c), /DecemberMonth to dateDec 1–29\$82Kvs last year\+\$32KUp 64\.0%vs Nov 1–29Unavailable/);
+  assert.deepEqual([...c.querySelectorAll('[title]')].map((el) => el.title), ['$82,000', '+$32,000']);
+  const whole = await mount(h(ds.PeriodComparison, { title: 'x', days: 'd', value: 82_000, full: true, comparisons: [{ label: 'vs', previous: 50_000 }] }));
+  assert.match(text(whole), /\$82,000vs\+\$32,000/);
+  assert.equal(ds.formatCompactDifference(-950), '−$950');
+  assert.equal(ds.formatCompactDifference(0.2), '$0');
+  const none = await mount(h(ds.PeriodComparison, { title: 'December', days: 'Dec 1–29', value: null, comparisons: [{ label: 'vs last year', previous: 5 }] }));
+  assert.equal(text(none), 'DecemberDec 1–29Unavailablevs last yearUnavailable');
+  const rate = await mount(h(ds.PeriodComparison, { title: 'x', days: 'd', value: 12.4, unit: 'percent', comparisons: [{ label: 'vs', previous: 10.9 }] }));
+  assert.equal(text(rate), 'xd12.4%vs+1.5 pts', 'points are the change: no percentage beside them');
+});
+
+test('ReportChart opens as a line with its year key, and the switch turns it into columns', async () => {
+  const seen = [];
+  const c = await mount(h(ds.ReportChart, { periods: months, years: { current: '2026', previous: '2025' }, onViewChange: (v) => seen.push(v), metric: { label: 'Gross profit', values: [1, 2, 3, 4], previous: [4, 3, 2, 1] } }));
+  assert.equal(c.querySelector('[role=heading]').textContent, 'Gross profit');
+  assert.match(text(c), /20262025/);
+  assert.ok(c.querySelector('path[data-area]') && endOf(c, 'current'));
+  await click(c.querySelector('[aria-label="Columns"]'));
+  assert.deepEqual(seen, ['columns']);
+  assert.equal(c.querySelector('path[data-area]'), null);
+  assert.equal(endOf(c, 'current'), null);
+});
+
+test('a short label names a to-date period in a few letters, and keeps the full name and dates', async () => {
+  const today = new Date(2026, 11, 30);
+  const label = async (presetKey, from, extra = { shortLabel: true }) => {
+    const c = await mount(h(ds.DateRangePicker, { today, ...extra, value: { presetKey, range: { from, to: today } } }));
+    return c.querySelector('button');
+  };
+  for (const [key, from, short] of [['ytd', new Date(2026, 0, 1), 'YTD'], ['qtd', new Date(2026, 9, 1), 'QTD'], ['mtd', new Date(2026, 11, 1), 'MTD'], ['wtd', new Date(2026, 11, 28), 'WTD']]) {
+    assert.equal(text(await label(key, from)), short);
+  }
+  const ytd = await label('ytd', new Date(2026, 0, 1));
+  assert.equal(ytd.getAttribute('aria-label'), 'YTD, Year to date, Jan 1 – Dec 30, 2026');
+  assert.equal((await label(undefined, new Date(2026, 11, 4))).getAttribute('aria-label'), 'Dec 4 – 30, 2026');
+  assert.equal(ytd.title, ytd.getAttribute('aria-label'));
+  assert.equal(text(await label(undefined, new Date(2026, 11, 4))), 'Dec 4 – 30');
+  const full = await label('ytd', new Date(2026, 0, 1), {});
+  assert.match(text(full), /^Year to date/);
+  assert.equal(full.getAttribute('aria-label'), null);
+});
