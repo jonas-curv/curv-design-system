@@ -227,6 +227,8 @@ const RESULT = new Set(["result", "headline"]);
 // The names' least width: short ones leave the room to another month.
 const LABEL_WIDE = 176;
 const LABEL_NARROW = 128;
+// And the most, or as wide as the longest name: on a wide screen the figures share the rest.
+const NAMES_MOST = 360;
 
 const goodOf = (row: StatementRow): MetricDirection => row.good ?? (RESULT.has(row.kind ?? "line") ? "up" : "none");
 
@@ -425,7 +427,7 @@ export function StatementTable({
       d.column.width ?? (d.part === "beside" ? 104 : d.column.change ? (d.column.change.as === "amount" ? 136 : 84) : d.column.pinned && months > 6 ? 92 : months > 8 ? 72 : months > 6 ? 96 : 144);
     return { min, roomy: Math.max(min + (tight ? 20 : 0), usual), end, pinned: !!d.column.pinned };
   });
-  const wide = statementWidths(sizes, least.get("names")!);
+  const wide = statementWidths(sizes, least.get("names")!, Math.max(NAMES_MOST, Math.ceil(names)));
   // A phone keeps every figure tight, so the names have the most room.
   const narrow = statementWidths(
     narrowAt.map((i) => {

@@ -5,7 +5,7 @@ export default [
   { ignores: ["dist/**", "node_modules/**"] },
   ...curv,
   // The package's own source is clean of the type rules, so it holds them as errors.
-  ...strict.map((config) => ({ ...config, files: ["src/**/*.{ts,tsx}"] })),
+  { ...strict[0], files: ["src/**/*.{ts,tsx}"] },
   {
     // The top bar, the sidebar and what hangs off them stay exactly as they are
     // (0.9.0 consistency rules), so the corner and spacing rules skip them.

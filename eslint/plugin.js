@@ -406,7 +406,83 @@ const noHandMadeNumber = {
   },
 };
 
+/* ---- one size on every screen ---- */
+
+// `zoom-in-95` and `zoom-out-95` are a popover's entrance, not a size.
+const ZOOM_UTILITY = /^(?:zoom-(?!in\b|out\b)|\[zoom:)/;
+// The declaration, not `--ui-zoom:` or a comment.
+const ZOOM_IN_CSS = /(?<![\w-])zoom\s*:/g;
+/** The whole app at another size, sidebar included, is a person's own setting. */
+const WHOLE_PAGE = /(?:^|[\s,}])(?:html|:root|body)\s*$/;
+
+/** Where a stylesheet enlarges a part of the page, as offsets in its text. */
+export function zoomsIn(css) {
+  const plain = css.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, " "));
+  return [...plain.matchAll(ZOOM_IN_CSS)]
+    .filter(({ index }) => {
+      // Back to the brace that is still open: its selector is what the zoom is on.
+      let depth = 0;
+      let at = index - 1;
+      for (; at >= 0; at--) {
+        if (plain[at] === "}") depth++;
+        else if (plain[at] === "{" && depth-- === 0) break;
+      }
+      return !WHOLE_PAGE.test(plain.slice(0, Math.max(0, at)));
+    })
+    .map(({ index }) => index);
+}
+
+const noZoom = {
+  meta: {
+    type: "problem",
+    docs: { description: "Disallow zoom on a part of a page: text and controls have one size on every screen." },
+    schema: [],
+    messages: {
+      noZoom:
+        "Never zoom a part of a page: it stops matching the sidebar and the tabs. Give a wide screen more beside each other (ChartWithTable, a second column), at the same size.",
+    },
+  },
+  create(context) {
+    const source = context.sourceCode;
+    if (/\.css$/.test(context.filename)) {
+      return {
+        Program() {
+          for (const index of zoomsIn(source.text)) context.report({ loc: source.getLocFromIndex(index), messageId: "noZoom" });
+        },
+      };
+    }
+    const named = (key) => key.type === "Identifier" ? key.name === "zoom" : key.type === "Literal" && key.value === "zoom";
+    return {
+      // style={{ zoom: 1.4 }}. A map or a chart may have a `zoom` of its own elsewhere.
+      "JSXAttribute[name.name='style'] Property"(node) {
+        if (!node.computed && named(node.key)) context.report({ node, messageId: "noZoom" });
+      },
+      // element.style.zoom = "1.4"
+      "AssignmentExpression > MemberExpression.left"(node) {
+        const on = node.object;
+        if (!node.computed && node.property.name === "zoom" && on.type === "MemberExpression" && on.property.name === "style" && !/^document\.(?:documentElement|body)\.style$/.test(source.getText(on))) context.report({ node, messageId: "noZoom" });
+      },
+      JSXAttribute(attr) {
+        if (attr.name.name !== "className") return;
+        for (const { text, node } of classNameStrings(attr)) {
+          if (tokensOf(text).some((token) => ZOOM_UTILITY.test(baseUtility(token).replace(/^!/, "")))) context.report({ node, messageId: "noZoom" });
+        }
+      },
+    };
+  },
+};
+
+/** Lets ESLint open a stylesheet for `no-zoom`: no syntax tree, only the text. */
+export const stylesheet = {
+  meta: { name: "curv-stylesheet" },
+  parse(text) {
+    const lines = text.split("\n");
+    return { type: "Program", sourceType: "module", body: [], tokens: [], comments: [], range: [0, text.length], loc: { start: { line: 1, column: 0 }, end: { line: lines.length, column: lines.at(-1).length } } };
+  },
+};
+
 const rules = {
+  "no-zoom": noZoom,
   "no-raw-recharts": noRawRecharts,
   "no-hand-made-number": noHandMadeNumber,
   "no-hyphen-minus": noHyphenMinus,

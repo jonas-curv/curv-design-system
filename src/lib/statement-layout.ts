@@ -37,9 +37,10 @@ export function repeating(sizes: readonly number[]): number {
 /**
  * Too many columns scroll between the names and the pinned ones, always a whole
  * number of them, because half a figure reads as another figure. With room to
- * spare they grow to their roomy width and the names take the rest.
+ * spare they grow to their roomy width and the names take the rest, up to `most`.
+ * Past that the figures share it, so a name is never far from its first figure.
  */
-export function statementWidths(columns: readonly ColumnSize[], label: number): StatementWidths {
+export function statementWidths(columns: readonly ColumnSize[], label: number, most = Infinity): StatementWidths {
   const end = (c: ColumnSize) => c.end ?? 0;
   const pinned = columns.reduce((sum, c) => sum + (c.pinned ? c.roomy + end(c) : 0), 0);
   const moving = columns.filter((c) => !c.pinned);
@@ -50,14 +51,18 @@ export function statementWidths(columns: readonly ColumnSize[], label: number): 
   // What stands still beside the scrolling columns, the air after the last of them included.
   const still = pinned + moving.reduce((sum, c) => sum + end(c), 0);
   const fitted = unit > 0 ? `max(${unit}px, round(down, var(--full) - ${label + still}px, ${unit}px))` : `var(--full) - ${label + still}px`;
+  // Beyond the widest name and every roomy column.
+  const full = least + spare;
+  const beyond = (c: ColumnSize) => (Number.isFinite(most) && full > 0 ? ` + max(0px, var(--full) - ${most + still + full}px) * ${(c.roomy / full).toFixed(4)}` : "");
   let right = pinned;
   return {
     pinned,
     columns: columns.map((c) => {
       const [min, roomy] = [c.min + end(c), c.roomy + end(c)];
       if (c.pinned) return `${roomy}px`;
-      if (spare === 0 || roomy === min) return `${min}px`;
-      return `clamp(${min}px, calc(${min}px + (var(--full) - ${label + still + least}px) * ${((roomy - min) / spare).toFixed(4)}), ${roomy}px)`;
+      const width = spare === 0 || roomy === min ? `${min}px` : `clamp(${min}px, calc(${min}px + (var(--full) - ${label + still + least}px) * ${((roomy - min) / spare).toFixed(4)}), ${roomy}px)`;
+      const more = beyond(c);
+      return more ? `calc(${width}${more})` : width;
     }),
     offsets: columns.map((c) => {
       if (!c.pinned) return 0;

@@ -286,8 +286,16 @@ be 300px wide.
 
 **Looks different after vendoring:** from 2200 pixels wide the number parts have the size they
 have on a laptop again. They were 1.4 times larger since 0.14.0 while the sidebar, tabs and
-tables beside them were not. A chart of 176 or more is at least 280 high there. Nothing
-changes below 2200 pixels.
+tables beside them were not. A chart of 176 or more is at least 280 high there. In a
+`StatementTable` wider than its columns need, the names stop at 360, or at the longest one,
+and the figures share the rest.
+
+**New:** `ChartWithTable`, for a chart with its table under it: side by side from 2160 of page.
+Wrap the two in it on every page that has them. Give `stickyTop` where the page has sticky
+bars, and `stacked` for a table of more than nine columns of figures.
+
+**New lint rule:** `curv/no-zoom`, an error in every preset, `migration` too. It also reads the
+app's stylesheets. A zoom on `html` for the whole app passes.
 
 **On your page:** `NumberPart` and `UsualSize` are gone. A `NumberPart` is a `div` again, and
 `UsualSize` goes without a replacement. Take out `--number-scale`. Take out any `zoom` or

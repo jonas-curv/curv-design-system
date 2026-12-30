@@ -1093,3 +1093,21 @@ test('every popup is placed at once, also in an app that gives everything a tran
   assert.ok(tags.length >= 9);
   assert.deepEqual(tags.filter((tag) => !/\btransition-none\b/.test(tag)), []);
 });
+
+test('a chart and its table stand side by side only where the page has room for both at laptop width', async () => {
+  const c = await mount(h(ds.ChartWithTable, { chart: h('p', null, 'chart'), table: h('p', null, 'table'), stickyTop: 56 }));
+  const [grid] = c.firstElementChild.children;
+  const [chart, table] = grid.children;
+  assert.equal(text(c), 'charttable', 'the chart first, stacked or not');
+  assert.match(grid.className, /@min-\[2160px\]\/figures:grid-cols-2/);
+  assert.match(grid.className, /@min-\[2160px\]\/figures:\[--number-plot:472px\]/, 'as high as ten rows');
+  assert.equal(grid.style.getPropertyValue('--chart-top'), '56px');
+  assert.match(chart.className, /figures:sticky/, 'in view beside a long table');
+  for (const half of [chart, table]) assert.match(half.className, /(^| )@container /, 'what stands in a half follows the half');
+
+  const wide = await mount(h(ds.ChartWithTable, { stacked: true, chart: 'chart', table: 'table' }));
+  assert.doesNotMatch(wide.innerHTML, /2160px/, 'a table with many columns keeps the whole width');
+  const alone = await mount(h(ds.ChartWithTable, { chart: false, table: 'table' }));
+  assert.equal(alone.firstElementChild.firstElementChild.children.length, 1, 'no empty half without a chart');
+  assert.doesNotMatch(alone.innerHTML, /2160px/);
+});
