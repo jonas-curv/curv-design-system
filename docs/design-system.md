@@ -381,7 +381,7 @@ window; the primary action is last. `PageToolbar` renders a visually hidden
 `<h1>` with the page name for screen readers. The content starts 16 below the
 row (`mt-4`). Counts live in the table footer, not next to a title.
 
-On a page with tabs, the same row sits right under them: the tab line holds tabs and
+On an index page with tabs, the same row sits right under them: the tab line holds tabs and
 their counts only, never a button, menu or switch. What goes in the row, and what gives
 way first when it is tight, is in the [house rules](house-rules.md#space-and-size).
 
@@ -894,7 +894,9 @@ per parent record, its rows underneath. Without `groupBy` nothing changes.
   for screen readers, and the default "Other" would not match what people see.
 - **Grouping is a view toggle, not a filter.** Offer it as a `SegmentedControl`
   (`List` / `By PO`) in the toolbar's right cluster (the `summary` slot, before
-  Export), and drive `groupBy` from it. It never drops a row from the list:
+  Export), and drive `groupBy` from it. This is for a table, which sorts from its
+  headers. A board's grouping goes in its sort menu ([house rules](house-rules.md#space-and-size)).
+  It never drops a row from the list:
   search, filters and tabs run first, sort orders rows *within* each group,
   groups order by their first appearance (so sorting by due date orders POs by
   their earliest line; pass `compareGroups` to override), the footer still
