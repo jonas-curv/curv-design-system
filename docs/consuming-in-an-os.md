@@ -282,21 +282,28 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.16.1
+
+Nothing to change. In 0.16.0 a `StatementTable` with `startAtEnd` stayed where someone had
+scrolled it when a period with the same first month was chosen, such as the full year after
+the year so far. It goes to the newest column again.
+
 ## Upgrading to 0.16.0
 
 **Looks different after vendoring, with no code change:** where a `ControlRow` folds, its
 right half stays at the right. While a `FigurePanel` is open no hover card opens beside it,
 so one Escape closes it; closed by a press on another control, the focus stays on that
-control. A `StatementTable` with `startAtEnd` keeps its place when columns come or go, and
-starts over when the first column is another one: give the months of two years different
-keys. A change you write as "<$1" is gray, also with `percentTone: "change"`.
+control. A `StatementTable` with `startAtEnd` keeps its place when a `pinned` column
+comes or goes, and starts over when the columns that scroll are other ones: give the months
+of two years different keys. A change you write as "<$1" is gray, also with `percentTone: "change"`.
 
 **New, each only where you ask for it:** `strip` on a `NumberChart`, `search` on a
 `FilterMenu` group, `middle` on a `BreakdownCard`, `percentText` on a `FigurePanel` base and
 `initialFocus` on a `Popover`.
 
 **On your page:** take out a class of your own that pushed the right half of a control row to
-the right. A `FilterMenu` with four groups or more is 336 wide.
+the right. CSS of your own that reaches into the row finds its right half one level deeper.
+A `FilterMenu` with four groups or more is 336 wide.
 
 ## Upgrading to 0.15.0
 

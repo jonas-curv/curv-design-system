@@ -188,7 +188,7 @@ export interface StatementTableProps {
   expanded?: ReadonlySet<string>;
   defaultExpanded?: Iterable<string>;
   onExpandedChange?: (expanded: ReadonlySet<string>) => void;
-  /** Opens on the newest column, at the right, and stays there until someone scrolls. Another first column starts it over. */
+  /** Opens on the newest column, at the right, and stays there until someone scrolls. Other columns in the part that scrolls start it over, a `pinned` one does not. */
   startAtEnd?: boolean;
   /** Px from the top of the page where the head stays: the height of the app's top bar. */
   stickyTop?: number;
@@ -484,13 +484,13 @@ export function StatementTable({
       el.removeEventListener("scroll", scrolled);
     };
   }, [toEnd]);
-  // Other periods are another table. A comparison that comes or goes is not: who scrolled back keeps their place.
+  // Other periods are another table. A comparison that comes or goes is not, it is pinned: who scrolled back keeps their place.
   // While every column is in view nothing can scroll, so it goes there again once they are not.
-  const firstColumn = columns[0]?.key;
+  const scrolling = columns.filter((c) => !c.pinned).map((c) => c.key).join("\n");
   React.useEffect(() => {
     atEnd.current = !!startAtEnd;
     if (startAtEnd) toEnd();
-  }, [startAtEnd, firstColumn, fits, toEnd]);
+  }, [startAtEnd, scrolling, fits, toEnd]);
   React.useEffect(() => {
     if (atEnd.current) toEnd();
   }, [columns.length, toEnd]);

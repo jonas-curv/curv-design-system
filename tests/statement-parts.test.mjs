@@ -830,18 +830,26 @@ test('a comparison that comes or goes leaves the table where someone scrolled it
   for (const [name, value] of Object.entries(sizes)) Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get() { return value; } });
   try {
     const months = (year, count) => Array.from({ length: count }, (_, i) => ({ key: `${year}-${i}`, label: `M${i}` }));
+    const total = { key: 'total', label: 'Total', pinned: true };
+    const compared = [total, { key: 'change', label: 'vs Plan', pinned: true, change: { of: 'total' } }];
     const table = (columns) => h(ds.StatementTable, { 'aria-label': 'P&L', columns, rows: [{ key: 'r', label: 'Revenue', cells: {} }], startAtEnd: true });
-    const c = await mount(table(months(2026, 6)));
+    const c = await mount(table([...months(2026, 6), total]));
     const scroller = [...c.querySelectorAll('div')].find((el) => el.scrollLeft > 0);
     assert.ok(scroller, 'it opens at the end');
     const end = scroller.scrollLeft;
-    await c.rerender(table(months(2026, 7)));
+    const back = () => act(async () => { scroller.scrollLeft = 120; scroller.dispatchEvent(new Event('scroll')); });
+    await c.rerender(table([...months(2026, 6), ...compared]));
     assert.equal(scroller.scrollLeft, end, 'at the end it stays there');
-    await act(async () => { scroller.scrollLeft = 120; scroller.dispatchEvent(new Event('scroll')); });
-    await c.rerender(table(months(2026, 6)));
-    assert.equal(scroller.scrollLeft, 120);
-    await c.rerender(table(months(2025, 6)));
-    assert.equal(scroller.scrollLeft, end);
+    await back();
+    await c.rerender(table([...months(2026, 6), total]));
+    assert.equal(scroller.scrollLeft, 120, 'the comparison went');
+    await c.rerender(table([...months(2026, 6), ...compared]));
+    assert.equal(scroller.scrollLeft, 120, 'and came back');
+    await c.rerender(table([...months(2026, 12), ...compared]));
+    assert.equal(scroller.scrollLeft, end, 'from the year so far to the full year');
+    await back();
+    await c.rerender(table([...months(2025, 12), ...compared]));
+    assert.equal(scroller.scrollLeft, end, 'and to another year');
   } finally {
     for (const name of Object.keys(sizes)) delete HTMLElement.prototype[name];
   }
