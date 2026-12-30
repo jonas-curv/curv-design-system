@@ -286,8 +286,8 @@ be 300px wide.
 
 Nothing to change. Since 0.16.0 a closed `FigurePanel` could give the focus to its figure
 twice, and the second time took it from a drawer that the first had opened. It gives it once.
-A `StatementTable` that scrolls under a sticky bar of the page stays under it, whatever the
-bar's layer. A wrapper with `isolate` for that can go.
+A `StatementTable` that scrolls under a sticky bar of the page stays under it, from `z-1` up.
+A wrapper with `isolate` for that can go.
 
 ## Upgrading to 0.16.1
 
