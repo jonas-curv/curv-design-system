@@ -57,6 +57,8 @@ export function Dialog({
         />
         <D.Popup
           className={cn(
+            // Not a page: a chart in here keeps its own height on a very wide screen.
+            "[--number-plot:0px]",
             "fixed max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2",
             // eslint-disable-next-line curv/no-border-and-shadow -- a floating surface keeps its elevation as it was
             "rounded-lg border border-border bg-card p-4 text-card-foreground shadow-card outline-none",
