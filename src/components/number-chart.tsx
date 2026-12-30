@@ -9,7 +9,6 @@ import { hatch, partColors, type SeriesColor } from "../lib/series";
 import { textWidth } from "../lib/statement-format";
 import { FigureCard, type FigureCardDifference, type FigureCardRow } from "./figure-card";
 import { SegmentedControl } from "./segmented-control";
-import { Grows } from "./number-part";
 
 export type NumberChartView = "columns" | "line" | "stacked";
 
@@ -137,7 +136,7 @@ export interface NumberChartProps {
   notes?: (index: number) => React.ReactNode[] | null | undefined;
   /** Another card for a period, in place of the built-in one. */
   renderCard?: (index: number) => React.ReactNode;
-  /** The plot's height without the labels. Default 176. From there up it is at least 230 on a very wide screen. */
+  /** The plot's height without the labels. Default 176. From there up it is at least 280 on a very wide screen. */
   height?: number;
   loading?: boolean;
   className?: string;
@@ -553,95 +552,93 @@ export function NumberChart({
   const single = count > 14 ? "w-[60%]" : "w-[44%]";
 
   return (
-    <Grows>
+    <div
+      ref={root}
+      className={cn("relative select-none [--gutter:46px] [--right:34px] sm:[--gutter:52px] sm:[--right:44px]", className)}
+      style={tones}
+      aria-busy={loading || undefined}
+    >
       <div
-        ref={root}
-        className={cn("relative select-none [--gutter:46px] [--right:34px] sm:[--gutter:52px] sm:[--right:44px]", className)}
-        style={tones}
-        aria-busy={loading || undefined}
+        role="group"
+        aria-roledescription="chart"
+        aria-label={label}
+        tabIndex={interactive ? 0 : undefined}
+        onKeyDown={onKeyDown}
+        onBlur={() => {
+          if (!fromTouch.current) show(null);
+        }}
+        {...pointer}
+        className={cn(
+          "relative rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card",
+          onSelect && interactive && "cursor-pointer",
+        )}
+        style={{
+          marginLeft: margin,
+          marginRight: hasRight ? `max(var(--right), ${widest(ticks.map((t) => t.right))}px)` : named ? "var(--names)" : undefined,
+        }}
       >
-        <div
-          role="group"
-          aria-roledescription="chart"
-          aria-label={label}
-          tabIndex={interactive ? 0 : undefined}
-          onKeyDown={onKeyDown}
-          onBlur={() => {
-            if (!fromTouch.current) show(null);
-          }}
-          {...pointer}
-          className={cn(
-            "relative rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card",
-            onSelect && interactive && "cursor-pointer",
+        <div ref={plot} className="relative" style={{ height, minHeight: least }} aria-hidden>
+          {banded && <div className="absolute inset-y-0 bg-data-soft" style={{ left: `${(banded.from / count) * 100}%`, width: `${((banded.to - banded.from + 1) / count) * 100}%` }} />}
+          {ticks.map((t) => (
+            <div key={t.value} className={cn("absolute inset-x-0 h-px", t.base ? "bg-foreground/20" : "bg-border")} style={{ top: `${y(t.value)}%` }}>
+              {!loading && t.left && <span className="absolute right-full top-0 mr-2 -translate-y-1/2 whitespace-nowrap text-micro tabular-nums text-muted-foreground">{t.left}</span>}
+              {!loading && t.right && <span className="absolute left-full top-0 ml-2 -translate-y-1/2 whitespace-nowrap text-micro tabular-nums text-muted-foreground">{t.right}</span>}
+            </div>
+          ))}
+
+          {tinted != null && interactive && (
+            <div
+              className={cn("absolute inset-y-0", lines && !many ? "w-px -translate-x-1/2 bg-foreground/20" : "bg-[color-mix(in_srgb,var(--tint)_7%,transparent)]")}
+              style={lines && !many ? { left: `${x(tinted)}%` } : { left: `${(tinted / count) * 100}%`, width: `${100 / count}%` }}
+            />
           )}
-          style={{
-            marginLeft: margin,
-            marginRight: hasRight ? `max(var(--right), ${widest(ticks.map((t) => t.right))}px)` : named ? "var(--names)" : undefined,
-          }}
-        >
-          <div ref={plot} className="relative" style={{ height, minHeight: least }} aria-hidden>
-            {banded && <div className="absolute inset-y-0 bg-data-soft" style={{ left: `${(banded.from / count) * 100}%`, width: `${((banded.to - banded.from + 1) / count) * 100}%` }} />}
-            {ticks.map((t) => (
-              <div key={t.value} className={cn("absolute inset-x-0 h-px", t.base ? "bg-foreground/20" : "bg-border")} style={{ top: `${y(t.value)}%` }}>
-                {!loading && t.left && <span className="absolute right-full top-0 mr-2 -translate-y-1/2 whitespace-nowrap text-micro tabular-nums text-muted-foreground">{t.left}</span>}
-                {!loading && t.right && <span className="absolute left-full top-0 ml-2 -translate-y-1/2 whitespace-nowrap text-micro tabular-nums text-muted-foreground">{t.right}</span>}
-              </div>
-            ))}
 
-            {tinted != null && interactive && (
-              <div
-                className={cn("absolute inset-y-0", lines && !many ? "w-px -translate-x-1/2 bg-foreground/20" : "bg-[color-mix(in_srgb,var(--tint)_7%,transparent)]")}
-                style={lines && !many ? { left: `${x(tinted)}%` } : { left: `${(tinted / count) * 100}%`, width: `${100 / count}%` }}
-              />
-            )}
+          {loading ? (
+            <div className="absolute inset-0 flex animate-pulse">
+              {(count ? periods : SKYLINE.slice(0, 12).map(String)).map((_, i) => (
+                <div key={i} className="relative min-w-0 flex-1">
+                  <div className={cn("absolute bottom-0 left-1/2 max-w-[34px] -translate-x-1/2 rounded-t-[3px] bg-muted", single)} style={{ height: `${SKYLINE[i % SKYLINE.length]}%` }} />
+                </div>
+              ))}
+            </div>
+          ) : many && lines ? drawMany() : lines ? drawLines() : (
+            <div className="absolute inset-0 flex">
+              {periods.map((_, i) => (
+                <div key={i} className="relative min-w-0 flex-1">
+                  {many ? drawBeside(i) : stacked ? drawStack(i) : drawColumns(i)}
+                </div>
+              ))}
+            </div>
+          )}
 
-            {loading ? (
-              <div className="absolute inset-0 flex animate-pulse">
-                {(count ? periods : SKYLINE.slice(0, 12).map(String)).map((_, i) => (
-                  <div key={i} className="relative min-w-0 flex-1">
-                    <div className={cn("absolute bottom-0 left-1/2 max-w-[34px] -translate-x-1/2 rounded-t-[3px] bg-muted", single)} style={{ height: `${SKYLINE[i % SKYLINE.length]}%` }} />
-                  </div>
-                ))}
-              </div>
-            ) : many && lines ? drawMany() : lines ? drawLines() : (
-              <div className="absolute inset-0 flex">
-                {periods.map((_, i) => (
-                  <div key={i} className="relative min-w-0 flex-1">
-                    {many ? drawBeside(i) : stacked ? drawStack(i) : drawColumns(i)}
-                  </div>
-                ))}
-              </div>
-            )}
+          {!loading && !own && all.map((m, k) => <React.Fragment key={k}>{drawFixed(m.fixed, y)}</React.Fragment>)}
+          {!loading && second && right && drawFixed(second.fixed, y2)}
+          {second && right && !loading && drawSecond()}
+          {named && !loading && drawNames()}
 
-            {!loading && !own && all.map((m, k) => <React.Fragment key={k}>{drawFixed(m.fixed, y)}</React.Fragment>)}
-            {!loading && second && right && drawFixed(second.fixed, y2)}
-            {second && right && !loading && drawSecond()}
-            {named && !loading && drawNames()}
-
-            {card != null && active != null && (
-              <ChartFloat id={cardId} index={active} count={count} width={width} left={strip?.short ? `calc(${margin} * -1)` : own ? "0px" : "calc(var(--gutter) * -1)"} right={hasRight ? "calc(var(--right) * -1)" : named ? "calc(var(--names) * -1)" : "0px"}>
-                {card}
-              </ChartFloat>
-            )}
-          </div>
-
-          {strip && drawStrip(strip)}
-          <div className="relative mt-1.5 h-4 text-micro text-muted-foreground" style={strip ? undefined : below(4)} aria-hidden>
-            {!loading &&
-              periods.map(
-                (p, i) =>
-                  labels.has(i) && (
-                    <span key={i} className={cn("absolute -translate-x-1/2 whitespace-nowrap", (i === active || (active == null && i === selected)) && "font-medium text-foreground")} style={{ left: `${x(i)}%` }}>
-                      {p}
-                    </span>
-                  ),
-              )}
-          </div>
+          {card != null && active != null && (
+            <ChartFloat id={cardId} index={active} count={count} width={width} left={strip?.short ? `calc(${margin} * -1)` : own ? "0px" : "calc(var(--gutter) * -1)"} right={hasRight ? "calc(var(--right) * -1)" : named ? "calc(var(--names) * -1)" : "0px"}>
+              {card}
+            </ChartFloat>
+          )}
         </div>
 
-        {interactive && spoken()}
+        {strip && drawStrip(strip)}
+        <div className="relative mt-1.5 h-4 text-micro text-muted-foreground" style={strip ? undefined : below(4)} aria-hidden>
+          {!loading &&
+            periods.map(
+              (p, i) =>
+                labels.has(i) && (
+                  <span key={i} className={cn("absolute -translate-x-1/2 whitespace-nowrap", (i === active || (active == null && i === selected)) && "font-medium text-foreground")} style={{ left: `${x(i)}%` }}>
+                    {p}
+                  </span>
+                ),
+            )}
+        </div>
       </div>
-    </Grows>
+
+      {interactive && spoken()}
+    </div>
   );
 
   function drawStrip(strip: NumberChartStrip) {

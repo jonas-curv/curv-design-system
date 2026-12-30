@@ -3,7 +3,6 @@
 import * as React from "react";
 import { Menu as M } from "@base-ui/react/menu";
 import { cn } from "../lib/cn";
-import { usePopupSize } from "./number-part";
 
 /**
  * Dropdown menu (base-ui) — a trigger + a portalled, origin-aware popup of
@@ -36,16 +35,14 @@ export function Menu({
   align = "start",
   sideOffset = 6,
 }: MenuProps) {
-  const size = usePopupSize();
   return (
     <M.Root>
       <M.Trigger render={trigger} />
       <M.Portal>
         <M.Positioner side={side} align={align} sideOffset={sideOffset} className="z-50 transition-none">
           <M.Popup
-            {...size}
             className={cn(
-              "min-w-[10rem] max-h-[min(24rem,var(--available-height)/var(--number-scale,1))] origin-[var(--transform-origin)] overflow-y-auto rounded-lg border border-border bg-popover p-1 text-body text-popover-foreground shadow-lg outline-none",
+              "min-w-[10rem] max-h-[min(24rem,var(--available-height))] origin-[var(--transform-origin)] overflow-y-auto rounded-lg border border-border bg-popover p-1 text-body text-popover-foreground shadow-lg outline-none",
               "transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]",
               "data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-100",
               "motion-safe:data-[starting-style]:scale-95 motion-safe:data-[ending-style]:scale-95",

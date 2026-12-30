@@ -5,7 +5,6 @@ import { mergeProps } from "@base-ui/react/merge-props";
 import { Tooltip as T } from "@base-ui/react/tooltip";
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "../lib/cn";
-import { UsualSize, usePopupSize } from "./number-part";
 
 // The first card waits a moment, so a mouse on its way elsewhere opens nothing.
 // While one was just open the next opens at once: people scan along a row.
@@ -116,7 +115,6 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
   const id = React.useId();
   const [anchor, setAnchor] = React.useState<Element | null>(null);
   const [open, setOpen] = React.useState(false);
-  const size = usePopupSize();
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   const touched = React.useRef(false);
   const popup = React.useRef<HTMLDivElement>(null);
@@ -288,7 +286,6 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
           <T.Portal>
             <T.Positioner anchor={anchor} side={side} align={align} sideOffset={interactive ? 0 : 4} collisionPadding={16} className={cn("z-50 transition-none", !interactive && "pointer-events-none")}>
               <T.Popup
-                {...size}
                 ref={popup}
                 id={id}
                 role={interactive ? "group" : "tooltip"}
@@ -311,7 +308,7 @@ export function FigureHover({ card, children, side = "bottom", align = "end", hi
                   },
                 })}
               >
-                {size ? content : <UsualSize>{content}</UsualSize>}
+                {content}
               </T.Popup>
             </T.Positioner>
           </T.Portal>

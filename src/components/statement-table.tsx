@@ -26,7 +26,6 @@ import { Glyph } from "./glyphs";
 import { Menu, MenuRadioGroup, MenuRadioItem } from "./menu";
 import { Skeleton } from "./skeleton";
 import { Tooltip } from "./tooltip";
-import { Grows } from "./number-part";
 
 export interface StatementAmount {
   value: number | null | undefined;
@@ -228,6 +227,8 @@ const RESULT = new Set(["result", "headline"]);
 // The names' least width: short ones leave the room to another month.
 const LABEL_WIDE = 176;
 const LABEL_NARROW = 128;
+// And the most, or as wide as the longest name: on a wide screen the figures share the rest.
+const NAMES_MOST = 360;
 
 const goodOf = (row: StatementRow): MetricDirection => row.good ?? (RESULT.has(row.kind ?? "line") ? "up" : "none");
 
@@ -426,7 +427,7 @@ export function StatementTable({
       d.column.width ?? (d.part === "beside" ? 104 : d.column.change ? (d.column.change.as === "amount" ? 136 : 84) : d.column.pinned && months > 6 ? 92 : months > 8 ? 72 : months > 6 ? 96 : 144);
     return { min, roomy: Math.max(min + (tight ? 20 : 0), usual), end, pinned: !!d.column.pinned };
   });
-  const wide = statementWidths(sizes, least.get("names")!);
+  const wide = statementWidths(sizes, least.get("names")!, Math.max(NAMES_MOST, Math.ceil(names)));
   // A phone keeps every figure tight, so the names have the most room.
   const narrow = statementWidths(
     narrowAt.map((i) => {
@@ -449,8 +450,6 @@ export function StatementTable({
   const keys = useFigureGrid(root, !loading && !nothing);
   // With every column in view nothing scrolls, and the head can stay under the top bar.
   const [fits, setFits] = React.useState(false);
-  // Safari gives an enlarged part its width in the page's pixels, so there it is measured.
-  const [full, setFull] = React.useState<number | null>(null);
   const atEnd = React.useRef(!!startAtEnd);
   const end = React.useRef({ left: 0, room: "" });
   const toEnd = React.useCallback(() => {
@@ -465,7 +464,6 @@ export function StatementTable({
     const measure = () => {
       // Out of view, in a closed tab: it keeps its place.
       if (!el.getClientRects().length) return;
-      setFull(Number(getComputedStyle(el).getPropertyValue("--number-scale") || 1) === 1 ? null : el.clientWidth);
       setFits(el.scrollWidth <= el.clientWidth + 1);
       if (atEnd.current) toEnd();
       else end.current = { left: el.scrollWidth - el.clientWidth, room: `${el.scrollWidth}/${el.clientWidth}` };
@@ -608,229 +606,227 @@ export function StatementTable({
   });
 
   return (
-    <Grows>
-      <section
-        aria-label={ariaLabel}
-        aria-busy={loading || undefined}
-        // `isolate`: the layers of its fixed cells stay inside, so a page's own sticky bar covers them.
-        className={cn("@container isolate min-w-0 overflow-clip rounded-lg bg-card shadow-card", className)}
-        style={{ "--sticky-top": `calc(${stickyTop}px / var(--number-scale, 1))`, "--row": "var(--card)", "--full": full == null ? "100cqw" : `${full}px` } as React.CSSProperties}
+    <section
+      aria-label={ariaLabel}
+      aria-busy={loading || undefined}
+      // `isolate`: the layers of its fixed cells stay inside, so a page's own sticky bar covers them.
+      className={cn("@container isolate min-w-0 overflow-clip rounded-lg bg-card shadow-card", className)}
+      style={{ "--sticky-top": `${stickyTop}px`, "--row": "var(--card)", "--full": "100cqw" } as React.CSSProperties}
+    >
+      <div
+        ref={scroller}
+        className={cn("scroll-pl-(--label-narrow) scroll-pr-(--pinned-narrow) @min-[700px]:scroll-pl-(--label-wide) @min-[700px]:scroll-pr-(--pinned-wide)", fits ? "overflow-visible" : "snap-x snap-proximity overflow-x-auto overscroll-x-contain")}
+        style={{ "--label-narrow": narrow.label, "--label-wide": wide.label, "--pinned-narrow": `${narrow.pinned}px`, "--pinned-wide": `${wide.pinned}px` } as React.CSSProperties}
       >
-        <div
-          ref={scroller}
-          className={cn("scroll-pl-(--label-narrow) scroll-pr-(--pinned-narrow) @min-[700px]:scroll-pl-(--label-wide) @min-[700px]:scroll-pr-(--pinned-wide)", fits ? "overflow-visible" : "snap-x snap-proximity overflow-x-auto overscroll-x-contain")}
-          style={{ "--label-narrow": narrow.label, "--label-wide": wide.label, "--pinned-narrow": `${narrow.pinned}px`, "--pinned-wide": `${wide.pinned}px` } as React.CSSProperties}
-        >
-          <FigureGridProvider value={true}>
-            <table
-              ref={root}
-              {...keys}
-              aria-label={ariaLabel}
-              className="w-full min-w-(--least-narrow) table-fixed border-separate border-spacing-0 text-body tabular-nums @min-[700px]:min-w-(--least-wide)"
-              style={{ "--least-narrow": narrow.table, "--least-wide": wide.table } as React.CSSProperties}
-            >
-              {/* The widths stand here: with headings over the columns, no cell of the first row is one column. */}
-              <colgroup>
-                <col />
-                {drawn.map((d, i) => {
-                  const at = narrowAt.indexOf(i);
-                  return (
-                    <col
-                      key={d.key}
-                      className={cn("w-(--width-narrow) @min-[700px]:w-(--width-wide)", d.wide && "hidden @min-[700px]:table-column")}
-                      style={{ "--width-wide": wide.columns[i], "--width-narrow": at < 0 ? "0px" : narrow.columns[at] } as React.CSSProperties}
-                    />
-                  );
-                })}
-              </colgroup>
-              <thead>
-                {grouped && (
-                  <tr className="bg-muted">
-                    <th className={cn(headCell, fits && "top-(--sticky-top)", "sticky left-0 z-30 h-8 border-b-0", !fits && "border-r")} />
-                    {heads.map((g) => (
-                      <th
-                        key={g.key}
-                        colSpan={g.span}
-                        scope="colgroup"
-                        className={cn(headCell, fits && "sticky top-(--sticky-top) z-20", g.pinned && cn(pinned, fits ? "z-20" : "z-10"), "h-8 border-b-0 px-2 text-center text-foreground", !g.first && "border-l", g.only)}
-                        style={g.place}
-                      >
-                        {g.label}
-                      </th>
-                    ))}
-                  </tr>
-                )}
+        <FigureGridProvider value={true}>
+          <table
+            ref={root}
+            {...keys}
+            aria-label={ariaLabel}
+            className="w-full min-w-(--least-narrow) table-fixed border-separate border-spacing-0 text-body tabular-nums @min-[700px]:min-w-(--least-wide)"
+            style={{ "--least-narrow": narrow.table, "--least-wide": wide.table } as React.CSSProperties}
+          >
+            {/* The widths stand here: with headings over the columns, no cell of the first row is one column. */}
+            <colgroup>
+              <col />
+              {drawn.map((d, i) => {
+                const at = narrowAt.indexOf(i);
+                return (
+                  <col
+                    key={d.key}
+                    className={cn("w-(--width-narrow) @min-[700px]:w-(--width-wide)", d.wide && "hidden @min-[700px]:table-column")}
+                    style={{ "--width-wide": wide.columns[i], "--width-narrow": at < 0 ? "0px" : narrow.columns[at] } as React.CSSProperties}
+                  />
+                );
+              })}
+            </colgroup>
+            <thead>
+              {grouped && (
                 <tr className="bg-muted">
-                  <th scope="col" className={cn(headCell, stuck, "sticky left-0 z-30 pl-4 pr-2 text-left", !fits && "border-r")}>
-                    <span className="flex items-center gap-2 whitespace-nowrap">
-                      {display === "pct" ? (
-                        shareLabel
-                      ) : unitsMenu ? (
-                        <Menu
-                          trigger={
-                            <button type="button" aria-label={`Units: ${unitText}`} className="relative -ml-1 inline-flex h-7 items-center gap-1 rounded-sm px-1 outline-none transition-colors after:absolute after:-inset-y-2 after:inset-x-0 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:text-foreground">
-                              {unitText}
-                              <Glyph name="down" size={12} />
-                            </button>
-                          }
-                        >
-                          <MenuRadioGroup aria-label="Units" value={units} onValueChange={(v) => setUnits(v as StatementUnits)}>
-                            <MenuRadioItem value="thousands" hint="1,300">
-                              Thousands
-                            </MenuRadioItem>
-                            <MenuRadioItem value="full" hint="1,300,000">
-                              Full figures
-                            </MenuRadioItem>
-                          </MenuRadioGroup>
-                        </Menu>
-                      ) : null}
-                      {corner}
-                    </span>
-                  </th>
-                  {drawn.map((d, i) => {
-                    const { column } = d;
-                    const name = d.part === "beside" ? column.beside : column.label;
-                    return (
-                      <th
-                        key={d.key}
-                        scope="col"
-                        aria-label={d.part === "main" && column.fullLabel && column.fullLabel !== column.label && !column.onOpen ? column.fullLabel : undefined}
-                        className={cn(
-                          headCell,
-                          "whitespace-nowrap text-right",
-                          edge(i),
-                          !column.pinned && !fits && "snap-start",
-                          stuck,
-                          column.pinned && cn(pinned, fits ? "z-20" : "z-10"),
-                          d.wide && hidden,
-                          line(d, i) && "border-l",
-                          d.part === "main" && column.tone === "strong" && "text-foreground",
-                          d.part === "main" && column.bold && "font-semibold text-foreground",
-                        )}
-                        style={place(d, i)}
-                      >
-                        <span className="flex flex-col items-end justify-center leading-4">
-                          <span className="inline-flex items-center gap-1.5">
-                            {d.part === "main" && column.swatch && <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: column.swatch }} />}
-                            {d.part === "main" && column.mark && <SeriesMark {...column.mark} />}
-                            {d.part === "main" && column.onOpen ? (
-                              <button type="button" aria-label={column.fullLabel} onClick={column.onOpen} className="relative rounded-xs outline-none after:absolute after:-inset-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-                                {name}
-                              </button>
-                            ) : (
-                              column.hint && d.part === "main" ? (
-                                <Hinted hint={column.hint} id={`${hintId}-c${columns.indexOf(column)}`} tap>
-                                  <span tabIndex={0} className="rounded-xs underline decoration-muted-foreground/50 decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                                    {name}
-                                  </span>
-                                </Hinted>
-                              ) : (
-                                name
-                              )
-                            )}
-                          </span>
-                          {d.part === "main" && (column.note || column.open) && <span className="text-micro font-normal leading-3 text-muted-foreground">{[column.note, column.open && "Open"].filter(Boolean).join(" · ")}</span>}
-                        </span>
-                      </th>
-                    );
-                  })}
+                  <th className={cn(headCell, fits && "top-(--sticky-top)", "sticky left-0 z-30 h-8 border-b-0", !fits && "border-r")} />
+                  {heads.map((g) => (
+                    <th
+                      key={g.key}
+                      colSpan={g.span}
+                      scope="colgroup"
+                      className={cn(headCell, fits && "sticky top-(--sticky-top) z-20", g.pinned && cn(pinned, fits ? "z-20" : "z-10"), "h-8 border-b-0 px-2 text-center text-foreground", !g.first && "border-l", g.only)}
+                      style={g.place}
+                    >
+                      {g.label}
+                    </th>
+                  ))}
                 </tr>
-              </thead>
-              <tbody>
-                {nothing && (
-                  <tr>
-                    <td colSpan={narrowAt.length + 1} className="h-55 p-0 text-center align-middle">
-                      <div className="sticky left-0 w-(--full)">{empty ?? <span className="text-body font-semibold">No figures</span>}</div>
-                    </td>
-                    {drawn.length > narrowAt.length && <td colSpan={drawn.length - narrowAt.length} className={cn("p-0", hidden)} />}
-                  </tr>
-                )}
-                {shown.map(({ row, depth, open }, r) => {
-                  const kind = row.kind ?? "line";
-                  const before = shown[r - 1]?.row.kind ?? "line";
-                  const result = RESULT.has(kind);
-                  const rule = r > 0 && before !== "section" && (result ? "border-t border-t-[color-mix(in_srgb,var(--foreground)_22%,var(--card))]" : kind === "section" || kind === "total" ? "border-t border-t-border" : "");
-                  if (kind === "section") {
-                    return (
-                      <tr key={row.key}>
-                        <th scope="colgroup" colSpan={narrowAt.length + 1} className={cn("p-0 text-left text-caption font-semibold text-muted-foreground", rule)}>
-                          <span className={cn("sticky left-0 flex w-(--full) items-end px-4 pb-2", r > 0 ? "h-14" : "h-11")}>{row.label}</span>
-                        </th>
-                        {drawn.length > narrowAt.length && <td colSpan={drawn.length - narrowAt.length} className={cn("p-0", rule, hidden)} />}
-                      </tr>
-                    );
-                  }
-                  // A little air after a result, before the lines that lead to the next one.
-                  const gap = RESULT.has(before) && !result && r > 0;
-                  // A line under one of its figures makes the whole row taller.
-                  const noted = printed[r].some((p) => p.note);
-                  const one = gap ? "@min-[700px]:h-11" : "@min-[700px]:h-9";
-                  const two = gap ? "@min-[700px]:h-14" : "@min-[700px]:h-12";
-                  const height = both ? (noted ? cn(gap ? "h-19" : "h-17", split ? two : gap ? "@min-[700px]:h-18" : "@min-[700px]:h-16") : cn(gap ? "h-15" : "h-13", split ? one : two)) : noted ? cn(gap ? "h-15" : "h-13", two) : cn(gap ? "h-13" : "h-11", one);
-                  return (
-                    <React.Fragment key={row.key}>
-                      <tr
-                        data-kind={kind}
-                        className={cn(
-                          // The row has its color too: columns can end between two pixels, and the card would show there.
-                          "group/row bg-(--row)",
-                          kind === "headline" ? "[--row:var(--data-soft)]" : !loading && "hover:[--row:color-mix(in_srgb,var(--muted)_55%,var(--card))]",
-                        )}
+              )}
+              <tr className="bg-muted">
+                <th scope="col" className={cn(headCell, stuck, "sticky left-0 z-30 pl-4 pr-2 text-left", !fits && "border-r")}>
+                  <span className="flex items-center gap-2 whitespace-nowrap">
+                    {display === "pct" ? (
+                      shareLabel
+                    ) : unitsMenu ? (
+                      <Menu
+                        trigger={
+                          <button type="button" aria-label={`Units: ${unitText}`} className="relative -ml-1 inline-flex h-7 items-center gap-1 rounded-sm px-1 outline-none transition-colors after:absolute after:-inset-y-2 after:inset-x-0 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:text-foreground">
+                            {unitText}
+                            <Glyph name="down" size={12} />
+                          </button>
+                        }
                       >
-                        <th scope="row" className={cn(labelCell, height, both || noted ? cn("align-top", gap ? "pt-4" : "pt-2", split && !noted && cn("@min-[700px]:align-middle", gap ? "@min-[700px]:pt-2" : "@min-[700px]:pt-0")) : cn("align-middle", gap && "pt-2"), "font-normal", rule)} style={depth ? { paddingLeft: 16 + depth * 16 } : undefined}>
-                          {row.label === "" && loading ? <Skeleton height={12} width={`${[62, 48, 70, 54][r % 4]}%`} className="mt-1" /> : <RowName row={row} kind={kind} open={open} onToggle={() => toggle(row.key)} hintId={`${hintId}-r${r}`} />}
-                        </th>
-                        {drawn.map((d, i) => {
-                          const at = columns.indexOf(d.column);
-                          const text = printed[r][at];
-                          return (
-                            <td
-                              key={d.key}
-                              className={cn("bg-(--row) p-0", !d.column.pinned && "relative", d.column.pinned && cn(pinned, "z-10"), d.wide && hidden, line(d, i) && "border-l border-l-border", rule)}
-                              style={place(d, i)}
-                            >
-                              {loading || text.loading ? (
-                                <span className={cn("absolute inset-0 flex flex-col items-end", edge(i), seat(gap, noted))}>
-                                  <span className="sr-only">Loading</span>
-                                  <Skeleton height={10} width={d.column.change || d.part === "beside" ? 36 : 44} className={cn(both && "mt-1", kind === "headline" && "bg-foreground/8")} />
-                                  {both && d.part === "main" && !d.column.change && <Skeleton height={8} width={30} className={cn("mt-2", d.column.beside && "@min-[700px]:hidden", kind === "headline" && "bg-foreground/8")} />}
-                                </span>
-                              ) : d.part === "beside" ? (
-                                text.under && (
-                                  <span className={cn("absolute inset-0 flex flex-col items-end whitespace-nowrap leading-4.5", edge(i), seat(gap, noted), text.underTone ? CHANGE_TONE_CLASS[text.underTone] : "text-muted-foreground", RESULT.has(kind) && text.underTone && text.underTone !== "neutral" && "font-medium")}>{text.under}</span>
-                                )
-                              ) : (
-                                figure(row, d.column, text, gap, noted, i)
-                              )}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                      {open && row.control != null && (
-                        <tr>
-                          <td colSpan={narrowAt.length + 1} className="p-0">
-                            <div className="sticky left-0 flex w-(--full) items-center py-2 pr-4" style={{ paddingLeft: 32 + depth * 16 }}>
-                              {row.control}
-                            </div>
-                          </td>
-                          {drawn.length > narrowAt.length && <td colSpan={drawn.length - narrowAt.length} className={cn("p-0", hidden)} />}
-                        </tr>
+                        <MenuRadioGroup aria-label="Units" value={units} onValueChange={(v) => setUnits(v as StatementUnits)}>
+                          <MenuRadioItem value="thousands" hint="1,300">
+                            Thousands
+                          </MenuRadioItem>
+                          <MenuRadioItem value="full" hint="1,300,000">
+                            Full figures
+                          </MenuRadioItem>
+                        </MenuRadioGroup>
+                      </Menu>
+                    ) : null}
+                    {corner}
+                  </span>
+                </th>
+                {drawn.map((d, i) => {
+                  const { column } = d;
+                  const name = d.part === "beside" ? column.beside : column.label;
+                  return (
+                    <th
+                      key={d.key}
+                      scope="col"
+                      aria-label={d.part === "main" && column.fullLabel && column.fullLabel !== column.label && !column.onOpen ? column.fullLabel : undefined}
+                      className={cn(
+                        headCell,
+                        "whitespace-nowrap text-right",
+                        edge(i),
+                        !column.pinned && !fits && "snap-start",
+                        stuck,
+                        column.pinned && cn(pinned, fits ? "z-20" : "z-10"),
+                        d.wide && hidden,
+                        line(d, i) && "border-l",
+                        d.part === "main" && column.tone === "strong" && "text-foreground",
+                        d.part === "main" && column.bold && "font-semibold text-foreground",
                       )}
-                    </React.Fragment>
+                      style={place(d, i)}
+                    >
+                      <span className="flex flex-col items-end justify-center leading-4">
+                        <span className="inline-flex items-center gap-1.5">
+                          {d.part === "main" && column.swatch && <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: column.swatch }} />}
+                          {d.part === "main" && column.mark && <SeriesMark {...column.mark} />}
+                          {d.part === "main" && column.onOpen ? (
+                            <button type="button" aria-label={column.fullLabel} onClick={column.onOpen} className="relative rounded-xs outline-none after:absolute after:-inset-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                              {name}
+                            </button>
+                          ) : (
+                            column.hint && d.part === "main" ? (
+                              <Hinted hint={column.hint} id={`${hintId}-c${columns.indexOf(column)}`} tap>
+                                <span tabIndex={0} className="rounded-xs underline decoration-muted-foreground/50 decoration-dotted underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                  {name}
+                                </span>
+                              </Hinted>
+                            ) : (
+                              name
+                            )
+                          )}
+                        </span>
+                        {d.part === "main" && (column.note || column.open) && <span className="text-micro font-normal leading-3 text-muted-foreground">{[column.note, column.open && "Open"].filter(Boolean).join(" · ")}</span>}
+                      </span>
+                    </th>
                   );
                 })}
-              </tbody>
-            </table>
-          </FigureGridProvider>
+              </tr>
+            </thead>
+            <tbody>
+              {nothing && (
+                <tr>
+                  <td colSpan={narrowAt.length + 1} className="h-55 p-0 text-center align-middle">
+                    <div className="sticky left-0 w-(--full)">{empty ?? <span className="text-body font-semibold">No figures</span>}</div>
+                  </td>
+                  {drawn.length > narrowAt.length && <td colSpan={drawn.length - narrowAt.length} className={cn("p-0", hidden)} />}
+                </tr>
+              )}
+              {shown.map(({ row, depth, open }, r) => {
+                const kind = row.kind ?? "line";
+                const before = shown[r - 1]?.row.kind ?? "line";
+                const result = RESULT.has(kind);
+                const rule = r > 0 && before !== "section" && (result ? "border-t border-t-[color-mix(in_srgb,var(--foreground)_22%,var(--card))]" : kind === "section" || kind === "total" ? "border-t border-t-border" : "");
+                if (kind === "section") {
+                  return (
+                    <tr key={row.key}>
+                      <th scope="colgroup" colSpan={narrowAt.length + 1} className={cn("p-0 text-left text-caption font-semibold text-muted-foreground", rule)}>
+                        <span className={cn("sticky left-0 flex w-(--full) items-end px-4 pb-2", r > 0 ? "h-14" : "h-11")}>{row.label}</span>
+                      </th>
+                      {drawn.length > narrowAt.length && <td colSpan={drawn.length - narrowAt.length} className={cn("p-0", rule, hidden)} />}
+                    </tr>
+                  );
+                }
+                // A little air after a result, before the lines that lead to the next one.
+                const gap = RESULT.has(before) && !result && r > 0;
+                // A line under one of its figures makes the whole row taller.
+                const noted = printed[r].some((p) => p.note);
+                const one = gap ? "@min-[700px]:h-11" : "@min-[700px]:h-9";
+                const two = gap ? "@min-[700px]:h-14" : "@min-[700px]:h-12";
+                const height = both ? (noted ? cn(gap ? "h-19" : "h-17", split ? two : gap ? "@min-[700px]:h-18" : "@min-[700px]:h-16") : cn(gap ? "h-15" : "h-13", split ? one : two)) : noted ? cn(gap ? "h-15" : "h-13", two) : cn(gap ? "h-13" : "h-11", one);
+                return (
+                  <React.Fragment key={row.key}>
+                    <tr
+                      data-kind={kind}
+                      className={cn(
+                        // The row has its color too: columns can end between two pixels, and the card would show there.
+                        "group/row bg-(--row)",
+                        kind === "headline" ? "[--row:var(--data-soft)]" : !loading && "hover:[--row:color-mix(in_srgb,var(--muted)_55%,var(--card))]",
+                      )}
+                    >
+                      <th scope="row" className={cn(labelCell, height, both || noted ? cn("align-top", gap ? "pt-4" : "pt-2", split && !noted && cn("@min-[700px]:align-middle", gap ? "@min-[700px]:pt-2" : "@min-[700px]:pt-0")) : cn("align-middle", gap && "pt-2"), "font-normal", rule)} style={depth ? { paddingLeft: 16 + depth * 16 } : undefined}>
+                        {row.label === "" && loading ? <Skeleton height={12} width={`${[62, 48, 70, 54][r % 4]}%`} className="mt-1" /> : <RowName row={row} kind={kind} open={open} onToggle={() => toggle(row.key)} hintId={`${hintId}-r${r}`} />}
+                      </th>
+                      {drawn.map((d, i) => {
+                        const at = columns.indexOf(d.column);
+                        const text = printed[r][at];
+                        return (
+                          <td
+                            key={d.key}
+                            className={cn("bg-(--row) p-0", !d.column.pinned && "relative", d.column.pinned && cn(pinned, "z-10"), d.wide && hidden, line(d, i) && "border-l border-l-border", rule)}
+                            style={place(d, i)}
+                          >
+                            {loading || text.loading ? (
+                              <span className={cn("absolute inset-0 flex flex-col items-end", edge(i), seat(gap, noted))}>
+                                <span className="sr-only">Loading</span>
+                                <Skeleton height={10} width={d.column.change || d.part === "beside" ? 36 : 44} className={cn(both && "mt-1", kind === "headline" && "bg-foreground/8")} />
+                                {both && d.part === "main" && !d.column.change && <Skeleton height={8} width={30} className={cn("mt-2", d.column.beside && "@min-[700px]:hidden", kind === "headline" && "bg-foreground/8")} />}
+                              </span>
+                            ) : d.part === "beside" ? (
+                              text.under && (
+                                <span className={cn("absolute inset-0 flex flex-col items-end whitespace-nowrap leading-4.5", edge(i), seat(gap, noted), text.underTone ? CHANGE_TONE_CLASS[text.underTone] : "text-muted-foreground", RESULT.has(kind) && text.underTone && text.underTone !== "neutral" && "font-medium")}>{text.under}</span>
+                              )
+                            ) : (
+                              figure(row, d.column, text, gap, noted, i)
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                    {open && row.control != null && (
+                      <tr>
+                        <td colSpan={narrowAt.length + 1} className="p-0">
+                          <div className="sticky left-0 flex w-(--full) items-center py-2 pr-4" style={{ paddingLeft: 32 + depth * 16 }}>
+                            {row.control}
+                          </div>
+                        </td>
+                        {drawn.length > narrowAt.length && <td colSpan={drawn.length - narrowAt.length} className={cn("p-0", hidden)} />}
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </FigureGridProvider>
+      </div>
+      {(columns.some((c) => c.hint) || shown.some(({ row }) => row.hint)) && (
+        <div hidden>
+          {columns.map((c, i) => c.hint && <span key={`c${i}`} id={`${hintId}-c${i}`}>{c.hint}</span>)}
+          {shown.map(({ row }, r) => row.hint && <span key={`r${r}`} id={`${hintId}-r${r}`}>{row.hint}</span>)}
         </div>
-        {(columns.some((c) => c.hint) || shown.some(({ row }) => row.hint)) && (
-          <div hidden>
-            {columns.map((c, i) => c.hint && <span key={`c${i}`} id={`${hintId}-c${i}`}>{c.hint}</span>)}
-            {shown.map(({ row }, r) => row.hint && <span key={`r${r}`} id={`${hintId}-r${r}`}>{row.hint}</span>)}
-          </div>
-        )}
-      </section>
-    </Grows>
+      )}
+    </section>
   );
 }
 

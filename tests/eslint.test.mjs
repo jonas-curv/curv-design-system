@@ -79,7 +79,7 @@ test('presets: default keeps the older rules as errors and starts the new ones a
   assert.deepEqual(severity(strict), { 'curv/no-uppercase-utility': 2, 'curv/no-arbitrary-text-size': 2, 'curv/no-wide-tracking': 2 });
   assert.deepEqual(severity(migration), { 'curv/no-uppercase-utility': 1, 'curv/no-arbitrary-text-size': 1, 'curv/no-wide-tracking': 1 });
   for (const config of [curv, strict, migration]) {
-    assert.deepEqual(Object.keys(config[0].rules).sort(), ['curv/no-arbitrary-text-size', 'curv/no-border-and-shadow', 'curv/no-hand-made-number', 'curv/no-hand-tinted-pill', 'curv/no-hyphen-minus', 'curv/no-odd-radius', 'curv/no-odd-spacing', 'curv/no-palette-utility', 'curv/no-raw-hex', 'curv/no-raw-recharts', 'curv/no-uppercase-utility', 'curv/no-wide-tracking']);
+    assert.deepEqual(Object.keys(config[0].rules).sort(), ['curv/no-arbitrary-text-size', 'curv/no-border-and-shadow', 'curv/no-hand-made-number', 'curv/no-hand-tinted-pill', 'curv/no-hyphen-minus', 'curv/no-odd-radius', 'curv/no-odd-spacing', 'curv/no-palette-utility', 'curv/no-raw-hex', 'curv/no-raw-recharts', 'curv/no-uppercase-utility', 'curv/no-wide-tracking', 'curv/no-zoom']);
   }
 });
 
@@ -261,4 +261,35 @@ test('existing: a file an app already had keeps its rule off, brackets in its pa
   const at = (filename) => rules(new Linter({ configType: 'flat' }).verify('import { LineChart } from "recharts"; const a = `$${n.toFixed(2)}`;', config, { filename }));
   assert.deepEqual(at('app/(app)/deals/[id]/chart.tsx'), ['curv/no-hand-made-number']);
   assert.deepEqual(at('app/(app)/deals/i/chart.tsx'), ['curv/no-raw-recharts', 'curv/no-hand-made-number']);
+});
+
+// ── New in 0.17.0 ───────────────────────────────────────────────────────────
+
+test('no-zoom: an error in every preset, for a part of a page in code and in a stylesheet', () => {
+  const zoomed = [
+    'export const A = () => <div style={{ zoom: 1.4 }} />;',
+    'export const A = ({ on }) => <div style={on ? { "zoom": "var(--scale)" } : undefined} />;',
+    jsx('min-[2200px]:[zoom:1.4]'),
+    jsx('2xl:zoom-[1.4]'),
+    jsx('zoom-125'),
+    'export function grow(el) { el.style.zoom = "1.4"; }',
+  ];
+  for (const config of [curv, strict, migration]) {
+    for (const code of zoomed) {
+      const messages = lint(code, config);
+      assert.deepEqual(messages.map((m) => [m.ruleId, m.severity]), [['curv/no-zoom', 2]], code);
+    }
+  }
+  for (const ok of [
+    jsx('animate-in zoom-in-95 data-[state=closed]:zoom-out-95'),
+    'export const A = () => <Map options={{ zoom: 4 }} />;',
+    'export const view = { zoom: 1 };',
+    'document.documentElement.style.zoom = "1.1";',
+  ]) assert.deepEqual(rules(lint(ok)), [], ok);
+
+  const css = (text) => new Linter().verify(text, migration, { filename: 'app/statements.css' }).map((m) => [m.ruleId, m.severity, m.line]);
+  assert.deepEqual(css('.a { color: red }\n@media (min-width: 2200px) {\n  .b { zoom: 1.4 }\n}'), [['curv/no-zoom', 2, 3]]);
+  assert.deepEqual(css('.a {\n  & .b { color: red }\n  zoom: var(--stmt-zoom);\n}'), [['curv/no-zoom', 2, 3]]);
+  assert.deepEqual(css('/* zoom: 1.4 */ .a { --ui-zoom: 1; animation: zoom-in 1s }'), []);
+  assert.deepEqual(css('@layer base { html { color: red; zoom: var(--ui-zoom, 1); } }'), [], 'the whole app at once, by choice');
 });

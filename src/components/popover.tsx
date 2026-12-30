@@ -3,7 +3,6 @@
 import * as React from "react";
 import { Popover as P } from "@base-ui/react/popover";
 import { cn } from "../lib/cn";
-import { usePopupSize } from "./number-part";
 
 /**
  * Popover (base-ui) — a click-triggered floating panel for richer content than a
@@ -46,7 +45,6 @@ export interface PopoverProps {
 }
 
 export function Popover({ trigger, anchor, children, side = "bottom", align = "center", sideOffset = 6, open, defaultOpen, onOpenChange, keepFocus, initialFocus, className, "aria-label": ariaLabel }: PopoverProps) {
-  const size = usePopupSize();
   const popup = React.useRef<HTMLDivElement>(null);
   return (
     <P.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
@@ -54,13 +52,12 @@ export function Popover({ trigger, anchor, children, side = "bottom", align = "c
       <P.Portal>
         <P.Positioner side={side} align={align} sideOffset={sideOffset} anchor={anchor} className="z-50 transition-none">
           <P.Popup
-            {...size}
             ref={popup}
             aria-label={ariaLabel}
             initialFocus={keepFocus ? false : initialFocus && ((by) => (by === "touch" ? popup.current : (initialFocus.current ?? true)))}
             finalFocus={keepFocus ? false : undefined}
             className={cn(
-              "max-w-[min(24rem,var(--available-width)/var(--number-scale,1))] origin-[var(--transform-origin)] rounded-lg border border-border bg-popover p-3 text-body text-popover-foreground shadow-lg outline-none",
+              "max-w-[min(24rem,var(--available-width))] origin-[var(--transform-origin)] rounded-lg border border-border bg-popover p-3 text-body text-popover-foreground shadow-lg outline-none",
               "transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]",
               "data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-100",
               "motion-safe:data-[starting-style]:scale-95 motion-safe:data-[ending-style]:scale-95",

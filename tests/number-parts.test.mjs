@@ -1002,66 +1002,16 @@ test('a result tile can have a card, and a marker of its own beside its figure',
 
 /* ---- a very wide screen ---- */
 
-const GROWS = '[data-number-part]';
 const TILES = [{ key: 'cm', label: 'CM', value: 5_000 }, { key: 'units', label: 'Units', value: 90, unit: 'count' }];
 const chart = (props) => h(ds.NumberChart, { label: 'Sales', periods: THREE, periodNames: FULL, metric: { label: 'Sales', values: [1, 2, 3] }, ...props });
 
-test('every number part grows on a very wide screen, and theme.css holds the one rule', async () => {
-  const css = readFileSync(new URL('../theme.css', import.meta.url), 'utf8').replace(/\s+/g, ' ');
-  assert.match(css, /@media \(min-width: 2200px\) \{ \[data-number-part\] \{ --number-scale: 1\.4; --number-plot: 230px; zoom: 1\.4; \} \[data-number-part\] \[data-number-part\] \{ zoom: 1; \} \}/);
-  const parts = {
-    ChartCard: h(ds.ChartCard, { tiles: h(ds.SelectorTiles, { items: TILES, selected: ['cm'], onSelectedChange() {} }) }, chart()),
-    SelectorTiles: h(ds.SelectorTiles, { items: TILES, selected: ['cm'], onSelectedChange() {} }),
-    SummaryTiles: h(ds.SummaryTiles, { items: TILES }),
-    NumberChart: chart(),
-    BreakdownCard: h(ds.BreakdownCard, { title: 'By country', nameLabel: 'Country', valueLabel: 'Revenue', views: ['table'], items: [{ key: 'us', label: 'US', value: 5 }] }),
-    StatementTable: h(ds.StatementTable, { 'aria-label': 'Statement', columns: [{ key: 'jan', label: 'Jan' }], rows: [{ key: 'rev', label: 'Revenue', cells: { jan: { value: 5 } } }] }),
-    ControlRow: h(ds.ControlRow, { title: 'Sales' }),
-  };
-  for (const [name, part] of Object.entries(parts)) {
-    assert.ok((await mount(part)).firstElementChild.matches(GROWS), name);
-    assert.equal((await mount(h(ds.UsualSize, null, part))).querySelector(GROWS), null, `${name} on a page that keeps its size`);
-  }
-  // Older charts and controls stand on many other pages. They stay as they are.
-  const plain = await mount(h(ds.ChartCard, { title: 'Stock' }, 'chart'));
-  assert.equal(plain.querySelector(GROWS), null);
-  assert.equal((await mount(h(ds.PeriodStepper, { label: 'Nov', previous: { label: 'Before' }, next: { label: 'After' } }))).querySelector(GROWS), null);
+test('no part of a page is enlarged on a wide screen: it would stop matching the sidebar and tabs around it', () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  for (const file of ['theme.css', 'dist/index.js']) assert.doesNotMatch(read(file).replace(/\/\*[\s\S]*?\*\//g, ''), /[\s{;"'](zoom|--number-scale)["']?\s*:/, file);
+  assert.match(read('theme.css').replace(/\s+/g, ' '), /@media \(min-width: 2200px\) \{ :root \{ --number-plot: 280px; \} \}/);
 });
 
-test('a popup is as large as the part it opens from', async () => {
-  const menu = h(ds.Popover, { defaultOpen: true, trigger: h('button', null, 'Open') }, h('i', { id: 'inside' }, 'x'));
-  const opened = async (node) => {
-    await mount(node);
-    const grows = document.getElementById('inside').closest(GROWS) !== null;
-    for (const root of mounted.splice(0)) await act(async () => { root.unmount(); });
-    return grows;
-  };
-  assert.equal(await opened(menu), false, 'on any page');
-  assert.equal(await opened(h(ds.ControlRow, { more: menu })), true, 'in the control row');
-  assert.equal(await opened(h(ds.NumberPart, null, menu)), true, "in a page's own part");
-  assert.equal(await opened(h(ds.UsualSize, null, h(ds.ControlRow, { more: menu }))), false, 'where nothing grows');
-});
-
-test('a drawer and a dialog keep one size, with the parts and menus in them', async () => {
-  for (const Box of [ds.Drawer, ds.Dialog]) {
-    await mount(h(ds.NumberPart, null, h(Box, { defaultOpen: true, title: 'Orders' }, h('i', { id: 'body' }), chart(), h(ds.Popover, { defaultOpen: true, trigger: h('button', null, 'Open') }, h('i', { id: 'inside' }, 'x')))));
-    assert.equal(document.getElementById('body').closest('[role=dialog]').querySelector(GROWS), null, 'the chart in it');
-    assert.equal(document.getElementById('inside').closest(GROWS), null, 'a menu in it');
-    for (const root of mounted.splice(0)) await act(async () => { root.unmount(); });
-  }
-});
-
-test('a hover card is as large as the table it opens from', async () => {
-  for (const [Place, want] of [[ds.NumberPart, true], [React.Fragment, false], [ds.UsualSize, false]]) {
-    const c = await mount(h(Place, null, h(ds.FigureHover, { card: h('i', { id: 'card' }, '$5') }, h('span', null, '$5'))));
-    await act(async () => { c.querySelector('span').dispatchEvent(new window.PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); });
-    await wait(400);
-    assert.equal(document.getElementById('card').closest(GROWS) !== null, want);
-    for (const root of mounted.splice(0)) await act(async () => { root.unmount(); });
-  }
-});
-
-test("a page's chart is at least 230 high there, a small one stays low", async () => {
+test("a page's chart is at least 280 high there, a small one stays low", async () => {
   const least = async (height) => [...(await mount(chart({ height }))).querySelectorAll('[aria-hidden]')].find((el) => el.style.height === `${height}px`).style.minHeight;
   assert.equal(await least(206), 'var(--number-plot, 0px)');
   assert.equal(await least(120), '');
@@ -1069,9 +1019,9 @@ test("a page's chart is at least 230 high there, a small one stays low", async (
   assert.deepEqual([waiting(228), waiting(142)], [true, false], 'the same while it loads');
 });
 
-test("a statement's heading stays under the page's own bar at any size", async () => {
+test("a statement's heading stays under the page's own bar", async () => {
   const c = await mount(h(ds.StatementTable, { 'aria-label': 'Statement', stickyTop: 56, columns: [{ key: 'jan', label: 'Jan' }], rows: [{ key: 'rev', label: 'Revenue', cells: { jan: { value: 5 } } }] }));
-  assert.equal(c.querySelector('section').style.getPropertyValue('--sticky-top'), 'calc(56px / var(--number-scale, 1))');
+  assert.equal(c.querySelector('section').style.getPropertyValue('--sticky-top'), '56px');
 });
 
 /* ---- a rare count, and the middle of the pie ---- */
@@ -1142,4 +1092,22 @@ test('every popup is placed at once, also in an app that gives everything a tran
     .flatMap((f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/<\w+\.Positioner\b[^>]*>/g)].map((m) => `${f}: ${m[0]}`));
   assert.ok(tags.length >= 9);
   assert.deepEqual(tags.filter((tag) => !/\btransition-none\b/.test(tag)), []);
+});
+
+test('a chart and its table stand side by side only where the page has room for both at laptop width', async () => {
+  const c = await mount(h(ds.ChartWithTable, { chart: h('p', null, 'chart'), table: h('p', null, 'table'), stickyTop: 56 }));
+  const [grid] = c.firstElementChild.children;
+  const [chart, table] = grid.children;
+  assert.equal(text(c), 'charttable', 'the chart first, stacked or not');
+  assert.match(grid.className, /@min-\[2160px\]\/figures:grid-cols-2/);
+  assert.match(grid.className, /@min-\[2160px\]\/figures:\[--number-plot:472px\]/, 'as high as ten rows');
+  assert.equal(grid.style.getPropertyValue('--chart-top'), '56px');
+  assert.match(chart.className, /figures:sticky/, 'in view beside a long table');
+  for (const half of [chart, table]) assert.match(half.className, /(^| )@container /, 'what stands in a half follows the half');
+
+  const wide = await mount(h(ds.ChartWithTable, { stacked: true, chart: 'chart', table: 'table' }));
+  assert.doesNotMatch(wide.innerHTML, /2160px/, 'a table with many columns keeps the whole width');
+  const alone = await mount(h(ds.ChartWithTable, { chart: false, table: 'table' }));
+  assert.equal(alone.firstElementChild.firstElementChild.children.length, 1, 'no empty half without a chart');
+  assert.doesNotMatch(alone.innerHTML, /2160px/);
 });

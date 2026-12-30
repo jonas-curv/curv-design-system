@@ -6,7 +6,6 @@ import { Card } from "./card";
 import { Skeleton } from "./skeleton";
 import type { StatDelta } from "./stat-card";
 import { USUAL_HEIGHT } from "./number-chart";
-import { Grows } from "./number-part";
 
 /** State handed to a render-prop `children` for legend show/hide. */
 export interface ChartCardState {
@@ -158,11 +157,9 @@ export function ChartCard({ title, value, delta, change, tiles, controls, legend
     );
   }
   return (
-    <Grows>
-      <Card className={className} aria-busy={loading || undefined}>
-        <div className="border-b border-border">{tiles}</div>
-        <div className="px-4 py-3">{body}</div>
-      </Card>
-    </Grows>
+    <Card className={className} aria-busy={loading || undefined}>
+      <div className="border-b border-border">{tiles}</div>
+      <div className="px-4 py-3">{body}</div>
+    </Card>
   );
 }

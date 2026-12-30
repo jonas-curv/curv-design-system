@@ -53,7 +53,6 @@ export { BreakdownCard, type BreakdownCardProps, type BreakdownCardItem, type Br
 export { FigureCard, SeriesMark, type FigureCardProps, type FigureCardRow, type FigureCardDifference, type FigureMark } from "./components/figure-card";
 export { TrendFigure, TrendCard, type TrendFigureProps, type TrendCardProps } from "./components/trend-figure";
 export { FigureHover, FigureGrid, type FigureHoverProps } from "./components/figure-hover";
-export { NumberPart, UsualSize } from "./components/number-part";
 export { ChangeFigure, ChangeTriangle, type ChangeFigureProps } from "./components/change-figure";
 export {
   StatementTable,
@@ -123,6 +122,7 @@ export {
 export { formatFigure, formatDifference, formatCompact, formatAxis, formatRatio, type FigureUnit } from "./lib/figure-format";
 export { CHANNEL_COLOR, SERIES_COLORS, SERIES_OTHER, partColors, seriesColor, type SeriesColor } from "./lib/series";
 export { ChartCard, type ChartCardProps, type ChartLegendItem, type ChartCardState } from "./components/chart-card";
+export { ChartWithTable, type ChartWithTableProps } from "./components/chart-with-table";
 export { DateRangePicker, type DateRangePickerProps, type DateRange, type DateRangeValue, type DateRangePreset } from "./components/date-range-picker";
 export { StatCard, StatGroup, BreakdownRow, type StatCardProps, type StatDelta } from "./components/stat-card";
 export { SummaryStrip, type SummaryStripProps, type SummaryStripItem } from "./components/summary-strip";

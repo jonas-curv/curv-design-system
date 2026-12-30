@@ -4,7 +4,6 @@ import * as React from "react";
 import { Dialog as D } from "@base-ui/react/dialog";
 import { cn } from "../lib/cn";
 import { Button } from "./button";
-import { UsualSize } from "./number-part";
 
 /**
  * Modal dialog (base-ui) — a centered `rounded-lg` surface over a themed scrim
@@ -49,37 +48,35 @@ export function Dialog({
     <D.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       {trigger ? <D.Trigger render={trigger} /> : null}
       <D.Portal>
-        <UsualSize>
-          <D.Backdrop
-            className={cn(
-              "fixed inset-0 z-50 bg-overlay",
-              "transition-opacity duration-200 ease-out",
-              "data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-150",
-            )}
-          />
-          <D.Popup
-            className={cn(
-              "fixed max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2",
-              // eslint-disable-next-line curv/no-border-and-shadow -- a floating surface keeps its elevation as it was
-              "rounded-lg border border-border bg-card p-4 text-card-foreground shadow-card outline-none",
-              // Modals scale from center (not the trigger); exit is quicker.
-              "transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]",
-              "data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-150",
-              "motion-safe:data-[starting-style]:scale-95 motion-safe:data-[ending-style]:scale-95",
-            )}
-          >
-            <D.Title className="text-section font-semibold tracking-tight text-foreground text-balance">
-              {title}
-            </D.Title>
-            {description ? (
-              <D.Description className="mt-1.5 text-body leading-relaxed text-muted-foreground text-pretty">
-                {description}
-              </D.Description>
-            ) : null}
-            {children ? <div className="mt-4 text-body text-foreground">{children}</div> : null}
-            {footer ? <div className="mt-4 flex flex-wrap items-center justify-end gap-2">{footer}</div> : null}
-          </D.Popup>
-        </UsualSize>
+        <D.Backdrop
+          className={cn(
+            "fixed inset-0 z-50 bg-overlay",
+            "transition-opacity duration-200 ease-out",
+            "data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-150",
+          )}
+        />
+        <D.Popup
+          className={cn(
+            "fixed max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2",
+            // eslint-disable-next-line curv/no-border-and-shadow -- a floating surface keeps its elevation as it was
+            "rounded-lg border border-border bg-card p-4 text-card-foreground shadow-card outline-none",
+            // Modals scale from center (not the trigger); exit is quicker.
+            "transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]",
+            "data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-150",
+            "motion-safe:data-[starting-style]:scale-95 motion-safe:data-[ending-style]:scale-95",
+          )}
+        >
+          <D.Title className="text-section font-semibold tracking-tight text-foreground text-balance">
+            {title}
+          </D.Title>
+          {description ? (
+            <D.Description className="mt-1.5 text-body leading-relaxed text-muted-foreground text-pretty">
+              {description}
+            </D.Description>
+          ) : null}
+          {children ? <div className="mt-4 text-body text-foreground">{children}</div> : null}
+          {footer ? <div className="mt-4 flex flex-wrap items-center justify-end gap-2">{footer}</div> : null}
+        </D.Popup>
       </D.Portal>
     </D.Root>
   );

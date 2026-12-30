@@ -7,6 +7,7 @@ import {
   CHANNEL_COLOR,
   ChartCard,
   ChartViewSwitch,
+  ChartWithTable,
   DataTable,
   Drawer,
   FigureCard,
@@ -17,7 +18,6 @@ import {
   formatDifference,
   formatFigure,
   NumberChart,
-  NumberPart,
   Popover,
   RatingPill,
   SelectorTiles,
@@ -95,38 +95,34 @@ export function NumberPageDemo({ loading, start = "stacked", hub = true }: { loa
   const [view, setView] = React.useState<NumberChartView>(start);
   const metric = METRICS[picked[0]];
   const second = picked[1] ? METRICS[picked[1]] : null;
-  return (
-    <div className="grid w-full gap-3">
-      <ChartCard
-        tiles={
-          <SelectorTiles
-            loading={loading}
-            selected={picked}
-            onSelectedChange={setPicked}
-            items={Object.entries(METRICS).map(([key, m]) => ({ key, label: m.label, unit: m.unit, good: m.good, value: TOTALS[key][0], previous: TOTALS[key][1] }))}
-          />
-        }
-        controls={<ChartViewSwitch value={view === "stacked" && !metric.parts ? "columns" : view} onValueChange={setView} stackedLabel={metric.parts && "By channel"} />}
-      >
-        <NumberChart
-          label={`${metric.label} by day`}
-          periods={PERIODS}
-          periodNames={NAMES}
-          previousPeriodNames={BEFORE}
-          metric={metric}
-          second={second}
-          view={view === "stacked" && !metric.parts ? "columns" : view}
+  const chart = (
+    <ChartCard
+      tiles={
+        <SelectorTiles
           loading={loading}
+          selected={picked}
+          onSelectedChange={setPicked}
+          items={Object.entries(METRICS).map(([key, m]) => ({ key, label: m.label, unit: m.unit, good: m.good, value: TOTALS[key][0], previous: TOTALS[key][1] }))}
         />
-      </ChartCard>
-      {hub && (
-        <>
-          <NumberPart>
-            <ProductsDemo loading={loading} />
-          </NumberPart>
-          <BreakdownDemo loading={loading} />
-        </>
-      )}
+      }
+      controls={<ChartViewSwitch value={view === "stacked" && !metric.parts ? "columns" : view} onValueChange={setView} stackedLabel={metric.parts && "By channel"} />}
+    >
+      <NumberChart
+        label={`${metric.label} by day`}
+        periods={PERIODS}
+        periodNames={NAMES}
+        previousPeriodNames={BEFORE}
+        metric={metric}
+        second={second}
+        view={view === "stacked" && !metric.parts ? "columns" : view}
+        loading={loading}
+      />
+    </ChartCard>
+  );
+  return (
+    <div className="grid w-full gap-4">
+      {hub ? <ChartWithTable chart={chart} table={<ProductsDemo loading={loading} />} /> : chart}
+      {hub && <BreakdownDemo loading={loading} />}
     </div>
   );
 }

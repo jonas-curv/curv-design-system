@@ -3,7 +3,6 @@
 import * as React from "react";
 import { Select as S } from "@base-ui/react/select";
 import { cn } from "../lib/cn";
-import { usePopupSize } from "./number-part";
 
 /**
  * Select — a styled dropdown (base-ui), matching our menus, not the native OS
@@ -35,7 +34,6 @@ export function Select({
   id,
   className,
 }: SelectProps) {
-  const size = usePopupSize();
   return (
     <S.Root
       items={items}
@@ -60,7 +58,7 @@ export function Select({
       </S.Trigger>
       <S.Portal>
         <S.Positioner side="bottom" align="start" sideOffset={6} alignItemWithTrigger={false} className="z-50 transition-none">
-          <S.Popup {...size} className="max-h-[min(24rem,var(--available-height)/var(--number-scale,1))] min-w-[calc(var(--anchor-width)/var(--number-scale,1))] overflow-y-auto rounded-lg border border-border bg-popover p-1 text-body text-popover-foreground shadow-lg outline-none">
+          <S.Popup className="max-h-[min(24rem,var(--available-height))] min-w-[var(--anchor-width)] overflow-y-auto rounded-lg border border-border bg-popover p-1 text-body text-popover-foreground shadow-lg outline-none">
             {items.map((it) => (
               <S.Item
                 key={it.value}
