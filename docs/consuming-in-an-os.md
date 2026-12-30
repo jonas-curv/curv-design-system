@@ -282,6 +282,15 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.17.3
+
+House rules only. No code changes and nothing looks different after vendoring.
+
+**On your page:** the tab line holds tabs and their counts only. Every other control goes on one
+row right under it, with the main action last. The [house rules](house-rules.md#space-and-size)
+have the order, and new rows for sort and grouping, a filter shown twice and the Views menu.
+Follow them on new pages and on a page you are changing anyway.
+
 ## Upgrading to 0.17.2
 
 **Looks different after vendoring:** from 2200 pixels wide a page's chart of 176 or more is at

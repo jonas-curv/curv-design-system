@@ -374,12 +374,16 @@ A page reached from the sidebar (an **index page**: Deals, Creators, Cash)
 shows **no visible title, count, eyebrow or description**: the sidebar's active
 row already says where you are. It opens on **ONE control row**, `PageToolbar`:
 
-    views (SegmentedControl) · search (Input, w-60) · filter · ─ spacer ─ · columns · Export · primary action
+    views (SegmentedControl) · search (Input, w-60) · filter · sort · ─ spacer ─ · columns · Export · primary action
 
 Every control is 36 tall (`h-9`), 8 apart (`gap-2`); the row wraps on a narrow
 window; the primary action is last. `PageToolbar` renders a visually hidden
 `<h1>` with the page name for screen readers. The content starts 16 below the
 row (`mt-4`). Counts live in the table footer, not next to a title.
+
+On a page with tabs, the same row sits right under them: the tab line holds tabs and
+their counts only, never a button, menu or switch. What goes in the row, and what gives
+way first when it is tight, is in the [house rules](house-rules.md#space-and-size).
 
 A **detail page** (one deal, one creator) keeps a title: `PageHeader`, 20 / 600
 (`text-xl font-semibold tracking-tight`), an optional status `Badge`, and its

@@ -99,7 +99,8 @@ off-colour, or with a hand-rolled `bg-neutral-100` shell.*
      icons, counts, nested items, the 56px rail), `PageContainer` (1280 default,
      `narrow` 720, `wide` 1600, `bleed` full width; sides 24, top 28),
      `PageToolbar` (how an **index page** opens: no visible title, a hidden h1,
-     ONE 36px control row — views · search · filter … Export · primary action),
+     ONE 36px control row — views · search · filter · sort … Export · primary
+     action; under `Tabs` the same row, and nothing but tabs on the tab line),
      `PageHeader` (a **detail page**'s 20 / 600 title + badge + an `actions`
      slot — it hosts controls, doesn't hardcode them), `Card`.
    - **Navigation:** `Tabs` (view-navigation — switching between distinct
