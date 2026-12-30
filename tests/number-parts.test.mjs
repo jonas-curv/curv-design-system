@@ -1217,6 +1217,14 @@ test('a value written in the middle of the plot stands off the other line, on th
   assert.doesNotMatch(endOf(c, 'previous').className, /\bbg-card\b/, 'one at the end of the plot needs none');
 });
 
+test('a last value right on a target stands off the target line, which runs to the edge of the plot', async () => {
+  const target = { label: 'x', periods: year, view: 'line', endValues: true, metric: { label: 'x', values: year.map((_, i) => 5_000 * (i + 1)), fixed: { label: 'Target', value: 60_000 } } };
+  const label = endOf(await mount(h(ds.NumberChart, target)), 'current');
+  const plain = endOf(await mount(h(ds.NumberChart, { ...target, metric: { ...target.metric, fixed: { label: 'Target', value: 20_000 } } })), 'current');
+  assert.ok(Math.abs(topOf(label) - topOf(plain)) >= 12, `label at ${topOf(label)}, line at ${topOf(plain)}`);
+  assert.match(label.className, /\bbg-card\b/, 'readable where there is no room to move');
+});
+
 test('with room kept for a second figure the end value has its room too', () => {
   const html = renderToString(h(ds.NumberChart, { label: 'x', periods: months, view: 'line', endValues: true, second: null, metric: { label: 'x', values: [1, 2, 3, 1_234_567] } }));
   assert.match(html, /margin-right:max\(var\(--right\), 14px, \d\dpx\)/);

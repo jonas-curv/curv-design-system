@@ -873,7 +873,9 @@ export function NumberChart({
   function drawEnds() {
     const px = (i: number) => (i + 0.5) * columnWidth;
     const py = (v: number) => (y(v) / 100) * height;
-    const drawnLines = [lineValues, metric.previous, metric.plan, metric.fixed && periods.map(() => metric.fixed!.value)].flatMap((values) => (values ? lineRuns(values, px, py) : []));
+    const drawnLines = [lineValues, metric.previous, metric.plan].flatMap((values) => (values ? lineRuns(values, px, py) : []));
+    // A target runs from edge to edge, so on past the last period, where that one's value stands.
+    if (metric.fixed) drawnLines.push([0, count * columnWidth].map((left, index) => ({ index, x: left, y: py(metric.fixed!.value) })));
     const tops = endLabelTops(
       ends.map((e) => ({ x: px(e.index), y: py(e.value) })),
       endWidth,
@@ -881,8 +883,8 @@ export function NumberChart({
       drawnLines,
     );
     return ends.map((e, i) => {
-      // In the middle of the plot, other lines can run behind it.
-      const inside = e.index < count - 1;
+      // In the middle of the plot, or beside a target, a line can run behind it.
+      const inside = e.index < count - 1 || !!metric.fixed;
       return (
         <span
           key={e.key}
