@@ -1081,9 +1081,9 @@ Data display.
   the right: view, `$`/`%`, export, also where the row folds. Everything that narrows the page is in the one
   Filter button, which counts what is on; a long list in it has a `search`. A page's own views can lead the row as
   a `SegmentedNav`. On a phone the period, filter and export share the first line.
-- **No color key, with one exception.** A report that holds two years against each
-  other over time shows a small year key beside the title (`ReportChart`, `years`).
-  Everywhere else there is none: pointing at a column names everything in it, two
+- **No color key.** Not for two years against each other either: the solid line is
+  now, the dashed one the year before (`ReportChart`, `years` names them on hover).
+  Pointing at a column names everything in it, two
   periods side by side with each channel, or one figure against its plan or last year. On a
   phone a tap opens it over the chart; the arrow keys walk through it; a screen
   reader gets a table.

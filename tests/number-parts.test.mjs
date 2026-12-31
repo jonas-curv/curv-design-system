@@ -1165,11 +1165,11 @@ test('PeriodComparison writes each difference, and Unavailable for what is not k
   assert.equal(text(rate), 'xd12.4%vs+1.5 pts', 'points are the change: no percentage beside them');
 });
 
-test('ReportChart opens as a line with its year key, and the switch turns it into columns', async () => {
+test('ReportChart opens as a line without a year key, and the switch turns it into columns', async () => {
   const seen = [];
   const c = await mount(h(ds.ReportChart, { periods: months, years: { current: '2026', previous: '2025' }, onViewChange: (v) => seen.push(v), metric: { label: 'Gross profit', values: [1, 2, 3, 4], previous: [4, 3, 2, 1] } }));
   assert.equal(c.querySelector('[role=heading]').textContent, 'Gross profit');
-  assert.match(text(c), /20262025/);
+  assert.equal(text(c.querySelector('[role=heading]').parentElement), 'Gross profit', 'the two years are not named beside the title');
   assert.ok(c.querySelector('path[data-area]') && endOf(c, 'current'));
   await click(c.querySelector('[aria-label="Columns"]'));
   assert.deepEqual(seen, ['columns']);
@@ -1237,15 +1237,6 @@ test('a last value right on a target stands off the target line, which runs to t
 test('with room kept for a second figure the end value has its room too', () => {
   const html = renderToString(h(ds.NumberChart, { label: 'x', periods: months, view: 'line', endValues: true, second: null, metric: { label: 'x', values: [1, 2, 3, 1_234_567] } }));
   assert.match(html, /margin-right:max\(var\(--right\), 14px, \d\dpx\)/);
-});
-
-test('the earlier year has no key where the chart does not draw it', async () => {
-  const base = { periods: months, years: { current: '2026', previous: '2025' }, metric: { label: 'x', values: [1, 2, 3, 4], previous: [4, 3, 2, 1] } };
-  const key = async (more) => text((await mount(h(ds.ReportChart, { ...base, ...more }))).querySelector('[role=heading]').parentElement);
-  assert.match(await key({}), /20262025/);
-  for (const more of [{ more: [{ label: 'y', values: [1, 1, 1, 1] }] }, { scale: 'own' }, { drawPrevious: false }]) {
-    assert.doesNotMatch(await key(more), /2025/, Object.keys(more)[0]);
-  }
 });
 
 test('the exact amount and the detail open in the card, on hover, focus and a tap', async () => {

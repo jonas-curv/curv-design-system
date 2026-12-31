@@ -1894,7 +1894,7 @@ const byPo = (line) => line.po;
     group: "Data display",
     isNew: true,
     summary:
-      "A whole reporting page from ready parts: a short date and compare on top, the figures as tiles, one chart with its year key, line or columns and grain, and the open month compared over the same days under it.",
+      "A whole reporting page from ready parts: a short date and compare on top, the figures as tiles, one chart with line or columns and its grain, and the open month compared over the same days under it.",
     usage: `import { ControlRow, DateRangePicker, ReportChart, SelectorTiles } from "@curvgroup/design-system";
 
 <ReportChart
