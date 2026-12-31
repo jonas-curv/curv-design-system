@@ -282,6 +282,13 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.18.3
+
+House rules only. No code changes and nothing looks different after vendoring.
+
+**On your page:** the row under the tabs stays one row down to a 1280 window with the sidebar open.
+A date sits right after search. A filter that no longer fits moves into Filter, and shows there only.
+
 ## Upgrading to 0.18.2
 
 House rules only. No code changes and nothing looks different after vendoring.

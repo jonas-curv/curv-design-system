@@ -376,8 +376,8 @@ row already says where you are. It opens on **ONE control row**, `PageToolbar`:
 
     views (SegmentedControl) · search (Input, w-60) · filter · sort · ─ spacer ─ · columns · Export · primary action
 
-Every control is 36 tall (`h-9`), 8 apart (`gap-2`); the row wraps on a narrow
-window; the primary action is last. `PageToolbar` renders a visually hidden
+Every control is 36 tall (`h-9`), 8 apart (`gap-2`); the row stays one row down to a
+1280 window; the primary action is last. `PageToolbar` renders a visually hidden
 `<h1>` with the page name for screen readers. The content starts 16 below the
 row (`mt-4`). Counts live in the table footer, not next to a title.
 
