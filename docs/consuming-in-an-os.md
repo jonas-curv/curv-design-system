@@ -282,6 +282,15 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.18.4
+
+Nothing to change, and nothing looks different after vendoring.
+
+**Faster:** opening a tooltip, menu or drawer no longer restyles the whole page. The Lucide line rule in
+`theme.css` did that. Any one rule of the same shape in your app brings the cost back: `:has()` on a parent with
+the styled element left open, as in `.card:has(.x) *` or a Tailwind `group-has-*` / `peer-has-*` class. Set a data
+attribute on the parent, or select from a sibling (`[svg~&]:col-start-2`).
+
 ## Upgrading to 0.18.3
 
 House rules only. No code changes and nothing looks different after vendoring.

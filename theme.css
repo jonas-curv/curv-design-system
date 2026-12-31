@@ -327,14 +327,19 @@
  * Left alone: a page that holds an element marked `data-curv-icons="keep"` (put it
  * on a customer-facing layout; popups at the page root are covered too), phones (below md they stay as they are), anything inside an
  * element marked `data-curv-chrome` (the top bar and sidebar), and a check
- * inside a checkbox, which has to stay strong enough to read. */
+ * inside a checkbox, which has to stay strong enough to read.
+ *
+ * Two rules on purpose. The page check (`:has()`) only marks the icon, and the shapes inside
+ * read the mark. A rule with `:has()` on a parent that ends in `*` makes Chrome restyle
+ * every element on the page each time a tooltip, menu or drawer opens. */
 @layer base {
   @media (min-width: 48rem) {
     :root:not(:has([data-curv-icons="keep"])) svg.lucide:not([data-curv-chrome] *, [role="checkbox"] *) {
+      --curv-icon-effect: non-scaling-stroke;
       stroke-width: 1.25px;
     }
-    :root:not(:has([data-curv-icons="keep"])) svg.lucide:not([data-curv-chrome] *, [role="checkbox"] *) * {
-      vector-effect: non-scaling-stroke;
+    svg.lucide:not([data-curv-chrome] *, [role="checkbox"] *) * {
+      vector-effect: var(--curv-icon-effect, revert-layer);
     }
   }
 }
