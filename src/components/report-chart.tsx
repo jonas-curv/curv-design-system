@@ -4,14 +4,14 @@ import * as React from "react";
 import { cn } from "../lib/cn";
 import { usePhone } from "../lib/use-phone";
 import { ChartCard } from "./chart-card";
-import { SeriesMark } from "./figure-card";
 import { ChartViewSwitch, NumberChart, metricDefaults, type NumberChartProps, type NumberChartView } from "./number-chart";
 import { PeriodComparison, type PeriodComparisonProps } from "./period-comparison";
 
 /**
- * ReportChart: the chart of a reporting page, ready made. The figure's name and a
- * small year key, line or columns and the grain at the right, the chart with its
- * soft fill and end values, and the open period's comparison under it.
+ * ReportChart: the chart of a reporting page, ready made. The figure's name, line
+ * or columns and the grain at the right, the chart with its soft fill and end
+ * values, and the open period's comparison under it. The two years have no key:
+ * the solid line is now, the dashed one the year before, and hover names both.
  *
  * <ReportChart
  *   metric={{ label: "Gross profit", values, previous }}
@@ -26,7 +26,7 @@ export interface ReportChartProps extends Omit<NumberChartProps, "label" | "view
   title?: string;
   /** The chart's accessible name. Default: the title. */
   label?: string;
-  /** The key beside the title, when the chart holds one year against another: "2026", "2025". */
+  /** What hover and a screen reader call the two years, when the chart holds one against another: "2026", "2025". Never drawn. */
   years?: { current: string; previous?: string };
   view?: Extract<NumberChartView, "columns" | "line">;
   /** Default `"line"`. */
@@ -48,36 +48,15 @@ export function ReportChart({ title, label, years, view: given, defaultView = "l
   const [own, setOwn] = React.useState<"columns" | "line">(defaultView);
   const view = given ?? own;
   const heading = title ?? metric.label;
-  const color = metric.color ?? "var(--data-1)";
-  // Only where the chart draws it: not beside other figures, and not when told to leave it off.
-  const compared = !!years?.previous && !!metric.previous?.some((v) => v != null) && chart.drawPrevious !== false && !chart.more?.length && chart.scale !== "own";
-  // The earlier period's lighter shade of a brand or channel color, as the chart draws it.
-  const shades = metric.color
-    ? ({ "--data-prev": `color-mix(in srgb, ${color} 45%, var(--card))`, "--data-prev-edge": `color-mix(in srgb, ${color} 75%, var(--card))` } as React.CSSProperties)
-    : undefined;
   return (
     <ChartCard
       className={cn("min-w-0", className)}
       wrapControls
       title={
-        <span className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-1">
+        <span className="flex min-h-8 items-center">
           <span role="heading" aria-level={2} className="font-semibold text-foreground">
             {heading}
           </span>
-          {years && (
-            <span className="flex items-center gap-3 text-caption" style={shades}>
-              <span className="inline-flex items-center gap-1.5">
-                <SeriesMark kind={view === "line" ? "line" : "column"} color={color} />
-                {years.current}
-              </span>
-              {compared && (
-                <span className="inline-flex items-center gap-1.5">
-                  <SeriesMark kind={view === "line" ? "dash" : "previous"} />
-                  {years.previous}
-                </span>
-              )}
-            </span>
-          )}
         </span>
       }
       controls={

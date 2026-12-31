@@ -56,7 +56,7 @@ It is fine tuning: calmer, not different. Nobody should have to relearn a screen
 | Controls over a page's figures | One `ControlRow`: period, filter, compare at the left, view, `$`/`%`, export at the right. |
 | Financial statement or month grid | `StatementTable`. Only results carry a dollar sign, and only results are green or red. No tinted cells. |
 | Chart over a page's figures | `NumberChart` in a `ChartCard`, with `SelectorTiles` or `SummaryTiles` over it. No color key: the card on hover names everything. |
-| Year key | Only where a report holds two years against each other over time: small, beside the title (`ReportChart`, `years`). |
+| Two years in one chart | No key: solid is now, dashed is the year before. Hover names both (`ReportChart`, `years`). |
 | Reporting page | Start from the [recipe](design-system.md#reporting-page): `ControlRow`, `SelectorTiles`, `ReportChart`. |
 | Date and compare on a report | The button reads YTD, QTD, MTD, WTD (`shortLabel`). Compare is its own short menu. |
 | Chart choices on a report | Line or columns, nothing else. No "Chart options" menu. |
