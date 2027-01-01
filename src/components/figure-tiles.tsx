@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "../lib/cn";
 import { CHANGE_TONE_CLASS, type ChangeTone, type ChangeUnit, type FigureChange, type MetricDirection } from "../lib/change";
 import { formatFigure, type FigureUnit } from "../lib/figure-format";
-import { keepColors, seriesColor, type SeriesColor } from "../lib/series";
+import { keepColors, SECOND_COLOR, seriesColor, type SeriesColor } from "../lib/series";
 import { ChangeFigure } from "./change-figure";
 import { EMPTY } from "./data-table/format";
 import { FigureHover } from "./figure-hover";
@@ -41,7 +41,7 @@ export interface SelectorTile {
   unit?: FigureUnit;
   /** Other decimals than the unit has: a click rate of "1.24%". */
   digits?: number;
-  /** What it is drawn in when it is picked: its line's color, or `"var(--foreground)"` for the ink line. Default by its place. */
+  /** What it is drawn in when it is picked: its line's color, or `SECOND_COLOR` for the gray second figure. Default by its place. */
   color?: SeriesColor;
   /** The earlier figure, for the change beside it. */
   previous?: number | null;
@@ -70,7 +70,7 @@ export interface SelectorTile {
 
 /**
  * SelectorTiles: the page's figures, and what the chart shows. Pick one or two:
- * the first in blue, the second in ink. Picking a third replaces the second, and
+ * the first in blue, the second in gray. Picking a third replaces the second, and
  * the last one picked cannot be taken away, so the chart is never empty.
  *
  * With `max` over two each picked tile has a color of its own, the one of its line
@@ -80,7 +80,7 @@ export interface SelectorTile {
  */
 export interface SelectorTilesProps {
   items: SelectorTile[];
-  /** One or two keys; the first is the chart's columns, the second its ink line. */
+  /** One or two keys; the first is the chart's main figure, the second the gray one on the right axis. */
   selected: readonly string[];
   /** Also gets the tile that was pressed, for a page with a rule of its own. */
   onSelectedChange: (selected: string[], pressed: string) => void;
@@ -126,7 +126,7 @@ export function SelectorTiles({ items, selected: given, onSelectedChange, max = 
         {items.map((item) => {
           const place = selected.indexOf(item.key);
           const on = place >= 0;
-          const color = item.color ?? (max > 2 ? seriesColor(place) : place === 1 ? INK : "var(--data-1)");
+          const color = item.color ?? (max > 2 ? seriesColor(place) : place === 1 ? SECOND_COLOR : "var(--data-1)");
           // Every line is in use: another figure has to be put back first.
           const spent = full && !on && !item.onOpen;
           const missing = item.value == null || !Number.isFinite(item.value);

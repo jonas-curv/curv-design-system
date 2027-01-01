@@ -6,6 +6,22 @@ to ask for it. The detail and the reasons are in
 
 It is fine tuning: calmer, not different. Nobody should have to relearn a screen.
 
+## What the owner always asks for
+
+Approved on real screens, before and after. Nobody should have to say these again,
+in any app. Each one is a yes or a no when you check your own work.
+
+| Thing | Rule |
+| --- | --- |
+| Before you build | A change people will see is shown first: the whole screen today and the whole screen after, side by side, with real figures. Build it after the yes. |
+| How much to change | The least that fixes it. People know these pages: refine lines, colors, the chart and the table, never move a page around. |
+| Words | No helper text, no color key, no labels on a chart, no "what changed" or insights line above the figures. Pointing at a thing says what it is. |
+| State of the data | No "Live", no "Source checks", no time. A page that is fine says nothing. A source that is late or failed is named, and the alert goes to whoever fixes it. |
+| Figures | In full everywhere but on a chart's axis. Few columns, and never two rows of figures where one row and a card on hover will do. |
+| Filters | The row keeps the filters people use most. Fold the rest into Filter. One Filter button that holds everything is a step too far. |
+| Ask and Chat | A sidebar beside the page, never a floating button or panel over the figures. See [Sidebars](#sidebars). |
+| Colors | Blue first, gray second. A chart never needs more than that until it is split into its parts, and then the parts are shades of blue. |
+
 ## What stays as it is
 
 | Thing | Rule |
@@ -59,9 +75,16 @@ It is fine tuning: calmer, not different. Nobody should have to relearn a screen
 | Two years in one chart | No key: solid is now, dashed is the year before. Hover names both (`ReportChart`, `years`). |
 | Reporting page | Start from the [recipe](design-system.md#reporting-page): `ControlRow`, `SelectorTiles`, `ReportChart`. |
 | Date and compare on a report | The button reads YTD, QTD, MTD, WTD (`shortLabel`). Compare is its own short menu. |
-| Chart choices on a report | Line or columns, nothing else. No "Chart options" menu. |
+| Chart choices on a report | Line or columns, and by channel where the figure has channels. No "Chart options" menu. |
 | Actions on a report | Visible buttons at the right, nothing important in a More menu. The money figure that matters is a tile. |
 | The open month | Named with its days ("Dec 1–29") and compared over the same days. A late source is named with the days it really covers. Missing is a gap or "Unavailable", never 0. |
+| Line, columns or by channel | Each is that kind of chart and nothing else. A line chart has only lines. Columns and by channel have only columns: a second figure is a slimmer gray column beside the first, never a line across it. |
+| The view switch | In the chart's card, right above the plot, never up in the page's control row. It remembers each person's last pick on that page. Until they pick, the page opens on the line. |
+| The line | Blue, with a soft blue fill. A second figure is a gray line, no fill. |
+| The card on a chart | `NumberChart` opens it (`PeriodCard`); never build your own. White. The day, and "vs" the day it stands beside. Each picked figure large, its change under it. Then one row per channel or platform: name, small bar, amount. Nothing else. |
+| What "vs" means | The same day of whatever the page compares with: the period before, the month before, last year, or dates of your own. The card names that day. Compare with nothing and both "vs" and the changes are gone. |
+| Pointing at a day | A thin line and a dot on a line chart, a soft gray band on columns. |
+| The period before | On the card and the tiles. It is drawn in the chart only where the page is about two years (`ReportChart`). |
 | When the figures were read | Never on the page. No "Updated 12:19 PM", "Last synced" or "as of 9:41", in any row, header, card or footer, and no column for it. Only a source that is late or failed is named ("Amazon is 3 hours behind"). |
 | A figure people may ask about | Opens its card on hover, on focus and on a tap (`card` on a `DataTable` column, `FigureHover` elsewhere). |
 | New chart, new number format | Never recharts, never `$${n.toFixed()}`: the shared chart and `formatFigure`. Lint warns. |
@@ -82,11 +105,26 @@ color follows from that, in one function (`changeTone`), and is never chosen in 
 | Chart color | Rule |
 | --- | --- |
 | Series | `--data-1` to `--data-5`, then `--data-other` in gray. Never verdict green or red. |
-| A channel | Keeps its color on every page (`CHANNEL_COLOR`): Shopify blue, Amazon orange, B2B teal, TikTok purple. |
-| The first figure picked | Blue. The second is an ink line on the right axis. |
+| A channel in a table, a list or a pie | Keeps its color on every page (`CHANNEL_COLOR`): Shopify blue, Amazon orange, B2B teal, TikTok purple. |
+| The first figure picked | Blue. The second is gray, on the right axis: a line in the line view, a slimmer column in the others. |
 | Last year or the period before | The lighter blue column beside it, a dashed line in the line view |
 | Plan | An ink mark across the column, a thin ink line in the line view |
+| One figure split by channel, in a chart | Shades of blue, each channel its own shade on every page (`CHANNEL_SHADE`). A statement whose table marks its channels with colored dots keeps those colors in its chart, so the two match. |
 | A month that is not over | Hatched, up to where it is expected to land. On a reporting page a month labelled with its days and compared over the same days stays solid; one without that label, or with an expected landing, is hatched. |
+
+## Sidebars
+
+Ask and Curv Chat open from the top bar.
+
+| Thing | Rule |
+| --- | --- |
+| Where | Docked at the right, full height under the top bar. The page gets narrower beside it, so no figure is covered. |
+| How many | One at a time. Opening one closes the other. |
+| The left navigation | May shrink to its icons while one is open. The person's own choice comes back when it closes. |
+| Ask | White. Its chats and an answer on its way survive closing it and changing pages. |
+| Chat | Always dark, in light mode too. The channel list, then the conversation with a way back, and a link to Curv Chat on its own page. |
+| Unread | The red count on the Chat icon in the top bar. No floating bubble. An app that still has the bubble keeps it until it gets the sidebar. |
+| Phones and narrow windows | Full screen, as they are. |
 
 ## Corners and edges
 
@@ -204,7 +242,8 @@ that must stay as it is, put `[--number-plot:0px]` on the element around the cha
 
 | Step | How |
 | --- | --- |
-| New work follows the rules | [Install the skills](consuming-in-an-os.md#6-point-claude-code-at-the-rules) |
+| New work follows the rules | The skills in the app's `.claude/`. Vendoring a release [installs them](consuming-in-an-os.md#6-point-claude-code-at-the-rules). |
+| The owner says something new about how a screen should look | It goes on this page in the same piece of work, then to every app with the next release. A preference that lives only in one chat or one app is lost. |
 | An older app catches up | [Bring an app up to date](consuming-in-an-os.md#bring-an-app-up-to-date) |
 | It cannot slip back | Switch on the `strict` lint preset |
 

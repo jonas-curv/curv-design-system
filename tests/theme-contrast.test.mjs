@@ -97,6 +97,9 @@ for (const [theme, selector] of [['light', ':root'], ['dark', '.dark']]) {
     for (const name of ['verdict-green', 'verdict-amber', 'verdict-red', 'verdict-blue', 'chart', 'muted-foreground']) {
       expect(`${name} dot on card`, solid(name), solid('card'), 3);
     }
+    expect('the chart blue on card', solid('data-1'), solid('card'), 3);
+    // The second figure is calm on purpose. In dark it still has to stand off the card.
+    if (theme === 'dark') for (const name of ['data-quiet', 'data-quiet-soft']) expect(`${name} on card`, solid(name), solid('card'), 3);
     expect('focus border (ring) on card', solid('ring'), solid('card'), 3);
     expect('sidebar focus border on sidebar', solid('sidebar-ring', solid('sidebar')), solid('sidebar'), 3);
   });

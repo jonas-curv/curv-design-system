@@ -115,6 +115,8 @@
   --color-data-prev-edge: var(--data-prev-edge);
   --color-data-second: var(--data-second);
   --color-data-soft: var(--data-soft);
+  --color-data-quiet: var(--data-quiet);
+  --color-data-quiet-soft: var(--data-quiet-soft);
   --shadow-card: var(--shadow-card);
   --shadow-card-hover: var(--shadow-card-hover);
 }
@@ -214,7 +216,7 @@
      for what is left. A new set, so nothing that reads --chart-1…5 (the neutral
      grays) changes, and not named --series-*: two apps have older chart colors
      under those names. Never a verdict, and never told apart by color alone. */
-  --data-1: #1966D0;
+  --data-1: #2563EB;
   --data-2: #EB8A3C;
   --data-3: #1C9A84;
   --data-4: #7C55CC;
@@ -227,6 +229,16 @@
   --data-second: #93BDF1;
   /* The line a statement is read for, and a chosen row or column. Opaque, so it covers what scrolls behind it. */
   --data-soft: #F1F5FC;
+  /* The second figure of a chart, always gray: its line, then its column. */
+  --data-quiet: #A1A1AA;
+  --data-quiet-soft: #D4D4D8;
+  /* The parts of one figure inside a chart (by channel, by platform): shades of its blue. A channel has its own, see CHANNEL_SHADE. */
+  --data-shade-1: var(--data-1);
+  --data-shade-2: #93C5FD;
+  --data-shade-3: #1E3A8A;
+  --data-shade-4: #60A5FA;
+  --data-shade-5: #6B86B3;
+  --data-shade-6: #BFDBFE;
 
   /* Topic icons (TopicIcon, lib/topics): a white shape on a solid tile, top color to bottom color, the same in both
      themes. Only behind that shape: never text, a button, a status or a chart. */
@@ -318,7 +330,7 @@
   --chart-prev: rgba(91, 168, 255, 0.45);
   --chart-compare: #A78BFA;
 
-  --data-1: #4A93EC;
+  --data-1: #3B82F6;
   --data-2: #DB8238;
   --data-3: #249A8C;
   --data-4: #9A76DB;
@@ -328,6 +340,14 @@
   --data-prev-edge: #5C8BC4;
   --data-second: #2B5B94;
   --data-soft: #1A2331;
+  --data-quiet: #8E8E96;
+  --data-quiet-soft: #66666E;
+  --data-shade-1: var(--data-1);
+  --data-shade-2: #93C5FD;
+  --data-shade-3: #1D4ED8;
+  --data-shade-4: #60A5FA;
+  --data-shade-5: #7E96BF;
+  --data-shade-6: #DBEAFE;
 }
 
 /* A very wide screen: a page's chart is at least this high, so it stays in proportion.

@@ -5,18 +5,19 @@ import { cn } from "../lib/cn";
 import { changeTone, figureChange, type ChangeUnit, type MetricDirection } from "../lib/change";
 import { chartScale, endLabelTops, lineRuns, placeOn, roundedPath, shownLabels, spreadNames, type ChartPoint, type ChartValues } from "../lib/chart-scale";
 import { formatAxis, formatCompact, formatDifference, formatFigure, type FigureUnit } from "../lib/figure-format";
-import { hatch, partColors, type SeriesColor } from "../lib/series";
+import { hatch, partColors, partShades, SECOND_COLOR, SECOND_COLUMN, type SeriesColor } from "../lib/series";
 import { textWidth } from "../lib/statement-format";
 import { FigureCard, type FigureCardDifference, type FigureCardRow } from "./figure-card";
+import { PeriodCard, type PeriodCardFigure, type PeriodCardPart, type PeriodCardRow } from "./period-card";
 import { SegmentedControl } from "./segmented-control";
 
 export type NumberChartView = "columns" | "line" | "stacked";
 
-/** One part of a stacked column: a channel, a brand. */
+/** One part of a figure: a channel, a brand. Stacked in the chart in `view="stacked"`, and a small bar on the card in every view. */
 export interface NumberChartPart {
   key: string;
   label: string;
-  /** Default: the series colors that are still free, in order. A channel reads its own from `CHANNEL_COLOR`. */
+  /** Default: the shades of blue that are still free, in order. A channel reads its own from `CHANNEL_SHADE`. */
   color?: SeriesColor;
   values: ChartValues;
   previous?: ChartValues;
@@ -33,7 +34,7 @@ export interface NumberChartMetric {
   good?: MetricDirection;
   /** How its change is told. Default points between percentages, otherwise percent. Say the same on its tile. */
   changeUnit?: ChangeUnit;
-  /** A brand or a channel shown alone keeps its own. Default the chart blue. Not for a second figure, which is always ink. */
+  /** A brand or a channel shown alone keeps its own. Default the chart blue. Not for a second figure, which is always gray. */
   color?: SeriesColor;
   values: ChartValues;
   /** The same figure a period or a year ago: a lighter column beside each one, a dashed line in the line view. */
@@ -42,7 +43,7 @@ export interface NumberChartMetric {
   plan?: ChartValues | null;
   /** Where a period that is still open will land. Drawn hatched, up from what is there so far. */
   expected?: ChartValues | null;
-  /** The parts of each column, bottom to top, for `view="stacked"`. */
+  /** What the figure is made of, bottom to top in `view="stacked"`, and in that order on the card. */
   parts?: NumberChartPart[];
   /** Revenue on the same periods: the card then shows each figure's share of it. */
   shareOf?: Pick<NumberChartMetric, "values" | "previous" | "plan" | "expected">;
@@ -80,7 +81,9 @@ export interface NumberChartNames {
 
 /**
  * NumberChart: one figure over time, as columns, a line, or columns stacked by
- * channel, with a second figure as an ink line on its own axis on the right.
+ * channel, with a second figure in gray on its own axis on the right. A chart is
+ * lines or columns, never both: beside columns the second figure is a slimmer
+ * column, beside a line it is a line.
  * There is no color key: pointing at a column opens the card that names
  * everything in it. On a phone a tap opens it over the chart, and the arrow keys
  * walk through it. A screen reader gets the same figures as a table.
@@ -93,8 +96,8 @@ export interface NumberChartNames {
  *   view="stacked"
  * />
  *
- * With `previousPeriodNames` the card compares two periods; without it the card
- * reads one figure against its plan or last year.
+ * The card leads with the figures, their change and a bar for each part. With a plan
+ * or last year and no `previousPeriodNames` it reads one figure against that instead.
  */
 export interface NumberChartProps {
   /** The chart's accessible name: "CM by day". */
@@ -103,7 +106,7 @@ export interface NumberChartProps {
   periods: string[];
   /** In full, for the card: "Sun, Dec 13", "Nov 2026". Default: `periods`. */
   periodNames?: string[];
-  /** What each column stands beside: "Nov 13". Turns the card into two periods side by side. */
+  /** What each period is compared with: "Nov 13". The card says "vs Nov 13" and how much each figure moved. */
   previousPeriodNames?: string[];
   metric: NumberChartMetric;
   /** A second figure on the right axis. `null` keeps the room for one, so the chart does not move when it is picked. */
@@ -120,13 +123,13 @@ export interface NumberChartProps {
   scale?: "shared" | "own";
   /** The name of each line at its end, for groups that no tile names. Not together with `second`. */
   endNames?: boolean;
-  /** Whether the earlier period is drawn, or on the card only. Default: drawn, but not over a stack, where it is a mark. */
+  /** Whether the earlier period is drawn, or on the card only. Default: drawn for one figure, not over a stack (where it is a mark) and not beside a second figure. */
   drawPrevious?: boolean;
   /** A tint behind some periods, by index and both included: the days of a test. The label is on their card; a `renderCard` says it itself. */
   band?: { from: number; to: number; label: string } | null;
   /** Default `"columns"`. */
   view?: NumberChartView;
-  /** Line view, one figure: a soft fill under the line, broken where a figure is not known. Not with `more`, `scale="own"` or `rank`. */
+  /** Line view: the soft fill under the main line, broken where a figure is not known. Default on. Never with `more`, `scale="own"` or `rank`. */
   areaFill?: boolean;
   /**
    * Line view, one figure: its last known value written at the end of its line, and the earlier period's at the end of that one.
@@ -193,6 +196,8 @@ const dotSize = (value: number, room: number) => 2 * Math.min(Math.max(11, 9 + v
 export const USUAL_HEIGHT = 176;
 const INK: SeriesColor = "var(--foreground)";
 const MAIN: SeriesColor = "var(--data-1)";
+// The pointed-at period behind columns.
+const BAND = "rounded-t-sm bg-foreground/5 dark:bg-foreground/10";
 // Loading columns: a calm, fixed skyline, so it never jumps between renders.
 const SKYLINE = [62, 64, 46, 44, 58, 55, 68, 67, 52, 53, 65, 50, 70, 73, 88, 81, 78, 75, 76, 79, 84, 67, 40, 39, 48, 52, 49, 42, 44, 41];
 
@@ -238,7 +243,7 @@ export function NumberChart({
   drawPrevious,
   band,
   view = "columns",
-  areaFill,
+  areaFill = true,
   endValues,
   points,
   markedPeriod,
@@ -268,17 +273,17 @@ export function NumberChart({
   const all = [compared, ...(givenMore ?? []).map((m) => cutMetric(m, count))];
   const own = scaling === "own";
   const many = all.length > 1 || own;
-  const stacked = view === "stacked" && !!compared.parts?.length && !many && !compared.rank;
-  const drawsPrevious = !many && (drawPrevious ?? !stacked);
+  const stacked = view === "stacked" && !!compared.parts?.length && !many && !compared.rank && !second?.rank;
+  const drawsPrevious = !many && (drawPrevious ?? (!stacked && !second));
   // What the chart draws. The card compares with the earlier period in any case.
   const metric = !drawsPrevious ? { ...compared, previous: null, ...(many && { plan: null, expected: null }) } : compared;
   const unit = metric.unit ?? "money";
   const parts = metric.parts ?? [];
-  const colors = partColors(parts);
+  const colors = partShades(parts);
   const shades = many ? partColors(all) : [metric.color ?? MAIN];
   const tint = shades[0];
-  // A place in a list has no height of its own, so a column cannot show it.
-  const lines = view === "line" || own || all.some((m) => m.rank);
+  // A place in a list has no height of its own, so a column cannot show it, and a line never stands among columns.
+  const lines = view === "line" || own || all.some((m) => m.rank) || !!second?.rank;
   const columns = !lines && !stacked;
   const openAt = React.useMemo(() => new Set(open == null ? [] : typeof open === "number" ? [open] : open), [open]);
   const isOpen = (i: number) => openAt.has(i);
@@ -332,8 +337,8 @@ export function NumberChart({
   const hasRight = second !== undefined && !named;
   // Into an open period the line goes where it will land, or else to what is there so far.
   const lineValues = metric.values.map((v, i) => (isOpen(i) ? (at(metric.expected, i) ?? v) : v));
-  const oneLine = view === "line" && !many && !metric.rank && !loading;
-  const filled = !!areaFill && oneLine;
+  const oneLine = lines && !many && !metric.rank && !loading;
+  const filled = areaFill && oneLine;
   const fillId = `area-${cardId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const shortFigure = (v: number) => (metric.digits === undefined ? formatCompact(v, unit) : formatFigure(v, unit, metric.digits));
   // The value at the end of each line: this period's, then the earlier one's.
@@ -431,19 +436,8 @@ export function NumberChart({
     const fixedRows: FigureCardRow[] = [...(own ? [] : all), ...(second ? [second] : [])].flatMap((m, k) =>
       m.fixed && !m.fixed.quiet ? [{ key: `fixed-${k}`, label: m.fixed.label, strong: true, mark: { kind: "fixed" as const }, value: print(m, m.fixed.value) }] : [],
     );
-    const partRows = (previous: boolean): FigureCardRow[] =>
-      stacked
-        ? parts.map((p, k) => ({
-            key: p.key,
-            label: p.label,
-            mark: { kind: isOpen(i) ? "open" : "column", color: colors[k] },
-            value: value(at(p.values, i)),
-            ...(previous && {
-              previous: value(at(p.previous, i)),
-              change: figureChange(at(p.values, i), at(p.previous, i), { unit: changeUnit(metric), good: metric.good, digits: metric.digits }),
-            }),
-          }))
-        : [];
+    const partRows = (): FigureCardRow[] => (stacked ? parts.map((p, k) => ({ key: p.key, label: p.label, mark: { kind: isOpen(i) ? "open" : "column", color: colors[k] }, value: value(at(p.values, i)) })) : []);
+    const secondMark = { kind: mark, color: lines ? SECOND_COLOR : SECOND_COLUMN };
     const against = (m: Pick<NumberChartMetric, "values" | "previous" | "unit" | "changeUnit" | "good" | "digits">) => figureChange(at(m.values, i), at(m.previous, i), { unit: changeUnit(m), good: m.good, digits: m.digits });
 
     const counted = (compares: boolean, divided = stacked): FigureCardRow[] =>
@@ -485,54 +479,46 @@ export function NumberChart({
           title={periodNames[i]}
           tag={all.some((m) => known(at(m.expected, i))) ? "Estimate" : undefined}
           previousTitle={beside}
-          rows={[...all.flatMap((m, k) => row(m, `figure-${k}`, shades[k], mark)), ...(second ? row(second, "second", INK, "line") : []), ...counted(!!beside), ...fixedRows]}
-          notes={noteLines}
-        />
-      );
-    }
-
-    if (previousPeriodNames) {
-      const landing = at(metric.expected, i);
-      return (
-        <FigureCard
-          title={periodNames[i]}
-          previousTitle={previousPeriodNames[i]}
-          previousMark={some(metric.previous) ? { kind: columns ? "previous" : lines ? "dash" : "level" } : undefined}
-          tag={known(landing) ? "Estimate" : undefined}
-          rows={[
-            {
-              key: "metric",
-              label: known(landing) ? `${metric.label}, ${name.toDate.toLowerCase()}` : metric.label,
-              strong: true,
-              mark: lines ? { kind: "line", color: tint } : undefined,
-              value: value(at(metric.values, i)),
-              previous: value(at(compared.previous, i)),
-              // What is there so far is no match for a whole earlier period: where it will land is.
-              change: known(landing) ? null : against(compared),
-            },
-            ...partRows(true),
-            ...(known(landing) ? [{ key: "expected", label: name.expected, mark: stacked ? undefined : { kind: "open" as const, color: tint }, value: value(landing), change: figureChange(landing, at(compared.previous, i), { unit: changeUnit(metric), good: metric.good, digits: metric.digits }) }] : []),
-            ...(some(metric.plan) ? [{ key: "plan", label: name.plan, mark: { kind: "plan" as const }, value: value(at(metric.plan, i)) }] : []),
-            ...(second
-              ? [{ key: "second", label: second.label, strong: true, divided: stacked, mark: { kind: "line" as const, color: INK }, value: print(second, at(second.values, i)), previous: print(second, at(second.previous, i)), change: against(second) }]
-              : []),
-            ...counted(true),
-            ...fixedRows,
-          ]}
+          rows={[...all.flatMap((m, k) => row(m, `figure-${k}`, shades[k], mark)), ...(second ? row(second, "second", secondMark.color, mark) : []), ...counted(!!beside), ...fixedRows]}
           notes={noteLines}
         />
       );
     }
 
     const has = { plan: some(metric.plan), previous: some(compared.previous), expected: known(at(metric.expected, i)) };
+    if (previousPeriodNames || (!has.plan && !has.previous && !has.expected && !metric.shareOf)) {
+      const beside = previousPeriodNames?.[i];
+      const landing = at(metric.expected, i);
+      const figures: PeriodCardFigure[] = [
+        {
+          key: "metric",
+          label: known(landing) ? `${metric.label}, ${name.toDate.toLowerCase()}` : metric.label,
+          // A stack on its own is named by its parts.
+          mark: stacked && !second ? undefined : { kind: isOpen(i) && !lines && !known(landing) ? "open" : mark, color: tint },
+          value: value(at(metric.values, i)),
+          // What is there so far is no match for a whole earlier period: where it will land is.
+          change: !beside || known(landing) ? null : against(compared),
+        },
+        ...(second ? [{ key: "second", label: second.label, mark: secondMark, value: print(second, at(second.values, i)), change: beside ? against(second) : null }] : []),
+      ];
+      const cardParts: PeriodCardPart[] = parts.map((p, k) => ({ key: p.key, label: p.label, amount: at(p.values, i), value: value(at(p.values, i)), color: stacked ? colors[k] : tint }));
+      const extra: PeriodCardRow[] = [
+        ...(known(landing) ? [{ key: "expected", label: name.expected, mark: stacked ? undefined : { kind: "open" as const, color: tint }, value: value(landing), change: beside ? figureChange(landing, at(compared.previous, i), { unit: changeUnit(metric), good: metric.good, digits: metric.digits }) : null }] : []),
+        ...(has.plan ? [{ key: "plan", label: name.plan, mark: { kind: "plan" as const }, value: value(at(metric.plan, i)) }] : []),
+        ...(strip ? [{ key: "strip", label: strip.label, mark: { kind: "dot" as const, color: INK }, value: formatCount(at(strip.values, i)), change: beside ? against(strip) : null }] : []),
+        ...fixedRows.map(({ key, label, mark: line, value: printed }) => ({ key, label, mark: line, value: printed })),
+      ];
+      return <PeriodCard title={periodNames[i]} previousTitle={beside} tag={known(landing) ? "Estimate" : undefined} figures={figures} parts={cardParts} rows={extra} notes={noteLines} />;
+    }
+
     if (!has.plan && !has.previous && !has.expected) {
       return (
         <FigureCard
           title={periodNames[i]}
           rows={[
             { key: "metric", label: metric.label, strong: true, mark: stacked ? undefined : { kind: isOpen(i) ? "open" : mark, color: tint }, value: value(at(metric.values, i)), share: share("values", i) },
-            ...partRows(false),
-            ...(second ? [{ key: "second", label: second.label, strong: true, divided: stacked, mark: { kind: "line" as const, color: INK }, value: print(second, at(second.values, i)) }] : []),
+            ...partRows(),
+            ...(second ? [{ key: "second", label: second.label, strong: true, divided: stacked, mark: secondMark, value: print(second, at(second.values, i)) }] : []),
             ...counted(false),
             ...fixedRows,
           ]}
@@ -561,11 +547,11 @@ export function NumberChart({
           ...(has.expected && !known(at(metric.values, i))
             ? []
             : [{ key: "current", label: isOpen(i) ? name.toDate : name.current, mark: stacked ? undefined : { kind: isOpen(i) && !has.expected ? ("open" as const) : mark, color: tint }, value: value(at(metric.values, i)), share: share("values", i) }]),
-          ...partRows(false),
+          ...partRows(),
           ...(has.expected ? [{ key: "expected", label: name.expected, mark: stacked ? undefined : { kind: "open" as const, color: tint }, value: value(at(metric.expected, i)), share: share("expected", i) }] : []),
           ...(has.plan ? [{ key: "plan", label: name.plan, mark: { kind: "plan" as const }, value: value(at(metric.plan, i)), share: share("plan", i) }] : []),
           ...(has.previous ? [{ key: "previous", label: name.previous, mark: drawsPrevious ? { kind: stacked ? ("level" as const) : lines ? ("dash" as const) : ("previous" as const) } : undefined, value: value(at(compared.previous, i)), share: share("previous", i) }] : []),
-          ...(second ? [{ key: "second", label: second.label, strong: true, divided: true, mark: { kind: "line" as const, color: INK }, value: print(second, at(second.values, i)) }] : []),
+          ...(second ? [{ key: "second", label: second.label, strong: true, divided: true, mark: secondMark, value: print(second, at(second.values, i)) }] : []),
           ...counted(false, true),
           ...fixedRows,
         ]}
@@ -590,11 +576,11 @@ export function NumberChart({
   const pair = columns && some(metric.previous);
   // The earlier period is a lighter shade of the same color.
   const tones = {
-    "--tint": many ? MAIN : tint,
     ...(named && { "--names": `min(${Math.min(160, Math.max(...all.map((m) => m.label.length)) * 6.8 + 24)}px, 26vw)` }),
     ...(metric.color && metric.color !== MAIN && { "--data-prev": `color-mix(in srgb, ${tint} 45%, var(--card))`, "--data-prev-edge": `color-mix(in srgb, ${tint} 75%, var(--card))` }),
   } as React.CSSProperties;
   const single = count > 14 ? "w-[60%]" : "w-[44%]";
+  const half = second ? "w-[calc(50%-1px)]" : "w-[26%]";
 
   return (
     <div
@@ -633,12 +619,18 @@ export function NumberChart({
 
           {tinted != null && interactive && (
             <div
-              className={cn("absolute inset-y-0", lines && !many ? "w-px -translate-x-1/2 bg-foreground/20" : "bg-[color-mix(in_srgb,var(--tint)_7%,transparent)]")}
-              style={lines && !many ? { left: `${x(tinted)}%` } : { left: `${(tinted / count) * 100}%`, width: `${100 / count}%` }}
+              data-pointed=""
+              className={cn("absolute inset-y-0", lines ? "w-px -translate-x-1/2 bg-foreground/20" : BAND)}
+              style={lines ? { left: `${x(tinted)}%` } : { left: `${(tinted / count) * 100}%`, width: `${100 / count}%` }}
             />
           )}
 
-          {loading ? (
+          {loading && lines ? (
+            // The shape of what is coming: a line's ground, not columns.
+            <svg className={cn(SVG_CLASS, "animate-pulse")} viewBox="0 0 100 100" preserveAspectRatio="none" data-loading="line">
+              <path d={`${roundedPath(SKYLINE.map((v, i) => ({ index: i, x: ((i + 0.5) / SKYLINE.length) * 100, y: 100 - v })))}L${100 - 50 / SKYLINE.length} 100L${50 / SKYLINE.length} 100Z`} fill="var(--muted)" />
+            </svg>
+          ) : loading ? (
             <div className="absolute inset-0 flex animate-pulse">
               {(count ? periods : SKYLINE.slice(0, 12).map(String)).map((_, i) => (
                 <div key={i} className="relative min-w-0 flex-1">
@@ -646,11 +638,17 @@ export function NumberChart({
                 </div>
               ))}
             </div>
-          ) : many && lines ? drawMany() : lines ? drawLines() : (
+          ) : lines ? (
+            <>
+              {/* The gray line first, so the main one lies on top. */}
+              {drawSecond()}
+              {many ? drawMany() : drawLines()}
+            </>
+          ) : (
             <div className="absolute inset-0 flex">
               {periods.map((_, i) => (
                 <div key={i} className="relative min-w-0 flex-1">
-                  {many ? drawBeside(i) : stacked ? drawStack(i) : drawColumns(i)}
+                  {second ? drawWithSecond(i, second) : many ? drawBeside(i) : stacked ? drawStack(i) : drawColumns(i)}
                 </div>
               ))}
             </div>
@@ -658,7 +656,6 @@ export function NumberChart({
 
           {!loading && !own && all.map((m, k) => <React.Fragment key={k}>{drawFixed(m.fixed, y)}</React.Fragment>)}
           {!loading && second && right && drawFixed(second.fixed, y2)}
-          {second && right && !loading && drawSecond()}
           {named && !loading && drawNames()}
           {ends.length > 0 && drawEnds()}
 
@@ -699,8 +696,8 @@ export function NumberChart({
         {strip.short && <span className="absolute right-full top-1/2 mr-2 -translate-y-1/2 whitespace-nowrap text-micro text-muted-foreground">{strip.short}</span>}
         {tinted != null && interactive && (
           <div
-            className={cn("absolute bottom-0", lines && !many ? "w-px -translate-x-1/2 bg-foreground/20" : "bg-[color-mix(in_srgb,var(--tint)_7%,transparent)]")}
-            style={{ top: `calc(${gap} * -1)`, ...(lines && !many ? { left: `${x(tinted)}%` } : { left: `${(tinted / count) * 100}%`, width: `${100 / count}%` }) }}
+            className={cn("absolute bottom-0", lines ? "w-px -translate-x-1/2 bg-foreground/20" : "bg-foreground/5 dark:bg-foreground/10")}
+            style={{ top: `calc(${gap} * -1)`, ...(lines ? { left: `${x(tinted)}%` } : { left: `${(tinted / count) * 100}%`, width: `${100 / count}%` }) }}
           />
         )}
         {!loading &&
@@ -724,9 +721,37 @@ export function NumberChart({
     );
   }
 
+  /** The main figure's columns with the second one's slimmer gray column beside them, on the axis at the right. */
+  function drawWithSecond(i: number, m: NumberChartMetric) {
+    const value = at(m.values, i);
+    return (
+      <div className={cn("absolute inset-y-0 left-1/2 flex -translate-x-1/2 justify-center", width > 0 && columnWidth < 16 ? "w-[92%] gap-px" : "w-[76%] gap-0.5")}>
+        {many
+          ? all.map((_, k) => (
+              <div key={k} className="relative min-w-0 max-w-[30px] flex-[14]">
+                {drawOne(i, k)}
+              </div>
+            ))
+          : (
+            <div className={cn("relative min-w-0 flex-[14]", pair ? "max-w-[62px]" : "max-w-[34px]")}>{stacked ? drawStack(i) : drawColumns(i)}</div>
+          )}
+        <div className="relative min-w-0 max-w-[22px] flex-[9]">
+          {right && known(value) && (
+            <div
+              data-second=""
+              // Paler where it may still change, as its line is dotted there.
+              className={cn("absolute inset-x-0", value < 0 ? "rounded-b-[3px]" : "rounded-t-[3px]", (isOpen(i) || settles(m, i)) && "opacity-50")}
+              style={{ top: `${Math.min(y2(value), y2(0))}%`, height: `${Math.abs(y2(value) - y2(0))}%`, background: SECOND_COLUMN }}
+            />
+          )}
+        </div>
+      </div>
+    );
+  }
+
   function drawColumns(i: number) {
     const [value, previous, plan, expected] = [at(metric.values, i), at(metric.previous, i), at(metric.plan, i), at(metric.expected, i)];
-    const box = pair ? "left-[calc(50%+1px)] w-[26%] max-w-[30px]" : cn("left-1/2 max-w-[34px] -translate-x-1/2", single);
+    const box = pair ? cn("left-[calc(50%+1px)] max-w-[30px]", half) : second ? "inset-x-0" : cn("left-1/2 max-w-[34px] -translate-x-1/2", single);
     // Where an open period will land: on from what is there so far, or from zero when it lands on the other side.
     const base = known(value) && known(expected) && value * expected > 0 ? value : 0;
     const landing = known(expected) && Math.abs(expected) > Math.abs(base) ? expected : null;
@@ -735,7 +760,7 @@ export function NumberChart({
       <>
         {known(previous) && (
           <div
-            className={cn("absolute right-[calc(50%+1px)] w-[26%] max-w-[30px] bg-data-prev", previous < 0 ? "rounded-b-[3px]" : "rounded-t-[3px]", count <= 24 && "shadow-[inset_0_0_0_1px_var(--data-prev-edge)]")}
+            className={cn("absolute right-[calc(50%+1px)] max-w-[30px] bg-data-prev", half, previous < 0 ? "rounded-b-[3px]" : "rounded-t-[3px]", count <= 24 && "shadow-[inset_0_0_0_1px_var(--data-prev-edge)]")}
             style={span(previous, 0)}
           />
         )}
@@ -755,27 +780,31 @@ export function NumberChart({
   function drawBeside(i: number) {
     return (
       <div className={cn("absolute inset-y-0 left-1/2 flex -translate-x-1/2", width > 0 && width / count < 16 ? "w-4/5 gap-px" : "w-[62%] gap-0.5")} style={{ maxWidth: all.length * 30 }}>
-        {all.map((m, k) => {
-          const value = at(m.values, i);
-          return (
-            <div key={k} className="relative min-w-0 flex-1">
-              {known(value) && (
-                <div
-                  className={cn("absolute inset-x-0", value < 0 ? "rounded-b-[3px]" : "rounded-t-[3px]")}
-                  style={{ ...span(value, 0), ...(isOpen(i) ? { background: hatch(shades[k]), boxShadow: `inset 0 0 0 1.5px ${shades[k]}` } : { background: shades[k] }) }}
-                />
-              )}
-            </div>
-          );
-        })}
+        {all.map((_, k) => (
+          <div key={k} className="relative min-w-0 flex-1">
+            {drawOne(i, k)}
+          </div>
+        ))}
       </div>
+    );
+  }
+
+  /** One of several figures, as wide as its place. */
+  function drawOne(i: number, k: number) {
+    const value = at(all[k].values, i);
+    if (!known(value)) return null;
+    return (
+      <div
+        className={cn("absolute inset-x-0", value < 0 ? "rounded-b-[3px]" : "rounded-t-[3px]")}
+        style={{ ...span(value, 0), ...(isOpen(i) ? { background: hatch(shades[k]), boxShadow: `inset 0 0 0 1.5px ${shades[k]}` } : { background: shades[k] }) }}
+      />
     );
   }
 
   /** One value for every period, across the whole chart. */
   function drawFixed(fixed: NumberChartMetric["fixed"], place: (v: number) => number) {
     if (!fixed || !known(fixed.value)) return null;
-    return <div className="absolute inset-x-0 border-t-[1.5px] border-foreground/55" style={{ top: `${place(fixed.value)}%` }} />;
+    return <div className="absolute inset-x-0 border-t border-foreground/35" style={{ top: `${place(fixed.value)}%` }} />;
   }
 
   /** Several lines, each in its own color. */
@@ -824,7 +853,7 @@ export function NumberChart({
     if (!known(level)) return null;
     return (
       <div
-        className={cn("absolute h-0.5 -translate-y-1/2 dark:shadow-[0_0_0_1px_var(--card)]", pair ? "left-[calc(50%-1px)] w-[calc(26%+4px)] max-w-[34px]" : "left-1/2 w-[calc(44%+8px)] max-w-[44px] -translate-x-1/2", color)}
+        className={cn("absolute h-0.5 -translate-y-1/2 dark:shadow-[0_0_0_1px_var(--card)]", pair ? cn("left-[calc(50%-1px)] max-w-[34px]", second ? "w-[calc(50%+3px)]" : "w-[calc(26%+4px)]") : second ? "-inset-x-0.5" : "left-1/2 w-[calc(44%+8px)] max-w-[44px] -translate-x-1/2", color)}
         style={{ top: `${y(level)}%` }}
       />
     );
@@ -849,7 +878,7 @@ export function NumberChart({
       return (
         <div
           key={p.key}
-          className={cn("absolute left-1/2 max-w-[34px] -translate-x-1/2 bg-clip-padding", single, k === lastUp && "rounded-t-[3px]", k === lastDown && "rounded-b-[3px]")}
+          className={cn("absolute bg-clip-padding", second ? "inset-x-0" : cn("left-1/2 max-w-[34px] -translate-x-1/2", single), k === lastUp && "rounded-t-[3px]", k === lastDown && "rounded-b-[3px]")}
           style={{
             ...span(from + v, from),
             // Longhand, so it does not reset the clip above.
@@ -905,7 +934,8 @@ export function NumberChart({
     const base = filled ? y(Math.max(first.min, 0)) : 0;
     const main = lineRuns(values, x, y);
     const last = lastIndex(values);
-    const dotAt = active ?? (last >= 0 ? last : null);
+    // At rest the line is plain, unless the page asked for its points or its last value.
+    const dotAt = active ?? ((points || ends.length > 0) && last >= 0 ? last : null);
     return (
       <>
         <svg className={SVG_CLASS} viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -913,8 +943,8 @@ export function NumberChart({
             <>
               <defs>
                 <linearGradient id={fillId} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2={base || 100}>
-                  <stop offset="0" style={{ stopColor: tint }} stopOpacity={0.13} />
-                  <stop offset="1" style={{ stopColor: tint }} stopOpacity={0.01} />
+                  <stop offset="0" style={{ stopColor: tint }} stopOpacity={0.12} />
+                  <stop offset="1" style={{ stopColor: tint }} stopOpacity={0.04} />
                 </linearGradient>
               </defs>
               {/* One run at a time, so a gap in the line is a gap in the fill. */}
@@ -948,29 +978,23 @@ export function NumberChart({
     );
   }
 
+  /** The second figure beside a line: calm and gray, dotted where it may still change. */
   function drawSecond() {
-    if (!second) return null;
-    const runs = lineRuns(second.values, x, y2);
-    const loose = (i: number) => settles(second, i);
-    const last = lastIndex(second.values);
-    const dotAt = active ?? (lines && last >= 0 ? last : null);
+    if (!second || !right) return null;
     return (
       <>
         <svg className={SVG_CLASS} viewBox="0 0 100 100" preserveAspectRatio="none">
-          {runs.map((run, i) => (
-            <path key={`edge-${i}`} d={roundedPath(run)} {...LINE} stroke="var(--card)" strokeWidth={5} />
-          ))}
-          {runs.map((run, i) => {
-            const { solid, dashed } = splitRun(run, loose);
+          {lineRuns(second.values, x, y2).map((run, i) => {
+            const { solid, dashed } = splitRun(run, (at) => settles(second, at));
             return (
               <React.Fragment key={i}>
-                {solid.length > 0 && <path d={roundedPath(solid)} {...LINE} stroke={INK} strokeWidth={2} />}
-                {dashed.length > 1 && <path d={roundedPath(dashed)} {...LINE} stroke={INK} strokeWidth={2} strokeDasharray="1 5" />}
+                {solid.length > 0 && <path d={roundedPath(solid)} {...LINE} stroke={SECOND_COLOR} strokeWidth={1.75} />}
+                {dashed.length > 1 && <path d={roundedPath(dashed)} {...LINE} stroke={SECOND_COLOR} strokeWidth={1.75} strokeDasharray="1 5" />}
               </React.Fragment>
             );
           })}
         </svg>
-        {dotAt != null && known(at(second.values, dotAt)) && <Dot x={x(dotAt)} y={y2(at(second.values, dotAt)!)} color={INK} />}
+        {active != null && known(at(second.values, active)) && <Dot x={x(active)} y={y2(at(second.values, active)!)} color="var(--muted-foreground)" />}
       </>
     );
   }
@@ -987,8 +1011,9 @@ export function NumberChart({
         ...(some(m.expected) ? [{ label: `${m.label}, ${name.expected.toLowerCase()}`, values: m.expected, unit: m.unit ?? ("money" as const), digits: m.digits }] : []),
         ...(some(m.previous) ? [{ label: `${m.label}, ${name.previous.toLowerCase()}`, values: m.previous, unit: m.unit ?? ("money" as const), digits: m.digits }] : []),
       ]),
-      ...(stacked ? parts.map((p) => ({ label: p.label, values: p.values, unit })) : []),
+      ...(many ? [] : parts.map((p) => ({ label: p.label, values: p.values, unit, digits: metric.digits }))),
       ...(second ? [{ label: second.label, values: second.values, unit: second.unit ?? ("money" as const), digits: second.digits, settling: second.settling }] : []),
+      ...(second && some(second.previous) ? [{ label: `${second.label}, ${name.previous.toLowerCase()}`, values: second.previous, unit: second.unit ?? ("money" as const), digits: second.digits }] : []),
       ...(strip ? [{ label: strip.label, values: strip.values, unit: "number" as const, print: formatCount }] : []),
     ];
     const fixed = [...(own ? [] : all), ...(second ? [second] : [])].flatMap((m) => (m.fixed ? [`${m.fixed.label} ${formatFigure(m.fixed.value, m.unit, m.digits)}`] : []));
