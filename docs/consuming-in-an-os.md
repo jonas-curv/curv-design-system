@@ -282,6 +282,12 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.20.1
+
+Only a rule, nothing looks different after vendoring: a page never says when its figures were read.
+Take "Updated 12:19 PM", "Last synced" and "as of 9:41" off when you next work on a page. A
+`StatusNote` stays for a source that is late or failed.
+
 ## Upgrading to 0.20.0
 
 Nothing looks different after vendoring. `NotificationBell` is the only bell an OS has, and now covers

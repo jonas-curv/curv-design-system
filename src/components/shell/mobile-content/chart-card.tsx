@@ -7,7 +7,7 @@ import type { MobileGutter } from "./shared";
 export interface MobileChartCardProps {
   /** Say the period here: "Sales, last 30 days". */
   title?: React.ReactNode;
-  /** A short note at the right of the title: "as of 9:41". */
+  /** A short note at the right of the title: "3 late". Never when the data was read. */
   trailing?: React.ReactNode;
   /** A light-toned `MobileChart`, with any controls that belong to it. */
   children: React.ReactNode;

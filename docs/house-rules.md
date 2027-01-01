@@ -28,7 +28,7 @@ It is fine tuning: calmer, not different. Nobody should have to relearn a screen
 | Between a page bar and the content | 16 |
 | Card inset | 16 (`p-4`) |
 | Space is set once | The page frame owns the page sides, so a page never adds its own. A `Card` whose content brings its own inset gets `md:py-0`, or its top has twice the space of its sides. |
-| Page bar (tabs under the top bar) | 48 with its hairline, white. The first tab's label starts at 24, on the same line as the content. Active tab: `text-foreground` with a 2px underline in the same ink, never the brand color. Tabs and their counts only. No button, menu or switch shares this line. |
+| Page bar (tabs under the top bar) | 48 with its hairline, white. The first tab's label starts at 24, on the same line as the content. Active tab: `text-foreground` with a 2px underline in the same ink, never the brand color. Tabs and their counts only. No button, menu or switch shares this line, also not a "⋯ More". |
 | Controls over a list or board | One row right under the tabs, in this order: Board or List, search, date, filters, sort. The main action is always last, at the right end. |
 | Sort and grouping | One menu. How a board is grouped sits above the sort choices, not in its own control. |
 | Same filter twice | A filter is on the row or inside Filter, never in both and never in neither. The row's own widths decide, in one place, and Filter lists what the row is not showing. Its count is what is on inside it, and each of those has a chip. |
@@ -62,6 +62,7 @@ It is fine tuning: calmer, not different. Nobody should have to relearn a screen
 | Chart choices on a report | Line or columns, nothing else. No "Chart options" menu. |
 | Actions on a report | Visible buttons at the right, nothing important in a More menu. The money figure that matters is a tile. |
 | The open month | Named with its days ("Dec 1–29") and compared over the same days. A late source is named with the days it really covers. Missing is a gap or "Unavailable", never 0. |
+| When the figures were read | Never on the page. No "Updated 12:19 PM", "Last synced" or "as of 9:41", in any row, header, card or footer, and no column for it. Only a source that is late or failed is named ("Amazon is 3 hours behind"). |
 | A figure people may ask about | Opens its card on hover, on focus and on a tap (`card` on a `DataTable` column, `FigureHover` elsewhere). |
 | New chart, new number format | Never recharts, never `$${n.toFixed()}`: the shared chart and `formatFigure`. Lint warns. |
 | Lines | Rounded (`NumberChart` does it), and they break where a figure is not known. A missing figure is never drawn as 0. |

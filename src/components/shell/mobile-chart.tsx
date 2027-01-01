@@ -37,7 +37,7 @@ export interface MobileChartProps {
   format?: (value: number) => string;
   /** Describes the series for screen readers. Required — the plot is not self-describing. */
   label: string;
-  /** A note under the plot — freshness, source, coverage. The axis ends are
+  /** A note under the plot: the source, or the days it covers. The axis ends are
    *  already drawn inside the plot, so do not repeat them here. */
   caption?: [React.ReactNode, React.ReactNode];
   /** Plot aspect. The height follows the container width, so a phone never

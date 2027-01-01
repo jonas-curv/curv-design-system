@@ -11,7 +11,7 @@ export interface MobileCardProps extends Omit<React.HTMLAttributes<HTMLElement>,
   title?: React.ReactNode;
   /** The level of the title's heading, 2 to 4. Default 2; use 3 inside a section that already has a 2. */
   headingLevel?: 2 | 3 | 4;
-  /** A short note at the right of the title: "as of 9:41". */
+  /** A short note at the right of the title: "3 late". Never when the data was read. */
   trailing?: React.ReactNode;
   /** Side gutters of the card. `none` for a parent that already pads its content. Default: the 16px every rounded block ships with. */
   gutter?: MobileGutter;
