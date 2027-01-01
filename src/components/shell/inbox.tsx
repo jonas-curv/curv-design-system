@@ -69,20 +69,24 @@ export interface InboxFrameProps {
   /** `InboxLinks`. Always in view under the list, which scrolls by itself. */
   links?: React.ReactNode;
   listRef?: React.Ref<HTMLDivElement>;
+  /** In a phone's full-height sheet, which has the title: no title here, and the sheet does the scrolling. */
+  sheet?: boolean;
   className?: string;
 }
 
 /** Title and filter, tabs, the list, the links. The list has one height, so the panel never jumps between tabs. */
-export function InboxFrame({ control, tabs, notice, children, links, listRef, className }: InboxFrameProps) {
+export function InboxFrame({ control, tabs, notice, children, links, listRef, sheet, className }: InboxFrameProps) {
   return (
     <div className={cn("flex flex-col", className)}>
-      <div className="flex min-h-8 items-center gap-2 px-4 py-3">
-        <span className="mr-auto text-section font-semibold text-foreground">Inbox</span>
-        {control}
-      </div>
+      {sheet ? (control ? <div className="flex justify-end px-4 pb-3">{control}</div> : null) : (
+        <div className="flex min-h-8 items-center gap-2 px-4 py-3">
+          <span className="mr-auto text-section font-semibold text-foreground">Inbox</span>
+          {control}
+        </div>
+      )}
       {tabs ? <div className="px-4 pb-3">{tabs}</div> : null}
       {notice}
-      <div ref={listRef} className="h-[min(440px,56vh/var(--ui-zoom,1))] overflow-y-auto overscroll-contain border-t border-border pb-2">
+      <div ref={listRef} className={cn("border-t border-border pb-2", sheet ? "min-h-56" : "h-[min(440px,56vh/var(--ui-zoom,1))] overflow-y-auto overscroll-contain")}>
         {children}
       </div>
       {links}
@@ -184,7 +188,7 @@ export function InboxRow({ icon, title, meta, unread, time, actions, action, hre
 /** Nothing left: the green check and two words. */
 export function InboxClear({ children = "All clear" }: { children?: React.ReactNode }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 text-body text-muted-foreground">
+    <div className="flex h-full min-h-56 flex-col items-center justify-center gap-3 text-body text-muted-foreground">
       <TopicIcon topic="clear" size="lg" />
       {children}
     </div>

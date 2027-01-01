@@ -190,13 +190,13 @@ square of your own, or a color passed in.
 
 | Color | Topics |
 | --- | --- |
-| Blue (`work`) | Someone picks it up: tasks, mentions, messages, calls, deals, leads, design, hiring, goals, feedback |
+| Blue (`work`) | Someone picks it up: tasks, mentions, messages, calls, deals, leads, design, creatives, hiring, onboarding, career, goals, feedback |
 | Red (`money`) | Money going back: refunds, escalations |
 | Sky (`approval`) | A decision or signature: approvals, checks, documents |
-| Green-teal (`data`) | Goods and figures: payments, prices, forecast, samples, photos, production, shipping, reservations |
+| Green-teal (`data`) | Goods and figures: payments, prices, forecast, samples, photos, production, shipping, equipment, listings, reviews, reservations |
 | Teal (`away`) | People away: time off, travel |
 | Pink (`news`) | What's new, wins |
-| Slate (`log`) | Changelog, guides, holds, locked |
+| Slate (`log`) | Changelog, guides, people, holds, locked |
 | Green (`done`) | Health, all clear |
 
 - **A state changes the color, never the icon**: `state="late"` orange, `"problem"` red,
@@ -493,7 +493,8 @@ transition instead of a hard edge:
 
 ### The bell
 
-One inbox in every OS, 468 wide, opened from the top bar.
+One inbox in every OS, 468 wide, opened from the top bar. An app never builds its own: it
+uses `NotificationBell`, or the parts below it when its rows do more.
 
 - **The red number counts what needs the viewer**, nothing else. Anything else new is a
   small blue dot with no number.
@@ -508,6 +509,12 @@ One inbox in every OS, 468 wide, opened from the top bar.
   Feedback, Health. Leave out what the app does not have or the viewer cannot open. Their
   numbers are dark; only a health problem is red.
 - **Nothing left** is the green check and "All clear".
+- **Cleared is kept.** `done` adds a Done tab, and a row someone opened or cleared goes there.
+  An app that cannot keep rows leaves them in the list as read.
+- **Several of one kind at once** are one row with their number (`items`). It opens in place.
+- **A count of work that lives elsewhere** ("3 approvals waiting") is one row that leaves when the
+  work does (`stays`), never a copy of the list.
+- **On a phone** the same inbox fills the sheet the app opens (`NotificationInbox` with `sheet`).
 
 ## Spacing & layout
 
@@ -1486,7 +1493,8 @@ system and add it below — the second copy is the signal to extract, never to f
   `Radio` / `RadioGroup`, `Switch`, `SegmentedControl`, `Field`, `DateRangePicker`.
 - **Topic icons**: `TopicIcon` (what a notification, feed row or system link is
   about), `TopicPerson` (the person who did it, with the topic as a badge). See *Icons*.
-- **The bell**: `NotificationBell` (the whole thing, from plain data), or its parts
+- **The bell**: `NotificationBell` (the whole thing, from plain data), `NotificationInbox`
+  (what it opens, for a phone's sheet), or its parts
   for an app whose rows do more: `InboxButton`, `InboxFrame`, `InboxSection`,
   `InboxRow`, `InboxLinks`, `InboxClear`. See *The bell*.
 - **Navigation**: `Tabs` (view-navigation underline bar — see *Page tabs*),
