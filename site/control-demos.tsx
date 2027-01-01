@@ -100,7 +100,6 @@ export function NavControls() {
       title="Peak season"
       lead={<SegmentedNav aria-label="Peak season" items={[{ href: "#plan", label: "Plan", active: true }, { href: "#stock", label: "Stock" }, { href: "#ads", label: "Ads" }]} />}
       period={<PeriodStepper label={week === 0 ? "8 weeks to Jan 3" : "8 weeks to Nov 8"} previous={{ label: "Previous 8 weeks", onStep: week === 0 ? () => setWeek(-1) : null }} next={{ label: "Next 8 weeks", onStep: week === 0 ? null : () => setWeek(0) }} />}
-      status={<StatusNote caution={false}>Updated 9:40 AM</StatusNote>}
     />
   );
 }
@@ -128,7 +127,6 @@ export function ListControls() {
           onValueChange={setFilter}
         />
       }
-      status={<StatusNote caution={false}>Updated 9:40 AM</StatusNote>}
     />
   );
 }

@@ -23,7 +23,7 @@ export interface MobileKeyValueRow {
 export interface MobileKeyValueListProps {
   /** Say the period here: "Money, last 30 days". */
   title?: React.ReactNode;
-  /** A short note at the right of the title: "as of 9:41". */
+  /** A short note at the right of the title: "3 late". Never when the data was read. */
   trailing?: React.ReactNode;
   rows: MobileKeyValueRow[];
   /** Side gutters of the card. `none` for a parent that already pads its content. Default: 16px. */

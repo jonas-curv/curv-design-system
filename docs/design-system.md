@@ -1143,6 +1143,12 @@ Data display.
   the right: view, `$`/`%`, export, also where the row folds. Everything that narrows the page is in the one
   Filter button, which counts what is on; a long list in it has a `search`. A page's own views can lead the row as
   a `SegmentedNav`. On a phone the period, filter and export share the first line.
+- **Never say when the figures were read.** No "Updated 12:19 PM", "Last synced" or
+  "as of 9:41" on a page, and no table column for it: figures that are up to date
+  need no words. `status` on the `ControlRow` stays empty until something is wrong.
+  Then a `StatusNote` names the source and what is missing: "Amazon is 3 hours
+  behind", never a bare time. When a person last changed a record (a ticket, a
+  saved plan) is content, and stays.
 - **No color key.** Not for two years against each other either: the solid line is
   now, the dashed one the year before (`ReportChart`, `years` names them on hover).
   Pointing at a column names everything in it, two
@@ -1335,8 +1341,8 @@ Where page/view tabs sit is **not** a per-page decision. Page-level tabs are
 bar, and always full-width** — the underline bar (`border-b border-border`) runs
 edge to edge across the content column. You read the tabs first ("I need the
 Marketing view"), *then* the content. This holds even on an **entity-detail** page
-where the title is identical on every tab: the entity header (title, ids, status,
-freshness) lives **below** the tab bar, inside the active panel — never above it.
+where the title is identical on every tab: the entity header (title, ids, status)
+lives **below** the tab bar, inside the active panel — never above it.
 Customs OS Deals is the reference — Overview / All deals / My deals sit at the top
 full-width; the "Deals" title and its controls live underneath.
 
