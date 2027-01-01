@@ -50,6 +50,8 @@ export interface NotificationItem {
   unread?: boolean;
   /** Leaves by itself when its work is done (a count, a queue): no Mark read, no Done, and Clear skips it. */
   stays?: boolean;
+  /** Whether Done is offered. Default: yes for an update, no for one that `needsYou` or `stays`. */
+  dismissible?: boolean;
   /** Several of one kind at once: one row with their number, that opens in place. */
   items?: NotificationItem[];
   /** Navigate on click; otherwise pass `onClick`. */
@@ -61,6 +63,8 @@ export interface NotificationInboxProps {
   items: NotificationItem[];
   /** What was cleared, newest first: adds the Inbox and Done tabs. `null` while it is read. */
   done?: NotificationItem[] | null;
+  /** Done could not be read: said there, in place of its rows. */
+  doneNotice?: React.ReactNode;
   /** The Done tab was opened: read its rows. */
   onDoneOpen?: () => void;
   /** The first read is under way and there is nothing to show yet. */
@@ -88,7 +92,7 @@ export interface NotificationInboxProps {
 }
 
 /** What the bell opens, by itself: for a phone's sheet, or a popover the app already has. */
-export function NotificationInbox({ items, done, onDoneOpen, loading, notice, onMarkAllRead, onMarkRead, onDismiss, onFollow, links = [], linkAs, control, tabs, emptyLabel = "All clear", sheet }: NotificationInboxProps) {
+export function NotificationInbox({ items, done, doneNotice, onDoneOpen, loading, notice, onMarkAllRead, onMarkRead, onDismiss, onFollow, links = [], linkAs, control, tabs, emptyLabel = "All clear", sheet }: NotificationInboxProps) {
   const [tab, setTab] = React.useState("inbox");
   const [opened, setOpened] = React.useState<ReadonlySet<string>>(new Set());
   const keepsDone = done !== undefined;
@@ -119,7 +123,7 @@ export function NotificationInbox({ items, done, onDoneOpen, loading, notice, on
       if (n.href || n.onClick) onFollow?.();
     };
     const canMark = !work && !onDone && !n.stays && n.unread && onMarkRead;
-    const canDismiss = !work && !onDone && !n.stays && onDismiss;
+    const canDismiss = !onDone && (n.dismissible ?? (!work && !n.stays)) && onDismiss;
     const href = group ? undefined : n.href;
     return (
       <React.Fragment key={n.id}>
@@ -174,7 +178,7 @@ export function NotificationInbox({ items, done, onDoneOpen, loading, notice, on
       }
     >
       {onDone ? (
-        done === null ? <InboxLoading /> : done.length === 0 ? <p className="px-4 py-10 text-center text-body text-muted-foreground">Nothing here yet</p> : <ul className="pt-2">{done.map((n) => row(n))}</ul>
+        doneNotice ? doneNotice : done === null ? <InboxLoading /> : done.length === 0 ? <p className="px-4 py-10 text-center text-body text-muted-foreground">Nothing here yet</p> : <ul className="pt-2">{done.map((n) => row(n))}</ul>
       ) : loading && items.length === 0 ? (
         <InboxLoading />
       ) : (

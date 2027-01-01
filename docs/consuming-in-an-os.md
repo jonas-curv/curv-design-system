@@ -290,7 +290,8 @@ what an app needed its own for:
 - `done` and `onDoneOpen`: a Done tab, for an app that keeps what was cleared.
 - `items` on an item: several of one kind in one row. `onMarkRead` and `onDismiss` get every id as a second argument.
 - `stays` on an item: a count that leaves when its work does.
-- `dot` and `onOpenChange`: for rows that are read only when the bell opens. `loading` and `notice` say how that went.
+- `dismissible` on an item: offer Done on work, or take it from an update.
+- `dot` and `onOpenChange`: for rows that are read only when the bell opens. `loading` and `notice` say how that went, and `doneNotice` does for Done.
 - `NotificationInbox`: the same inbox without the bell, for a phone's sheet.
 
 New topics: creatives, onboarding, career, equipment, listings, reviews, people.

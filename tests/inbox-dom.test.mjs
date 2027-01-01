@@ -81,6 +81,23 @@ test('the Done tab asks for its rows, says it is loading, then lists them withou
   assert.ok(!button(container, 'Review') && !button(container, 'Done') && !button(container, 'Mark read'));
 });
 
+test('a Done tab that could not be read says so, never loads forever, and leaves the Inbox alone', async () => {
+  const { container } = await mount(h(ds.NotificationInbox, { items: [NEWS], done: null, doneNotice: h('p', { role: 'alert' }, 'Could not load') }));
+  assert.doesNotMatch(container.textContent, /Could not load/);
+  await click(tab(container, 'Done'));
+  assert.match(container.textContent, /Could not load/);
+  assert.ok(!container.querySelector('[role="status"]'));
+});
+
+test('dismissible gives work its own Done, and takes it from an update', async () => {
+  const gone = [];
+  const { container, render } = await mount(h(ds.NotificationInbox, { items: [{ ...WORK, dismissible: true }], onDismiss: (id) => gone.push(id) }));
+  await click(button(container, 'Done'));
+  assert.deepEqual(gone, [WORK.id]);
+  await render(h(ds.NotificationInbox, { items: [{ ...NEWS, dismissible: false }], onDismiss() {} }));
+  assert.ok(!button(container, 'Done'));
+});
+
 test('a failed read never says All clear, and the first read shows its rows coming', async () => {
   const { container, render } = await mount(h(ds.NotificationInbox, { items: [], loading: true }));
   assert.ok(container.querySelector('[role="status"]'));
