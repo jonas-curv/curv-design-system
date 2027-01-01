@@ -1075,8 +1075,8 @@ A statement is a *reading* surface, not a spreadsheet. It is a number page (see
   tinted cells, no arrows: the change column says it. Give a line `good="down"`
   when growing is bad by itself (returns, refunds).
 - **`$`, `%` or both** is one switch in the row (`DisplaySwitch` → `display`).
-  With both, the share stands under the figure. Thousands or full figures is a
-  menu in the table's corner.
+  With both, the share stands under the figure. Figures are in full by default;
+  thousands is the reader's pick, from the menu in the table's corner.
 - **One comparison for the whole page**, from `CompareMenu`. It drives the tiles,
   the chart and the change column, over the same months as the period. Never
   hold part of a year against a full one: a plan for two months comes with the
@@ -1218,8 +1218,9 @@ Data display.
 - **Money is whole dollars.** A price per something small (CPM, CPA) is
   `unit="cents"`: "$27.94". An average such as an order's value is `unit="price"`:
   "$3,215" in full, also where the statement around it is in thousands.
-- **Every figure is written by the shared formatters**: `formatFigure` in full,
-  `formatCompact` where it is a reference ("vs plan $8.28M"), `formatDifference`
+- **Every figure is written by the shared formatters**: `formatFigure` in full, also
+  for what it stands beside ("vs plan $8,281,400"), `formatCompact` only where a
+  full figure has no room (a chart's axis, a phone), `formatDifference`
   with its sign. Server code takes them from `@curvgroup/design-system/table`.
 
 Recharts draws the pie and loads only when a pie shows. Pages never import it.

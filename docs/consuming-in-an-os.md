@@ -282,6 +282,12 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.21.0
+
+Money is in full by default. `StatementTable` opens in full figures; thousands is in the menu in its
+corner. A table that passes `units` looks the same as before. One that left `units` out changes after
+vendoring: show its before and after first, or pass `units="thousands"` until then.
+
 ## Upgrading to 0.20.1
 
 Only a rule, nothing looks different after vendoring: a page never says when its figures were read.

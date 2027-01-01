@@ -308,11 +308,13 @@ test('loading again keeps the widths the figures had', async () => {
 test('the units menu works when the page only listens', async () => {
   const said = [];
   const c = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', columns: COLUMNS, rows: ROWS, onUnitsChange: (u) => said.push(u) }));
-  await click(byName(c, 'Units: USD thousands'));
+  assert.equal(cellsOf(c, 'EBITDA')[0], '$306,100', 'in full until the reader picks thousands');
+  await click(byName(c, 'Units: USD'));
   await wait(30);
   await click([...document.querySelectorAll('[role=menuitemradio]')].at(-1));
-  assert.deepEqual(said, ['full']);
-  assert.equal(cellsOf(c, 'EBITDA')[0], '$306,100');
+  assert.deepEqual(said, ['thousands']);
+  assert.equal(cellsOf(c, 'EBITDA')[0], '$306');
+  assert.ok(byName(c, 'Units: USD thousands'));
 });
 
 test('a figure that was picked is one of the grid again, so the Tab key still finds the table', async () => {
@@ -330,8 +332,8 @@ test('a figure that was picked is one of the grid again, so the Tab key still fi
   assert.equal(stops(), 1);
 });
 
-test('a statement prints thousands, one dollar sign on results only, and the share under it', async () => {
-  const c = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', columns: COLUMNS, rows: ROWS, display: 'both' }));
+test('a statement in thousands has one dollar sign on results only, and the share under it', async () => {
+  const c = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', columns: COLUMNS, rows: ROWS, display: 'both', units: 'thousands' }));
   assert.deepEqual(cellsOf(c, 'Revenue'), ['$1,689100.0%', '$1,876100.0%', '$3,566100.0%', '−1.0%']);
   assert.deepEqual(cellsOf(c, 'Marketing'), ['613.6%', '—', '611.7%', '+22.0%']);
   assert.deepEqual(cellsOf(c, 'EBITDA'), ['$30618.1%', '−$12−0.7%', '$2948.2%', ''], 'against a loss the percent is blank');
@@ -369,12 +371,12 @@ test('a figure that opens says what it is, and shows that it is open', async () 
   const opened = [];
   const rows = (picked) => [{ ...ROWS[2], cells: { ...ROWS[2].cells, oct: { ...ROWS[2].cells.oct, picked, onOpen: (e) => opened.push(e.currentTarget.tagName) } } }];
   const c = await mount(h(ds.StatementTable, { 'aria-label': 'P&L', columns: COLUMNS, rows: rows(false) }));
-  const button = byName(c, 'EBITDA, Oct 2026: $306. Open details');
+  const button = byName(c, 'EBITDA, Oct 2026: $306,100. Open details');
   await click(button);
   assert.deepEqual(opened, ['BUTTON']);
   assert.equal(button.getAttribute('aria-expanded'), 'false');
   await c.rerender(h(ds.StatementTable, { 'aria-label': 'P&L', columns: COLUMNS, rows: rows(true) }));
-  assert.equal(byName(c, 'EBITDA, Oct 2026: $306. Open details').getAttribute('aria-expanded'), 'true');
+  assert.equal(byName(c, 'EBITDA, Oct 2026: $306,100. Open details').getAttribute('aria-expanded'), 'true');
 });
 
 test('while it loads, names and heads stay and every cell keeps its place', async () => {
@@ -584,7 +586,7 @@ test('the longer reason of a note is reachable by keyboard and read out', async 
 test('a loss is red on a result row only, and never in the plan, a cost or the share', async () => {
   const columns = [{ key: 'now', label: 'Total' }, { key: 'plan', label: 'Plan', tone: 'muted' }];
   const row = (key, kind, value, more) => ({ key, kind, label: key, cells: { now: { value, share: -11.4, ...more }, plan: { value: -5_000, share: -2 } } });
-  const c = await mount(h(ds.StatementTable, { label: 'P&L', columns, rows: [row('Contribution margin', 'result', -17_000), row('EBITDA', 'headline', -43_000), row('Normalization', 'line', -56_000), row('Tiny', 'result', -200), row('Refunded', 'result', -9_000, { good: 'none' })] }));
+  const c = await mount(h(ds.StatementTable, { label: 'P&L', units: 'thousands', columns, rows: [row('Contribution margin', 'result', -17_000), row('EBITDA', 'headline', -43_000), row('Normalization', 'line', -56_000), row('Tiny', 'result', -200), row('Refunded', 'result', -9_000, { good: 'none' })] }));
   const red = [...c.querySelectorAll('.text-verdict-red')].map((e) => text(e));
   assert.deepEqual(red, ['−$17', '−$43', '−<$1']);
 });

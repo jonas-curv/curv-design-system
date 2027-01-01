@@ -170,7 +170,7 @@ export interface StatementTableProps {
   rows: StatementRow[];
   /** Default `"usd"`. */
   display?: StatementDisplay;
-  /** Default `"thousands"`, or `"full"` without a units menu. With `onUnitsChange` it is the page's to keep, else the table keeps it. */
+  /** Default `"full"`. With `onUnitsChange` it is the page's to keep, else the table keeps it. */
   units?: StatementUnits;
   onUnitsChange?: (units: StatementUnits) => void;
   /** Without a units menu: a table of counts, or one that always prints in full. */
@@ -317,7 +317,7 @@ function figureCard(row: StatementRow, column: StatementColumn, cell: StatementC
  *
  * - Lines are quiet. Results are semibold, carry the only dollar signs, and stand
  *   under a rule. Only results are green or red.
- * - `$`, `%` or both; thousands or the full figure, from the menu in the corner.
+ * - `$`, `%` or both. Figures in full; thousands from the menu in the corner.
  * - Every figure opens a card with the exact amount on hover, on keyboard focus
  *   and on a tap. A figure with `onOpen` opens what it is made of instead.
  * - Columns that do not fit scroll, whole ones only, between the names and the
@@ -353,7 +353,7 @@ export function StatementTable({
   empty,
   className,
 }: StatementTableProps) {
-  const [ownUnits, setOwnUnits] = React.useState<StatementUnits>(givenUnits ?? "thousands");
+  const [ownUnits, setOwnUnits] = React.useState<StatementUnits>(givenUnits ?? "full");
   // Without a menu the page says which, whenever it changes.
   const units = !unitsMenu ? (givenUnits ?? "full") : onUnitsChange && givenUnits ? givenUnits : ownUnits;
   const setUnits = (next: StatementUnits) => {
@@ -672,11 +672,11 @@ export function StatementTable({
                         }
                       >
                         <MenuRadioGroup aria-label="Units" value={units} onValueChange={(v) => setUnits(v as StatementUnits)}>
-                          <MenuRadioItem value="thousands" hint="1,300">
-                            Thousands
-                          </MenuRadioItem>
                           <MenuRadioItem value="full" hint="1,300,000">
                             Full figures
+                          </MenuRadioItem>
+                          <MenuRadioItem value="thousands" hint="1,300">
+                            Thousands
                           </MenuRadioItem>
                         </MenuRadioGroup>
                       </Menu>

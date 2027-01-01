@@ -127,7 +127,7 @@ color follows from that, in one function (`changeTone`), and is never chosen in 
 | Negative money | The real minus sign (`−`) before the currency sign, from one shared formatter per app (`formatMoney`). Round first, then add the sign, so a tiny loss is "$0". |
 | Keeping the sign | The figure never breaks from its sign: `white-space: nowrap` on the figure only, never on cells with web addresses or free text. |
 | Where the minus sign goes | Display only: never in exports, saved text, or text that is read back. Financial statements that use brackets keep them. |
-| Large figures | "$517K", capital K and M |
+| Money | In full by default: "$517,240", in tables, tiles and cards. Thousands is the reader's pick from the units menu. Short ("$517K", capital K and M) only on a chart's axis, or where a full figure has no room. |
 | Labels | Sentence case. Product and brand names keep theirs. |
 | Profile pictures | Round, photo first, else initials on grey (`Avatar`). Phones keep [their own colors](mobile.md). |
 

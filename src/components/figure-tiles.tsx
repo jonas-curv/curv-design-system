@@ -242,7 +242,7 @@ export interface SummaryTileNote {
   /** The figure that leads: "−3.3%", "82%". */
   lead?: string;
   tone?: ChangeTone;
-  /** What it stands beside: "vs plan $8.28M", "of $20M goal". */
+  /** What it stands beside: "vs plan $8,281,400", "of $20,000,000 goal". */
   text?: string;
 }
 
