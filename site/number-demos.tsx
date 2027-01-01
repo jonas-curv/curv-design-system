@@ -14,7 +14,6 @@ import {
   figureChange,
   FigureGrid,
   FigureHover,
-  formatCompact,
   formatDifference,
   formatFigure,
   NumberChart,
@@ -260,7 +259,7 @@ export function StatementChartDemo({ against = "plan", start = "columns" }: { ag
             share: r.key === "revenue" ? undefined : formatFigure((r.value / RESULTS[0].value) * 100, "percent"),
             shareLabel: "margin",
             value: r.value,
-            notes: [{ lead: figureChange(r.value, r.plan)?.signedText, tone: changeTone(r.value - r.plan), text: `vs plan ${formatCompact(r.plan)}` }],
+            notes: [{ lead: figureChange(r.value, r.plan)?.signedText, tone: changeTone(r.value - r.plan), text: `vs plan ${formatFigure(r.plan)}` }],
             mark: r.key !== "cm" ? undefined : (
               <Popover
                 aria-label="Freight is missing for December"

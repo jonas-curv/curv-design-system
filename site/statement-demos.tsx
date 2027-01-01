@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button, CHANNEL_COLOR, ChartCard, ChartViewSwitch, ChoiceMenu, CompareMenu, ControlRow, DisplaySwitch, EmptyState, ExportMenu, FigurePanel, FilterMenu, MonthPeriodStepper, NumberChart, SegmentedControl, StatementTable, SummaryTiles, changeTone, figureChange, formatCompact, formatFigure, statementExport, type MonthPeriod, type NumberChartView, useFigurePanel, type FigureMove, type StatementCell, type StatementColumn, type StatementDisplay, type StatementRow, type StatementUnits } from "../src/index";
+import { Button, CHANNEL_COLOR, ChartCard, ChartViewSwitch, ChoiceMenu, CompareMenu, ControlRow, DisplaySwitch, EmptyState, ExportMenu, FigurePanel, FilterMenu, MonthPeriodStepper, NumberChart, SegmentedControl, StatementTable, SummaryTiles, changeTone, figureChange, formatFigure, statementExport, type MonthPeriod, type NumberChartView, useFigurePanel, type FigureMove, type StatementCell, type StatementColumn, type StatementDisplay, type StatementRow, type StatementUnits } from "../src/index";
 
 /* Every name and figure here is made up. */
 
@@ -146,7 +146,7 @@ function Panel({ at, waiting, ...props }: { at: string; waiting?: boolean } & Re
   );
 }
 
-export function StatementDemo({ view = "months", display = "both", units: first = "thousands", loading, none, open, waiting }: { view?: string; display?: StatementDisplay; units?: StatementUnits; loading?: boolean; none?: boolean; open?: string[]; waiting?: boolean }) {
+export function StatementDemo({ view = "months", display = "both", units: first = "full", loading, none, open, waiting }: { view?: string; display?: StatementDisplay; units?: StatementUnits; loading?: boolean; none?: boolean; open?: string[]; waiting?: boolean }) {
   const [units, setUnits] = React.useState<StatementUnits>(first);
   const panel = useFigurePanel();
   const rows = ROWS.map((r) =>
@@ -283,7 +283,7 @@ export function StatementPageDemo({ view: firstView = "months", loading }: { vie
             onSelect={setMetric}
             items={results.map(([key, name, s]) => {
               const now = total(s.now), plan = total(s.plan);
-              return { key, label: name, value: now, share: key === "revenue" ? undefined : formatFigure((now / total(SALES)) * 100, "percent"), shareLabel: "margin", notes: [{ lead: figureChange(now, plan)?.signedText, tone: changeTone(now - plan), text: `vs plan ${formatCompact(plan)}` }] };
+              return { key, label: name, value: now, share: key === "revenue" ? undefined : formatFigure((now / total(SALES)) * 100, "percent"), shareLabel: "margin", notes: [{ lead: figureChange(now, plan)?.signedText, tone: changeTone(now - plan), text: `vs plan ${formatFigure(plan)}` }] };
             })}
           />
         }
