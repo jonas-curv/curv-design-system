@@ -220,6 +220,8 @@ export function InboxLinks({ links, linkAs: Link = "a" }: { links: InboxLink[]; 
           onClick,
           title: status,
           "aria-label": said ? `${label}, ${said}` : label,
+          // The name a usage log keeps, without the number that changes.
+          "data-usage-label": label,
           className: "flex min-w-0 flex-1 flex-col items-center gap-1 rounded-md px-0.5 pb-1.5 pt-2 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
         };
         const inner = (
