@@ -4,6 +4,8 @@ export { cn, curvTailwindMergeConfig } from "./lib/cn";
 export { Card, type CardProps } from "./components/card";
 export { Button, buttonClasses, type ButtonProps } from "./components/button";
 export { Avatar, AvatarGroup, type AvatarProps, type AvatarGroupProps } from "./components/avatar";
+export { TopicIcon, TopicPerson, type TopicIconProps, type TopicPersonProps } from "./components/topic-icon";
+export { TOPICS, topicLook, type Topic, type TopicState, type TopicTone } from "./lib/topics";
 export { Badge, type BadgeProps } from "./components/badge";
 export { StatusPill, type StatusPillProps, type StatusPillTone } from "./components/status-pill";
 export { MultiSelect, type MultiSelectProps, type MultiSelectOption } from "./components/multi-select";
@@ -168,6 +170,22 @@ export { Wordmark, type WordmarkProps } from "./components/shell/wordmark";
 export { ThemeToggle, type ThemeToggleProps } from "./components/shell/theme-toggle";
 export { AccountMenu, AccountMenuItem, type AccountMenuProps, type AccountMenuItemProps } from "./components/shell/account-menu";
 export { NotificationBell, type NotificationBellProps, type NotificationItem } from "./components/shell/notification-bell";
+export {
+  InboxButton,
+  InboxButtonMark,
+  InboxClear,
+  InboxFrame,
+  InboxLinks,
+  InboxRow,
+  InboxSection,
+  InboxSectionAction,
+  inboxLabel,
+  type InboxButtonProps,
+  type InboxFrameProps,
+  type InboxLink,
+  type InboxRowProps,
+  type InboxSectionProps,
+} from "./components/shell/inbox";
 export { AppFrame, type AppFrameProps } from "./components/shell/app-frame";
 export { PageContainer, type PageContainerProps } from "./components/shell/page-container";
 export {

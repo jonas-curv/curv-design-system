@@ -282,6 +282,15 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.19.0
+
+New: `TopicIcon` and `TopicPerson` (one icon and color per topic, in every OS) and the
+parts of the bell's inbox. `NotificationBell` is rebuilt on them:
+
+- `unreadCount` is now `count`, and counts only what needs the viewer (`needsYou` on an item).
+- `footer` is now `links`: What's new, Changelog, Feedback and Health, the ones the app has.
+- `icon` still works. Prefer `topic`, and `person` when one person did it.
+
 ## Upgrading to 0.18.4
 
 Nothing to change, and nothing looks different after vendoring.

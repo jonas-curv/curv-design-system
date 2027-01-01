@@ -130,6 +130,10 @@ import {
   AccountMenuItem,
   NotificationBell,
   type NotificationItem,
+  TOPICS,
+  TopicIcon,
+  TopicPerson,
+  type Topic,
   cn,
   toast,
 } from "../src";
@@ -1427,26 +1431,31 @@ function SwitchDemo() {
 
 /* ---------- the registry ---------- */
 
-const notifSquare = (bg: string, node: React.ReactNode) => (
-  <span className={cn("flex h-8 w-8 items-center justify-center rounded-lg", bg)}>{node}</span>
-);
-
 function ShellChromeDemo() {
   const [theme, setTheme] = React.useState<"light" | "dark">("light");
   const [items, setItems] = React.useState<NotificationItem[]>([
-    { id: "1", title: "Deal assigned to you", body: "Contoso — $42k custom order", time: "2m ago", unread: true, href: "#", icon: notifSquare("bg-chart/12 text-chart", <Inbox size={16} />) },
-    { id: "2", title: "Feedback resolved", body: "“Export to CSV” shipped in v0.2.8", time: "1h ago", unread: true, href: "#", icon: notifSquare("bg-verdict-green/12 text-verdict-green", <ListChecks size={16} />) },
-    { id: "3", title: "Whale spotted", body: "New high-value lead in Manual Review", time: "3h ago", href: "#", icon: notifSquare("bg-muted text-muted-foreground", <Bell size={16} />) },
+    { id: "1", title: "Refund $420.00", body: "1042 · Contoso", needsYou: true, actionLabel: "Review", topic: "refunds", person: { name: "Maya Chen" }, unread: true, href: "#" },
+    { id: "2", title: "Tracking number", body: "1038 · 2d late", needsYou: true, topic: "tasks", state: "late", unread: true, href: "#" },
+    { id: "3", title: "Sam mentioned you", body: "Can we move the ship date?", time: "2h", topic: "mentions", person: { name: "Sam Rivera" }, unread: true, href: "#" },
+    { id: "4", title: "Client approved the design", body: "1040 · Northwind", time: "1d", topic: "approvals", state: "done", href: "#" },
   ]);
   return (
     <div className="flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-1.5">
       <div className="flex-1" />
-      <NotificationBell
-        items={items}
-        onMarkAllRead={() => setItems((p) => p.map((n) => ({ ...n, unread: false })))}
-        onMarkRead={(id) => setItems((p) => p.map((n) => (n.id === id ? { ...n, unread: false } : n)))}
-        onDismiss={(id) => setItems((p) => p.filter((n) => n.id !== id))}
-      />
+      <span className="rounded-md bg-topbar">
+        <NotificationBell
+          items={items}
+          onMarkAllRead={() => setItems((p) => p.map((n) => (n.needsYou ? n : { ...n, unread: false })))}
+          onMarkRead={(id) => setItems((p) => p.map((n) => (n.id === id ? { ...n, unread: false } : n)))}
+          onDismiss={(id) => setItems((p) => p.filter((n) => n.id !== id))}
+          links={[
+            { topic: "whats_new", count: 2, onClick: () => {} },
+            { topic: "changelog", href: "#" },
+            { topic: "feedback", href: "#" },
+            { topic: "health", href: "#", count: 1, problem: true, status: "1 sync failing" },
+          ]}
+        />
+      </span>
       <span className="mx-1 h-6 w-px bg-border" aria-hidden />
       <AccountMenu name="Jordan Lee" email="jordan.lee@contoso.com" role="Admin" theme={theme} onThemeChange={setTheme}>
         <AccountMenuItem icon={<Gauge size={15} />} href="#">Access</AccountMenuItem>
@@ -1454,6 +1463,19 @@ function ShellChromeDemo() {
         <AccountMenuItem icon={<Sparkles size={15} />} onClick={() => {}}>Replay welcome tour</AccountMenuItem>
       </AccountMenu>
     </div>
+  );
+}
+
+function TopicIconDemo() {
+  return (
+    <ul className="grid grid-cols-3 gap-x-4 gap-y-5 sm:grid-cols-6">
+      {(Object.keys(TOPICS) as Topic[]).map((topic) => (
+        <li key={topic} className="flex flex-col items-center gap-1.5 text-center text-caption text-foreground">
+          <TopicIcon topic={topic} />
+          {TOPICS[topic].label}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -1677,7 +1699,8 @@ export const COMPONENTS: Entry[] = [
     usage: `import { AccountMenu, AccountMenuItem, NotificationBell, ThemeToggle } from "@curvgroup/design-system";
 
 <NotificationBell
-  items={items} onMarkRead={markRead} onDismiss={dismiss} onMarkAllRead={markAll}
+  items={items} onMarkRead={markRead} onDismiss={dismiss} onMarkAllRead={clearFyi}
+  links={[{ topic: "whats_new", count: 2, onClick: openWhatsNew }, { topic: "changelog", href: "/changelog" }]}
 />
 <AccountMenu name={user.name} email={user.email} role={user.role}
   theme={theme} onThemeChange={setTheme}>
@@ -1696,6 +1719,43 @@ export const COMPONENTS: Entry[] = [
         description: "The Light/Dark toggle is also usable on its own — controlled + callback-driven, so the app owns the actual theme switch.",
         canvas: "center",
         render: () => <ThemeToggleDemo />,
+      },
+    ],
+  },
+  {
+    slug: "topic-icon",
+    name: "Topic Icon",
+    group: "Layout and structure",
+    isNew: true,
+    summary: "What a notification, feed row or system link is about: one icon and one color per topic, the same in every OS. Name the topic; never pick an icon or a color.",
+    usage: `import { TopicIcon, TopicPerson } from "@curvgroup/design-system";
+
+<TopicIcon topic="refunds" />
+<TopicIcon topic="tasks" state="late" />
+<TopicPerson name={who.name} src={who.photo} topic="mentions" />`,
+    demos: [
+      { title: "Every topic", canvas: "center", render: () => <TopicIconDemo /> },
+      {
+        title: "Late, problem, done",
+        canvas: "center",
+        render: () => (
+          <div className="flex items-center gap-4">
+            <TopicIcon topic="tasks" state="late" />
+            <TopicIcon topic="health" state="problem" />
+            <TopicIcon topic="tasks" state="done" />
+          </div>
+        ),
+      },
+      {
+        title: "A person did it",
+        canvas: "center",
+        render: () => (
+          <div className="flex items-center gap-5">
+            <TopicPerson name="Sam Rivera" topic="mentions" />
+            <TopicPerson name="Maya Chen" topic="refunds" />
+            <TopicPerson name="Alex Kim" topic="approvals" />
+          </div>
+        ),
       },
     ],
   },

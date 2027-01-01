@@ -227,6 +227,29 @@
   --data-second: #93BDF1;
   /* The line a statement is read for, and a chosen row or column. Opaque, so it covers what scrolls behind it. */
   --data-soft: #F1F5FC;
+
+  /* Topic icons (TopicIcon, lib/topics): a white shape on a solid tile, top color to bottom color, the same in both
+     themes. Only behind that shape: never text, a button, a status or a chart. */
+  --topic-late: #FFA629;
+  --topic-late-end: #F07F00;
+  --topic-money: #FF6470;
+  --topic-money-end: #E23145;
+  --topic-approval: #45B5F2;
+  --topic-approval-end: #1687D4;
+  --topic-work: #4A8BFF;
+  --topic-work-end: #1F62EA;
+  --topic-done: #3CC874;
+  --topic-done-end: #139A4E;
+  --topic-away: #2CC9C4;
+  --topic-away-end: #0A9696;
+  --topic-news: #FF7BA6;
+  --topic-news-end: #E83E78;
+  --topic-log: #8592A6;
+  --topic-log-end: #5A677B;
+  --topic-data: #2FBFA0;
+  --topic-data-end: #0B9379;
+  --topic-problem: #FF6470;
+  --topic-problem-end: #D9263A;
 }
 
 .dark {

@@ -31,7 +31,10 @@ component's TSDoc for the full surface. **Style through tokens, never raw hex.**
 | The left nav with sections + items (240, or the 56 rail) | `Sidebar`, `SidebarSection`, `SidebarItem` | Sidebar: `collapsed`, `header`, `footer`, `renderLink` · Section: `label`, `collapsible`, `open`/`onOpenChange` · Item: `icon`, `label`, `active`, `href`, `badge`, child items (nested), `comingSoon` |
 | The rail's collapse / expand button (sidebar footer) | `SidebarToggle` | `collapsed`, `onCollapsedChange` |
 | The account chip + dropdown | `AccountMenu`, `AccountMenuItem` | `name`, `email`, `role`, `theme`+`onThemeChange` |
-| The notification inbox bell | `NotificationBell` | `items`, `unreadCount`, `onMarkAllRead`, `onDismiss` |
+| The notification inbox bell | `NotificationBell` | `items` (`topic`, `person`, `needsYou`), `count`, `links`, `onMarkAllRead`, `onDismiss` |
+| The same inbox with rows of your own | `InboxButton`, `InboxFrame`, `InboxSection`, `InboxRow`, `InboxLinks`, `InboxClear` | `count`, `dot`, `control`, `tabs`, `links` |
+| What a notification or feed row is about | `TopicIcon` | `topic`, `state`, `size` |
+| The person behind it | `TopicPerson` | `name`, `src`, `topic`, `state` |
 | A light/dark switch | `ThemeToggle` | `value`, `onValueChange`, `size` |
 | In-page section tabs | `Tabs` | `items`, `value`, `onValueChange`, `bar` |
 
