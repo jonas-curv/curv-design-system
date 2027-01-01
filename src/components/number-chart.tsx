@@ -804,7 +804,7 @@ export function NumberChart({
   /** One value for every period, across the whole chart. */
   function drawFixed(fixed: NumberChartMetric["fixed"], place: (v: number) => number) {
     if (!fixed || !known(fixed.value)) return null;
-    return <div className="absolute inset-x-0 border-t border-foreground/35" style={{ top: `${place(fixed.value)}%` }} />;
+    return <div data-fixed="" className="absolute inset-x-0 border-t border-foreground/35" style={{ top: `${place(fixed.value)}%` }} />;
   }
 
   /** Several lines, each in its own color. */
