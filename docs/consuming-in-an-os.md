@@ -290,6 +290,8 @@ parts of the bell's inbox. `NotificationBell` is rebuilt on them:
 - `unreadCount` is now `count`, and counts only what needs the viewer (`needsYou` on an item).
 - `footer` is now `links`: What's new, Changelog, Feedback and Health, the ones the app has.
 - `icon` still works. Prefer `topic`, and `person` when one person did it.
+- `onMarkAllRead` is now the Clear button on FYI. A handler that marks everything read must leave the
+  `needsYou` rows alone.
 
 ## Upgrading to 0.18.4
 

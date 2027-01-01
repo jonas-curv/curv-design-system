@@ -79,3 +79,11 @@ test('a row: title over detail, its age, and a link or a button that says it is 
   assert.match(html, />2h</);
   assert.match(render(ds.InboxRow, { icon: null, title: 'Refund', onOpen() {} }), /<button type="button"/);
 });
+
+test('the bell: an update with no read state is read, and work is bold either way', () => {
+  const src = readFileSync(new URL('../src/components/shell/notification-bell.tsx', import.meta.url), 'utf8');
+  assert.match(src, /unread=\{n\.needsYou \? n\.unread : !!n\.unread\}/);
+  const row = (unread) => render(ds.InboxRow, { icon: null, title: 'T', unread });
+  assert.match(row(false), /font-medium/);
+  assert.match(row(undefined), /font-semibold/);
+});

@@ -97,7 +97,8 @@ export function NotificationBell({ items, count, onMarkAllRead, onMarkRead, onDi
         icon={n.icon ?? (n.person ? <TopicPerson {...n.person} topic={topic} state={n.state} /> : <TopicIcon topic={topic} state={n.state} />)}
         title={n.title}
         meta={n.body}
-        unread={n.unread}
+        // Left out on an update, it is read. Work is bold either way.
+        unread={n.needsYou ? n.unread : !!n.unread}
         time={n.needsYou ? undefined : n.time}
         href={n.href}
         linkAs={linkAs}

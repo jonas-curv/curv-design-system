@@ -3277,6 +3277,13 @@ function Bar({ w, className }: { w: string; className?: string }) {
 }
 
 export const PREVIEWS: Record<string, () => React.ReactNode> = {
+  "topic-icon": () => (
+    <div className="flex items-center gap-3">
+      <TopicIcon topic="whats_new" />
+      <TopicIcon topic="tasks" />
+      <TopicIcon topic="payments" />
+    </div>
+  ),
   "number-chart": () => (
     <div className="flex h-24 w-44 items-end gap-1.5 rounded-md bg-card p-3 shadow-card">
       {[38, 52, 44, 70, 88, 64, 58].map((h, i) => (

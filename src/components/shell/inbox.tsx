@@ -127,6 +127,7 @@ export interface InboxRowProps extends Omit<React.ComponentProps<"li">, "title">
   icon: React.ReactNode;
   title: React.ReactNode;
   meta?: React.ReactNode;
+  /** Read is lighter. Left out for work, which has no read state and stays bold. */
   unread?: boolean;
   /** A short age ("2d"). Gives its place to `actions` on hover, focus and touch. */
   time?: React.ReactNode;
