@@ -1,12 +1,13 @@
 "use client";
 
 import * as React from "react";
+import { cn } from "../../lib/cn";
 import type { Topic, TopicState } from "../../lib/topics";
 import { Popover } from "../popover";
 import { SegmentedControl } from "../segmented-control";
 import { Skeleton } from "../skeleton";
 import { TopicIcon, TopicPerson } from "../topic-icon";
-import { InboxButton, InboxClear, InboxFrame, InboxLinks, InboxRow, InboxSection, InboxSectionAction, type InboxLink } from "./inbox";
+import { InboxButton, InboxClear, InboxFrame, InboxLinks, InboxRow, InboxSection, InboxSectionAction, TOUCH_AREA, type InboxLink } from "./inbox";
 
 const ICON_PATHS = {
   read: "M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0zM22 10l-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10",
@@ -20,7 +21,7 @@ function RowAction({ icon, label, onClick }: { icon: keyof typeof ICON_PATHS; la
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="flex size-7 items-center justify-center rounded-sm border border-border bg-card text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      className={cn(TOUCH_AREA, "flex size-7 items-center justify-center rounded-sm border border-border bg-card text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [@media(hover:none)]:size-9")}
     >
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d={ICON_PATHS[icon]} />
@@ -247,7 +248,7 @@ export function NotificationBell({ count, dot, onOpenChange, align = "end", clas
 }
 
 function InboxRowButton({ href, linkAs: Link = "a", onClick, about, children }: { href?: string; /** What the button is for, said after its word. */ about: string; linkAs?: React.ElementType; onClick: () => void; children: React.ReactNode }) {
-  const look = "flex h-7 shrink-0 items-center rounded-sm border border-input bg-card px-2.5 text-caption font-medium text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring";
+  const look = cn(TOUCH_AREA, "flex h-7 shrink-0 items-center rounded-sm border border-input bg-card px-2.5 text-caption font-medium text-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring [@media(hover:none)]:h-9");
   const said = <>{children}<span className="sr-only">: {about}</span></>;
   return href ? <Link href={href} onClick={onClick} className={look}>{said}</Link> : <button type="button" onClick={onClick} className={look}>{said}</button>;
 }
