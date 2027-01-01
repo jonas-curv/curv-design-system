@@ -113,6 +113,9 @@ color follows from that, in one function (`changeTone`), and is never chosen in 
 | Weights | 400, 500, 600 |
 | Icon line | 1.25px at every size, set by CSS, not per icon. Not in the top bar or sidebar. |
 | Icon sizes | 12, 14 in buttons and text, 16 for icon-only buttons. Bigger only for an empty state. |
+| What something is about (notification, feed row, system link) | `TopicIcon` with the topic's name. Its icon and color come from one list, `TOPICS`. Never picked in a page. |
+| One person did it | `TopicPerson`: their photo with the topic as a small badge |
+| Buttons, menus, navigation | The thin line icons, no color |
 
 ## Figures and words
 

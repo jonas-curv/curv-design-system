@@ -173,6 +173,43 @@ phones (below `md`), and a check inside a checkbox. An app with its own bar puts
 `data-curv-chrome` on it; a customer-facing layout puts `data-curv-icons="keep"`
 on its root and the whole page keeps Lucide's own line.
 
+### Topic icons: the one colored icon set
+
+Two kinds of icon, and they never swap jobs:
+
+| The icon says | Use |
+| --- | --- |
+| **What you can do**: buttons, menus, navigation, filters, table controls | Lucide, thin line, no color (above) |
+| **What this is about**: a notification, a feed or activity row, a system link, an empty inbox | `TopicIcon`: a white shape on a solid color tile |
+
+**Name the topic, never the icon or the color.** `<TopicIcon topic="refunds" />`. The
+list is `TOPICS` in `src/lib/topics.ts`, the only place a topic gets its icon and its
+color, so refunds look the same in every OS. A topic that is missing is added there
+first, with an icon no other topic has. Never a second icon library, an emoji, a tinted
+square of your own, or a color passed in.
+
+| Color | Topics |
+| --- | --- |
+| Blue (`work`) | Someone picks it up: tasks, mentions, messages, calls, deals, leads, design, hiring, goals, feedback |
+| Red (`money`) | Money going back: refunds, escalations |
+| Sky (`approval`) | A decision or signature: approvals, checks, documents |
+| Green-teal (`data`) | Goods and figures: payments, prices, forecast, samples, photos, production, shipping, reservations |
+| Teal (`away`) | People away: time off, travel |
+| Pink (`news`) | What's new, wins |
+| Slate (`log`) | Changelog, guides, holds, locked |
+| Green (`done`) | Health, all clear |
+
+- **A state changes the color, never the icon**: `state="late"` orange, `"problem"` red,
+  `"done"` green.
+- **One person did it: show the person.** `TopicPerson` is their photo (initials without
+  one) with the topic as a small badge. The system, a client or a group is a `TopicIcon`.
+- **Two sizes**: 36 in a row, 48 for an empty state. Nothing in between.
+- **The words stay.** The icon is hidden from screen readers; the text beside it says the same.
+- **The colors are only for the tile** (`--topic-*` in `theme.css`, the same in both themes).
+  A status is still a `StatusPill`, a figure still a `ChangeFigure`, a chart still `--data-*`.
+
+The shapes are Phosphor's filled set (MIT), kept in `src/components/topic-glyphs.ts`.
+
 ## Semantic color
 
 Color = meaning, never decoration:
@@ -453,6 +490,24 @@ transition instead of a hard edge:
   `main` scrolls, so its own corner wouldn't stay pinned; the mask does.
 - Radius is **12px** on both corners. Content is `bg-background` with
   `overflow-x-clip` (keeps sticky descendants pinned to the window).
+
+### The bell
+
+One inbox in every OS, 468 wide, opened from the top bar.
+
+- **The red number counts what needs the viewer**, nothing else. Anything else new is a
+  small blue dot with no number.
+- **Two sections**: "Needs you", then "FYI" with "Clear" beside its title. Clear never
+  touches what needs the viewer.
+- **A row**: topic icon or person, title, one muted line. Under "Needs you" it has one
+  button (Review, Sign, Open). Under "FYI" it has its age, which gives its place to Save
+  and Done on hover, focus and touch.
+- **The filter is the one control beside the title.** Inbox, Saved and Done are tabs, for
+  an app that keeps them.
+- **The links are always in view** under the list, in this order: What's new, Changelog,
+  Feedback, Health. Leave out what the app does not have or the viewer cannot open. Their
+  numbers are dark; only a health problem is red.
+- **Nothing left** is the green check and "All clear".
 
 ## Spacing & layout
 
@@ -1429,6 +1484,11 @@ system and add it below — the second copy is the signal to extract, never to f
   `Skeleton`, `CopyButton`, `cn`.
 - **Forms**: `Input`, `Textarea`, `Select`, `MultiSelect`, `Checkbox`,
   `Radio` / `RadioGroup`, `Switch`, `SegmentedControl`, `Field`, `DateRangePicker`.
+- **Topic icons**: `TopicIcon` (what a notification, feed row or system link is
+  about), `TopicPerson` (the person who did it, with the topic as a badge). See *Icons*.
+- **The bell**: `NotificationBell` (the whole thing, from plain data), or its parts
+  for an app whose rows do more: `InboxButton`, `InboxFrame`, `InboxSection`,
+  `InboxRow`, `InboxLinks`, `InboxClear`. See *The bell*.
 - **Navigation**: `Tabs` (view-navigation underline bar — see *Page tabs*),
   `CommandPalette` (⌘K).
 - **Overlays & feedback**: `Tooltip` / `TooltipProvider`, `Menu` / `MenuItem` /

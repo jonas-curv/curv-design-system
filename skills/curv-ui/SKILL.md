@@ -103,6 +103,12 @@ off-colour, or with a hand-rolled `bg-neutral-100` shell.*
      action; under `Tabs` the same row, and nothing but tabs on the tab line),
      `PageHeader` (a **detail page**'s 20 / 600 title + badge + an `actions`
      slot — it hosts controls, doesn't hardcode them), `Card`.
+   - **Topic icons:** `TopicIcon` / `TopicPerson`, the only colored icons: what a
+     notification, feed row or system link is about. Pass the topic, never an icon or a
+     color (`TOPICS`, design-system.md → *Topic icons*). Buttons, menus and navigation
+     keep the thin Lucide line icons.
+   - **The bell:** `NotificationBell`, or `InboxFrame` / `InboxSection` / `InboxRow` /
+     `InboxLinks` (design-system.md → *The bell*).
    - **Navigation:** `Tabs` (view-navigation — switching between distinct
      *views/sections* of a page, e.g. Overview / Inventory / Sales; **always the
      full-width bar at the very top of the content, under the app bar** — the
