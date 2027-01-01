@@ -709,7 +709,7 @@ test('a fixed line lies on a gridline and is on the card, unless everybody knows
     second: { label: 'ROCM', unit: 'ratio', values: [1.4, 1.1, 1.7], fixed: { label: 'Target', value: 1.2, quiet }, settling: 2 },
   });
   const c = await mount(chart());
-  const fixed = c.querySelector('[class*="border-t-[1.5px]"]');
+  const fixed = c.querySelector('[data-fixed]');
   const grid = [...c.querySelectorAll('div')].filter((d) => /h-px/.test(d.className) && d.style.top).map((d) => parseFloat(d.style.top).toFixed(2));
   assert.ok(grid.includes(parseFloat(fixed.style.top).toFixed(2)), `${fixed.style.top} is one of ${grid}`);
   await key(plot(c), 'ArrowLeft');
@@ -994,7 +994,7 @@ test('one period on its own is a dot, also while it may still change', () => {
 });
 
 test('a fixed line stays inside the chart, for every figure that has one', async () => {
-  const lines = (c) => [...c.querySelectorAll('.border-foreground\\/55')].filter((e) => e.style.top).map((e) => parseFloat(e.style.top));
+  const lines = (c) => [...c.querySelectorAll('[data-fixed]')].map((e) => parseFloat(e.style.top));
   const stack = await mount(h(ds.NumberChart, { label: 'x', periods: THREE, view: 'stacked', metric: { label: 'R', values: [60, 50, 40], parts: [{ key: 'a', label: 'A', values: [60, 50, 40] }], fixed: { label: 'Target', value: 200 } } }));
   assert.deepEqual(lines(stack), [0]);
   const two = await mount(h(ds.NumberChart, { label: 'x', periods: THREE, view: 'line', metric: { label: 'R', unit: 'ratio', values: [1, 2, 3] }, more: [{ label: 'S', unit: 'ratio', values: [2, 2, 2], fixed: { label: 'Target', value: 2 } }] }));
