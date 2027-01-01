@@ -279,6 +279,13 @@ git -C /path/to/app commit -m "chore: vendor design system vX.Y.Z"
 Then tell Claude Code: *"the design system updated to vX.Y.Z — re-read its
 `design-system.md` + the `curv-ui`/`redesign-brief` skills and apply the changes."*
 
+**Upgrading to 0.22.0.** Every `NumberChart` takes the new look without code changes.
+A second figure is gray: replace an explicit `var(--foreground)` with `SECOND_COLOR`.
+A split by channel inside a chart uses `CHANNEL_SHADE`; `CHANNEL_COLOR` stays for
+dots, rows and pies. Pass `drawPrevious={false}` to keep the earlier period on the
+card only, and `areaFill={false}` for a line without fill. `--data-1` is now
+`#2563EB` (`#3B82F6` in dark): update any copied hex.
+
 **What updates automatically vs. what needs a code change:** improvements baked
 into a component you already use apply on install (e.g. a `PageHeader` size
 change). *Applying a new rule to a page you already built* — setting a new prop,

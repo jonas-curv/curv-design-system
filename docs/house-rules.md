@@ -81,7 +81,7 @@ in any app. Each one is a yes or a no when you check your own work.
 | Line, columns or by channel | Each is that kind of chart and nothing else. A line chart has only lines. Columns and by channel have only columns: a second figure is a slimmer gray column beside the first, never a line across it. |
 | The view switch | In the chart's card, right above the plot, never up in the page's control row. It remembers each person's last pick on that page. Until they pick, the page opens on the line. |
 | The line | Blue, with a soft blue fill. A second figure is a gray line, no fill. |
-| The card on a chart | White. The day, and "vs" the day it stands beside. Each picked figure large, its change under it. Then one row per channel or platform: name, small bar, amount. Nothing else. |
+| The card on a chart | `NumberChart` opens it (`PeriodCard`); never build your own. White. The day, and "vs" the day it stands beside. Each picked figure large, its change under it. Then one row per channel or platform: name, small bar, amount. Nothing else. |
 | What "vs" means | The same day of whatever the page compares with: the period before, the month before, last year, or dates of your own. The card names that day. Compare with nothing and both "vs" and the changes are gone. |
 | Pointing at a day | A thin line and a dot on a line chart, a soft gray band on columns. |
 | The period before | On the card and the tiles. It is drawn in the chart only where the page is about two years (`ReportChart`). |
@@ -105,11 +105,11 @@ color follows from that, in one function (`changeTone`), and is never chosen in 
 | Chart color | Rule |
 | --- | --- |
 | Series | `--data-1` to `--data-5`, then `--data-other` in gray. Never verdict green or red. |
-| A channel | Keeps its color on every page (`CHANNEL_COLOR`): Shopify blue, Amazon orange, B2B teal, TikTok purple. |
+| A channel in a table, a list or a pie | Keeps its color on every page (`CHANNEL_COLOR`): Shopify blue, Amazon orange, B2B teal, TikTok purple. |
 | The first figure picked | Blue. The second is gray, on the right axis: a line in the line view, a slimmer column in the others. |
 | Last year or the period before | The lighter blue column beside it, a dashed line in the line view |
 | Plan | An ink mark across the column, a thin ink line in the line view |
-| One figure split by channel | Shades of blue, each channel its own shade on every page |
+| One figure split by channel, in a chart | Shades of blue, each channel its own shade on every page (`CHANNEL_SHADE`). A statement whose table marks its channels with colored dots keeps those colors in its chart, so the two match. |
 | A month that is not over | Hatched, up to where it is expected to land. On a reporting page a month labelled with its days and compared over the same days stays solid; one without that label, or with an expected landing, is hatched. |
 
 ## Sidebars
