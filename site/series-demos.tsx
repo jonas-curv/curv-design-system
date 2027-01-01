@@ -2,11 +2,12 @@ import * as React from "react";
 import {
   BreakdownCard,
   ChartCard,
-  CHANNEL_COLOR,
+  CHANNEL_SHADE,
   ChartViewSwitch,
   DataTable,
   figureChange,
   NumberChart,
+  SECOND_COLOR,
   SelectorTiles,
   TrendCard,
   TrendFigure,
@@ -87,14 +88,14 @@ const TOTAL: Record<string, [number, number]> = Object.fromEntries(Object.entrie
 TOTAL.margin = [(TOTAL.cm[0] / TOTAL.revenue[0]) * 100, (TOTAL.cm[1] / TOTAL.revenue[1]) * 100];
 TOTAL.tacos = [(TOTAL.spend[0] / TOTAL.revenue[0]) * 100, (TOTAL.spend[1] / TOTAL.revenue[1]) * 100];
 
-/** Two figures of one unit as columns side by side, and a third of another as the ink line. */
+/** Two figures of one unit as columns side by side, and a third of another in gray. */
 export function TwoColumnsDemo({ start = "columns" }: { start?: NumberChartView }) {
   const [picked, setPicked] = React.useState(["cm", "spend", "units"]);
   const [view, setView] = React.useState<NumberChartView>(start);
   const unit = PRODUCT[picked[0]].unit;
   const beside = picked.filter((key) => PRODUCT[key].unit === unit);
   const line = picked.find((key) => PRODUCT[key].unit !== unit);
-  const color = (key: string) => (key === line ? "var(--foreground)" : key === beside[0] ? "var(--data-1)" : "var(--data-2)") as `var(--${string})`;
+  const color = (key: string) => (key === line ? SECOND_COLOR : key === beside[0] ? "var(--data-1)" : "var(--data-2)") as `var(--${string})`;
   // One line at most, and two columns: a new one takes the place of the last of its kind.
   const pick = (next: string[], pressed: string) => {
     if (!next.includes(pressed)) return setPicked(next);
@@ -231,9 +232,9 @@ export function SmallLossDemo() {
           values: total,
           previous: list((i) => wave(9, 29_000, 9_000)[i] + wave(4, 17_000, 5_000)[i] + 700 + (i % 5) * 120),
           parts: [
-            { key: "shopify", label: "Shopify", color: CHANNEL_COLOR.shopify, values: shop, previous: wave(9, 29_000, 9_000) },
-            { key: "amazon", label: "Amazon", color: CHANNEL_COLOR.amazon, values: market, previous: wave(4, 17_000, 5_000) },
-            { key: "tiktok", label: "TikTok", color: CHANNEL_COLOR.tiktok, values: social, previous: list((i) => 700 + (i % 5) * 120) },
+            { key: "shopify", label: "Shopify", color: CHANNEL_SHADE.shopify, values: shop, previous: wave(9, 29_000, 9_000) },
+            { key: "amazon", label: "Amazon", color: CHANNEL_SHADE.amazon, values: market, previous: wave(4, 17_000, 5_000) },
+            { key: "tiktok", label: "TikTok", color: CHANNEL_SHADE.tiktok, values: social, previous: list((i) => 700 + (i % 5) * 120) },
           ],
         }}
       />

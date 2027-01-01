@@ -1927,7 +1927,7 @@ const byPo = (line) => line.po;
     group: "Data display",
     isNew: true,
     summary:
-      "One figure over time: columns, a rounded line, or columns stacked by channel, with a second figure as an ink line on its own right axis. No color key: pointing at a column, tapping it or walking there with the arrow keys opens the card that names everything in it. The tiles above it pick what it shows. It holds up to five figures, side by side or as lines, and a target can run across it.",
+      "One figure over time: columns, a rounded line, or columns stacked by channel in shades of blue, with a second figure in gray on its own right axis. Lines or columns, never both. No color key: pointing at a period, tapping it or walking there with the arrow keys opens the card with its figures, their change and a bar for each part. The tiles above it pick what it shows. It holds up to five figures, side by side or as lines, and a target can run across it.",
     usage: `import { ChartCard, ChartViewSwitch, NumberChart, SelectorTiles } from "@curvgroup/design-system";
 
 <ChartCard
@@ -1946,10 +1946,11 @@ const byPo = (line) => line.po;
 </ChartCard>`,
     demos: [
       { title: "A number page", canvas: "plain", render: () => <NumberPageDemo /> },
-      { title: "Columns beside the period before", canvas: "plain", render: () => <NumberPageDemo start="columns" hub={false} /> },
-      { title: "Lines", canvas: "plain", render: () => <NumberPageDemo start="line" hub={false} /> },
+      { title: "Columns", canvas: "plain", render: () => <NumberPageDemo start="columns" hub={false} /> },
+      { title: "By channel", canvas: "plain", render: () => <NumberPageDemo start="stacked" hub={false} /> },
+      { title: "One figure, nothing to compare", canvas: "plain", render: () => <NumberPageDemo start="line" hub={false} compare={false} one /> },
       { title: "Loading", canvas: "plain", render: () => <NumberPageDemo loading /> },
-      { title: "Two figures as columns, a third as the line", canvas: "plain", render: () => <TwoColumnsDemo /> },
+      { title: "Two figures as columns, a third in gray", canvas: "plain", render: () => <TwoColumnsDemo /> },
       { title: "Up to five lines, each on its own scale", canvas: "plain", render: () => <OwnScaleDemo /> },
       { title: "Groups on one axis, named at their ends", canvas: "plain", render: () => <NamedLinesDemo /> },
       { title: "A target, and days that may still change", canvas: "plain", render: () => <FixedLineDemo /> },
@@ -1978,7 +1979,7 @@ const byPo = (line) => line.po;
 />`,
     demos: [
       { title: "A reporting page", canvas: "plain", render: () => <ReportingPageDemo /> },
-      { title: "A soft fill and the values at the line ends", description: "areaFill and endValues on a NumberChart. A month that is not known breaks the line and the fill.", canvas: "plain", render: () => <EndValuesDemo /> },
+      { title: "A soft fill and the values at the line ends", description: "endValues on a NumberChart. A month that is not known breaks the line and the fill.", canvas: "plain", render: () => <EndValuesDemo /> },
       { title: "The strip under a chart", description: "PeriodComparison. A figure that is not known reads Unavailable, never 0.", canvas: "plain", render: () => <PeriodComparisonDemo /> },
     ],
   },
@@ -2046,7 +2047,7 @@ const byPo = (line) => line.po;
     group: "Data display",
     isNew: true,
     summary:
-      "The figures over a chart, and what the chart shows. SelectorTiles picks one or two (the first in blue, the second in ink), or up to five in the colors of their lines; SummaryTiles picks one of a statement's results. An open month is hatched up to where it will land, and the plan is a mark across its column.",
+      "The figures over a chart, and what the chart shows. SelectorTiles picks one or two (the first in blue, the second in gray), or up to five in the colors of their lines; SummaryTiles picks one of a statement's results. An open month is hatched up to where it will land, and the plan is a mark across its column.",
     usage: `import { SelectorTiles, SummaryTiles } from "@curvgroup/design-system";
 
 <SelectorTiles
@@ -2092,7 +2093,7 @@ const byPo = (line) => line.po;
     name: "Figure Card",
     group: "Data display",
     isNew: true,
-    summary: "What stands behind a figure: the same card on a chart and on a table cell. Two periods side by side, or one figure against its plan. FigureHover opens it on hover, on focus and on a tap; a DataTable column takes it as `card`.",
+    summary: "What stands behind a figure: the same card on a chart and on a table cell. One figure against its plan, or several beside their earlier period. PeriodCard is the one a chart opens: its figures in large and a bar for each part. FigureHover opens it on hover, on focus and on a tap; a DataTable column takes it as `card`.",
     usage: `import { FigureCard, FigureHover } from "@curvgroup/design-system";
 
 <FigureHover card={() => (

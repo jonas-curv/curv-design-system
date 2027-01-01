@@ -180,6 +180,6 @@ export const FigureCard = React.forwardRef<HTMLDivElement, FigureCardProps>(
 );
 FigureCard.displayName = "FigureCard";
 
-function FigureTag({ children, className }: { children: React.ReactNode; className?: string }) {
+export function FigureTag({ children, className }: { children: React.ReactNode; className?: string }) {
   return <span className={cn("rounded-xs bg-verdict-amber-soft px-1.5 text-micro font-normal text-verdict-amber", className)}>{children}</span>;
 }

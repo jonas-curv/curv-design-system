@@ -35,7 +35,8 @@ export function keepColors(before: Readonly<Record<string, SeriesColor>>, picked
 
 /**
  * The sales channels that show on more than one page. A channel keeps its color
- * everywhere, so read it from here and never pick one in a page.
+ * everywhere, so read it from here and never pick one in a page. Inside a chart that
+ * splits one figure by channel it is `CHANNEL_SHADE`.
  */
 export const CHANNEL_COLOR = {
   shopify: "var(--data-1)",
@@ -44,6 +45,37 @@ export const CHANNEL_COLOR = {
   tiktok: "var(--data-4)",
   other: SERIES_OTHER,
 } as const satisfies Record<string, SeriesColor>;
+
+/** The second figure of a chart: its line and its tile. Gray, so the first one leads. */
+export const SECOND_COLOR: SeriesColor = "var(--data-quiet)";
+
+/** The second figure as a column: lighter, because a column is so much more color than a line. */
+export const SECOND_COLUMN: SeriesColor = "var(--data-quiet-soft)";
+
+/** The shades of blue for the parts of one figure inside a chart, in order. */
+export const SERIES_SHADES: readonly SeriesColor[] = ["var(--data-shade-1)", "var(--data-shade-2)", "var(--data-shade-3)", "var(--data-shade-4)", "var(--data-shade-5)", "var(--data-shade-6)"];
+
+/**
+ * A channel's shade where one figure is split by channel inside a chart. Fixed per
+ * channel, so filtering one away never recolors the rest. `CHANNEL_COLOR` stays for a
+ * channel outside such a chart: its dot, its row, its slice of a pie.
+ */
+export const CHANNEL_SHADE = {
+  shopify: SERIES_SHADES[0],
+  amazon: SERIES_SHADES[1],
+  tiktok: SERIES_SHADES[2],
+  other: SERIES_SHADES[3],
+  b2b: SERIES_SHADES[4],
+} as const satisfies Record<string, SeriesColor>;
+
+/** A shade for each part of a chart's figure. A part with its own color keeps it, the rest take the shades that are still free. */
+export function partShades(parts: readonly { color?: SeriesColor }[]): SeriesColor[] {
+  const taken = new Set(parts.map((p) => p.color));
+  // The first shade is the chart blue under another name.
+  const free = SERIES_SHADES.filter((shade, i) => !taken.has(shade) && !(i === 0 && taken.has(SERIES_COLORS[0])));
+  let next = 0;
+  return parts.map((p) => p.color ?? free[next++] ?? SERIES_OTHER);
+}
 
 /** The hatch of a period that is still open: the series color, half filled. */
 export const hatch = (color: string) =>

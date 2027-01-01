@@ -242,7 +242,8 @@ Application rules:
 - **Chart colors name a series, they never judge it.** `NumberChart` and
   `BreakdownCard` take `data-1` to `data-5` (blue, orange, teal, purple, yellow)
   and gray for the rest. A channel keeps its color on every page
-  (`CHANNEL_COLOR`). **Never green or red for a category**: a red brand reads as
+  (`CHANNEL_COLOR`), and its own shade of blue where a chart splits one figure by
+  channel (`CHANNEL_SHADE`). **Never green or red for a category**: a red brand reads as
   "bad", not as "brand".
 - **Green and red belong to a change, and the page says which way is better**:
   see [Number pages](#number-pages).
@@ -1127,7 +1128,7 @@ Data display.
 | The figures over the chart | `SelectorTiles` (one or two picked, up to five with `max`) or `SummaryTiles` (a statement's results, one picked). Where they go: on a [reporting page](#reporting-page) they are their own card above the chart, on every other number page they are in `ChartCard`'s `tiles` slot |
 | The chart | `NumberChart`, with `ChartViewSwitch` in `ChartCard`'s `controls` |
 | The chart and its table, side by side on a 27 inch screen (never a statement) | `ChartWithTable` |
-| The card behind a figure | `FigureCard`. The chart opens its own; a `DataTable` column takes `card`; anything else is wrapped in `FigureHover` |
+| The card behind a figure | `FigureCard`. The chart opens its own (`PeriodCard`: the period, its figures in large, a bar for each part); a `DataTable` column takes `card`; anything else is wrapped in `FigureHover` |
 | How much it moved | `ChangeFigure`; `RatingPill` for a review rating; `TrendFigure` for the last weeks in a table cell, with a `TrendCard` behind it |
 | What a total is made of | `BreakdownCard`: table, bars or pie, one height where the pie has its list beside it, with more `columns` beside the value and `totals` under the parts. The largest part stands in the middle of the pie, or the one the page is about (`middle`) |
 | A statement or a month grid | `StatementTable`; `FigurePanel` for what is behind a figure |
@@ -1151,12 +1152,23 @@ Data display.
   saved plan) is content, and stays.
 - **No color key.** Not for two years against each other either: the solid line is
   now, the dashed one the year before (`ReportChart`, `years` names them on hover).
-  Pointing at a column names everything in it, two
-  periods side by side with each channel, or one figure against its plan or last year. On a
+  Pointing at a period names everything in it. On a
   phone a tap opens it over the chart; the arrow keys walk through it; a screen
   reader gets a table.
-- **A channel or a brand keeps its color on every page**: `CHANNEL_COLOR`,
-  `parts[].color`, and `metric.color` when it is shown alone.
+- **The card on a chart leads with its figures** (`PeriodCard`, `NumberChart` opens it
+  by itself): the period with "vs Nov 13" at the right, one or two figures in large with
+  the change under each, then a small bar and the amount for each part. The bars take the
+  chart's shades in the stacked view and are plain blue otherwise. A loss has an empty
+  bar and a minus, a part that is not known a dash, and with nothing to compare there is
+  no "vs" and no change. Against a plan or last year (no `previousPeriodNames`) it stays
+  the one-figure `FigureCard`, and several figures (`more`) stay a small table.
+- **The parts of one figure in a chart are shades of blue**, in a fixed order per
+  channel: `CHANNEL_SHADE` for channels, `SERIES_SHADES` for any other split. A part keeps
+  its shade whatever is filtered away. Pass `parts` in every view: they are stacked in
+  `view="stacked"`, and on the card in all three.
+- **Outside such a chart a channel or a brand keeps its color**: `CHANNEL_COLOR` for its
+  dot, its row and its slice of a pie, and `metric.color` for a brand whose chart shows
+  nothing else.
 - **A missing figure is a gap, never a 0.** Pass `null`. A line breaks there, a
   column is absent, the tile shows a dash and its `reason`.
 - **An amount is never cut.** Where a tile is narrow its notes go to a second line.
@@ -1180,16 +1192,22 @@ Data display.
 - **The plan is a mark across the column** and last year a lighter column beside
   it. In the line view the plan is a thin ink line and last year is dashed. Stacked
   columns stay plain: last year is on the card.
-- **The second figure is an ink line on the right axis**, on the same gridlines
-  and the same zero. Pass `second={null}` where one can be picked, so the chart
-  keeps its size.
+- **A chart is lines or columns, never both.** The second figure is gray, on the right
+  axis, on the same gridlines and the same zero: a calm line beside a line, a slimmer
+  column beside columns and beside a stack. Its tile is gray too (`SECOND_COLOR`).
+  Pass `second={null}` where one can be picked, so the chart keeps its size. A second
+  figure that is a place in a list (`rank`) has no height, so the chart is lines then.
+- **Beside a second figure the earlier period is on the card only.** One figure on its
+  own still has it drawn; `drawPrevious={false}` turns that off too.
+- **The main line stands on a soft fill** (`areaFill={false}` takes it away). Pointing at
+  it shows a thin line and a dot on each line; pointing at columns a soft gray band.
 - **A rare whole count** (new top creators in a week, mostly 0) is a `strip`: a band
   under the columns with a dot for each period that has one and the count in it. A line
   would curve through values that never happened.
 - **More than two figures** go in `more`, each in a color of its own that its tile
   shares (`useSeriesColors`). Pick the picture by what they are:
   - *Same unit, both amounts* (CM and spend): columns side by side, two at most. A
-    third of another unit is still the ink line.
+    third of another unit is still the gray one on the right axis.
   - *Different sizes* (messages, orders, days): lines with `scale="own"`. Each fills
     the height by itself, so there are no axis numbers and the card has the figures.
   - *Groups of one figure* (levels, brands): lines on one axis with `endNames`, and
@@ -1200,8 +1218,8 @@ Data display.
 - **A target or break-even is one thin line across the chart** (`fixed`), on a
   gridline when a round axis allows it. The card names it, unless everybody knows it
   (`quiet`).
-- **Days that still settle are dotted** (`settling`), so the end of a line is not
-  read as a drop.
+- **Days that still settle are dotted**, or paler as columns (`settling`), so the end
+  is not read as a drop.
 - **A place in a list is a line that runs downward** (`rank`): 1 is on top, and less
   is better.
 - **Some periods can stand on a tint** (`band`), like the days of a test. The card
@@ -1276,7 +1294,7 @@ Its plot is 300 high (260 on a phone), its lines carry a dot at every point, and
 with a `comparison` the last period is named in the series color (`markedPeriod`).
 The strip writes short amounts, and the full one opens on hover, focus and a tap
 (`full` writes them all out).
-Without `ReportChart`, turn on `areaFill`, `endValues`, `points` and `markedPeriod`
+Without `ReportChart`, turn on `endValues`, `points` and `markedPeriod`
 on a `NumberChart`.
 
 The card on hover compares with last year. To add the period before, give it a line:

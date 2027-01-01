@@ -4,7 +4,9 @@ import {
   Button,
   ChangeFigure,
   changeTone,
-  CHANNEL_COLOR,
+  CHANNEL_SHADE,
+  PeriodCard,
+  SECOND_COLOR,
   ChartCard,
   ChartViewSwitch,
   ChartWithTable,
@@ -67,9 +69,9 @@ const ratio = (a: number[], b: number[], times = 1) => a.map((v, i) => (v / b[i]
 const sum = (l: number[]) => l.reduce((a, b) => a + b, 0);
 
 const parts = [
-  { key: "shopify", label: "Shopify", color: CHANNEL_COLOR.shopify, values: shop, previous: shopBefore },
-  { key: "amazon", label: "Amazon", color: CHANNEL_COLOR.amazon, values: market, previous: marketBefore },
-  { key: "tiktok", label: "TikTok", color: CHANNEL_COLOR.tiktok, values: social, previous: socialBefore },
+  { key: "shopify", label: "Shopify", color: CHANNEL_SHADE.shopify, values: shop, previous: shopBefore },
+  { key: "amazon", label: "Amazon", color: CHANNEL_SHADE.amazon, values: market, previous: marketBefore },
+  { key: "tiktok", label: "TikTok", color: CHANNEL_SHADE.tiktok, values: social, previous: socialBefore },
 ];
 
 const METRICS: Record<string, NumberChartMetric> = {
@@ -89,8 +91,8 @@ const TOTALS: Record<string, [number, number]> = {
   mer: [sum(revenue) / sum(spend), sum(revenueBefore) / sum(spendBefore)],
 };
 
-export function NumberPageDemo({ loading, start = "stacked", hub = true }: { loading?: boolean; start?: NumberChartView; hub?: boolean }) {
-  const [picked, setPicked] = React.useState(["cm", "units"]);
+export function NumberPageDemo({ loading, start = "line", hub = true, compare = true, one = false }: { loading?: boolean; start?: NumberChartView; hub?: boolean; compare?: boolean; one?: boolean }) {
+  const [picked, setPicked] = React.useState(one ? ["cm"] : ["cm", "units"]);
   const [view, setView] = React.useState<NumberChartView>(start);
   const metric = METRICS[picked[0]];
   const second = picked[1] ? METRICS[picked[1]] : null;
@@ -101,7 +103,7 @@ export function NumberPageDemo({ loading, start = "stacked", hub = true }: { loa
           loading={loading}
           selected={picked}
           onSelectedChange={setPicked}
-          items={Object.entries(METRICS).map(([key, m]) => ({ key, label: m.label, unit: m.unit, good: m.good, value: TOTALS[key][0], previous: TOTALS[key][1] }))}
+          items={Object.entries(METRICS).map(([key, m]) => ({ key, label: m.label, unit: m.unit, good: m.good, value: TOTALS[key][0], previous: compare ? TOTALS[key][1] : undefined }))}
         />
       }
       controls={<ChartViewSwitch value={view === "stacked" && !metric.parts ? "columns" : view} onValueChange={setView} stackedLabel={metric.parts && "By channel"} />}
@@ -110,9 +112,10 @@ export function NumberPageDemo({ loading, start = "stacked", hub = true }: { loa
         label={`${metric.label} by day`}
         periods={PERIODS}
         periodNames={NAMES}
-        previousPeriodNames={BEFORE}
-        metric={metric}
+        previousPeriodNames={compare ? BEFORE : undefined}
+        metric={compare ? metric : { ...metric, previous: undefined }}
         second={second}
+        drawPrevious={false}
         view={view === "stacked" && !metric.parts ? "columns" : view}
         loading={loading}
       />
@@ -372,15 +375,17 @@ export function RatingDemo() {
 }
 
 const twoPeriods = (
-  <FigureCard
+  <PeriodCard
     title="Sun, Apr 12"
     previousTitle="Mar 12"
-    rows={[
-      { label: "CM", strong: true, value: "$41,208", previous: "$12,904", change: figureChange(41_208, 12_904) },
-      { label: "Shopify", mark: { kind: "column", color: CHANNEL_COLOR.shopify }, value: "$24,310", previous: "$7,118", change: figureChange(24_310, 7_118) },
-      { label: "Amazon", mark: { kind: "column", color: CHANNEL_COLOR.amazon }, value: "$16,204", previous: "$5,881", change: figureChange(16_204, 5_881) },
-      { label: "TikTok", mark: { kind: "column", color: CHANNEL_COLOR.tiktok }, value: "$694", previous: "−$95", change: figureChange(694, -95) },
-      { label: "Units", strong: true, divided: true, mark: { kind: "line", color: "var(--foreground)" }, value: "7,412", previous: "2,206", change: figureChange(7_412, 2_206) },
+    figures={[
+      { label: "CM", mark: { kind: "line" }, value: "$41,208", change: figureChange(41_208, 12_904) },
+      { label: "Units", mark: { kind: "line", color: SECOND_COLOR }, value: "7,412", change: figureChange(7_412, 2_206) },
+    ]}
+    parts={[
+      { label: "Shopify", amount: 24_310, value: "$24,310" },
+      { label: "Amazon", amount: 17_204, value: "$17,204" },
+      { label: "TikTok", amount: -306, value: "−$306" },
     ]}
   />
 );
