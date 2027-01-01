@@ -108,7 +108,7 @@ color follows from that, in one function (`changeTone`), and is never chosen in 
 | A channel in a table, a list or a pie | Keeps its color on every page (`CHANNEL_COLOR`): Shopify blue, Amazon orange, B2B teal, TikTok purple. |
 | The first figure picked | Blue. The second is gray, on the right axis: a line in the line view, a slimmer column in the others. |
 | Last year or the period before | The lighter blue column beside it, a dashed line in the line view |
-| Plan | An ink mark across the column, a thin ink line in the line view |
+| Plan | An ink mark across the column, a thin ink line in the line view. On a page that is about the plan it is a thin gray line: [actual and estimate against a plan](#actual-and-estimate-against-a-plan). |
 | One figure split by channel, in a chart | Shades of blue, each channel its own shade on every page (`CHANNEL_SHADE`). A statement whose table marks its channels with colored dots keeps those colors in its chart, so the two match. |
 | A month that is not over | Hatched, up to where it is expected to land. On a reporting page a month labelled with its days and compared over the same days stays solid; one without that label, or with an expected landing, is hatched. |
 
@@ -237,6 +237,24 @@ Text is one size on all of them, never zoomed.
 
 A chart in a `Drawer` or `Dialog` keeps its own height. In a panel of your own, or on a page
 that must stay as it is, put `[--number-plot:0px]` on the element around the chart.
+
+### Actual and estimate against a plan
+
+For a page that answers "where are we landing against plan": a forecast, a budget, a target.
+Planning > Forecast in Finance OS is the reference.
+
+| Thing | Rule |
+| --- | --- |
+| Chart | One, at the full width, never one per figure. A menu in the card's top left picks what it shows, each choice with its difference to plan. |
+| Lines | Actual solid blue, estimate the same line dotted, one soft blue fill under both. The plan is a thin gray line, here only: a `NumberChart` that overlays a plan keeps its ink line. No columns, no key. |
+| Top right of the card | The picked period's figure, the difference in percent, then the plan in gray. |
+| Table | Periods across, eight at most (a year: its four quarters and the year). Each heading says Actual, To date or Estimate under the name. |
+| Each line in the table | Three short rows: the figure in bold, Plan in gray, Difference. Never plan and difference as columns of their own. A rule between lines, none inside one. |
+| Difference | Percent, green when it helps the result and red when it hurts it, so overhead above plan is red. On plan is "—". With almost no plan (under $500) it is in dollars. |
+| Pointing at a period | In the chart or the table, both read it, and that period's differences turn into dollars. Clicking picks it. |
+| Clicking a line's name | The chart draws that line. |
+| A figure with transactions behind it | Opens them on a click. |
+| Estimates | Keep what they said on day 10, day 20 and the last day, and show that against the close. |
 
 ## Enforcing it
 
