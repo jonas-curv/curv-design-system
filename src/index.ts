@@ -169,7 +169,7 @@ export { TopBar, type TopBarProps } from "./components/shell/top-bar";
 export { Wordmark, type WordmarkProps } from "./components/shell/wordmark";
 export { ThemeToggle, type ThemeToggleProps } from "./components/shell/theme-toggle";
 export { AccountMenu, AccountMenuItem, type AccountMenuProps, type AccountMenuItemProps } from "./components/shell/account-menu";
-export { NotificationBell, type NotificationBellProps, type NotificationItem } from "./components/shell/notification-bell";
+export { NotificationBell, NotificationInbox, type NotificationBellProps, type NotificationInboxProps, type NotificationItem } from "./components/shell/notification-bell";
 export {
   InboxButton,
   InboxButtonMark,

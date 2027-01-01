@@ -116,6 +116,7 @@ color follows from that, in one function (`changeTone`), and is never chosen in 
 | What something is about (notification, feed row, system link) | `TopicIcon` with the topic's name. Its icon and color come from one list, `TOPICS`. Never picked in a page. |
 | One person did it | `TopicPerson`: their photo with the topic as a small badge |
 | Buttons, menus, navigation | The thin line icons, no color |
+| The bell | The shared `NotificationBell`, the same in every OS: Needs you, FYI, Done, and the four links. The red number is only what needs the viewer. Never a bell of your own. |
 
 ## Figures and words
 

@@ -1437,17 +1437,29 @@ function ShellChromeDemo() {
     { id: "1", title: "Refund $420.00", body: "1042 · Contoso", needsYou: true, actionLabel: "Review", topic: "refunds", person: { name: "Maya Chen" }, unread: true, href: "#" },
     { id: "2", title: "Tracking number", body: "1038 · 2d late", needsYou: true, topic: "tasks", state: "late", unread: true, href: "#" },
     { id: "3", title: "Sam mentioned you", body: "Can we move the ship date?", time: "2h", topic: "mentions", person: { name: "Sam Rivera" }, unread: true, href: "#" },
+    { id: "5", title: "3 approvals waiting", needsYou: true, actionLabel: "Review", topic: "approvals", stays: true, href: "#" },
+    { id: "6", title: "Buy Box lost", time: "3h", topic: "listings", state: "problem", unread: true, items: [
+      { id: "6a", title: "Key organizer, black", body: "amazon.com", time: "3h", unread: true, href: "#" },
+      { id: "6b", title: "Key organizer, blue", body: "amazon.com", time: "3h", unread: true, href: "#" },
+      { id: "6c", title: "Key organizer, red", body: "amazon.ca", time: "4h", href: "#" },
+    ] },
     { id: "4", title: "Client approved the design", body: "1040 · Northwind", time: "1d", topic: "approvals", state: "done", href: "#" },
   ]);
+  const [done, setDone] = React.useState<NotificationItem[]>([]);
+  const clear = (gone: (n: NotificationItem) => boolean) => {
+    setDone((p) => [...items.filter(gone), ...p]);
+    setItems((p) => p.filter((n) => !gone(n)));
+  };
   return (
     <div className="flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-1.5">
       <div className="flex-1" />
       <span className="rounded-md bg-topbar">
         <NotificationBell
           items={items}
-          onMarkAllRead={() => setItems((p) => p.map((n) => (n.needsYou ? n : { ...n, unread: false })))}
+          done={done}
+          onMarkAllRead={() => clear((n) => !n.needsYou)}
           onMarkRead={(id) => setItems((p) => p.map((n) => (n.id === id ? { ...n, unread: false } : n)))}
-          onDismiss={(id) => setItems((p) => p.filter((n) => n.id !== id))}
+          onDismiss={(id) => clear((n) => n.id === id)}
           links={[
             { topic: "whats_new", count: 2, onClick: () => {} },
             { topic: "changelog", href: "#" },

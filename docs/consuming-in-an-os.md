@@ -282,6 +282,20 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.20.0
+
+Nothing looks different after vendoring. `NotificationBell` is the only bell an OS has, and now covers
+what an app needed its own for:
+
+- `done` and `onDoneOpen`: a Done tab, for an app that keeps what was cleared.
+- `items` on an item: several of one kind in one row. `onMarkRead` and `onDismiss` get every id as a second argument.
+- `stays` on an item: a count that leaves when its work does.
+- `dismissible` on an item: offer Done on work, or take it from an update.
+- `dot` and `onOpenChange`: for rows that are read only when the bell opens. `loading` and `notice` say how that went, and `doneNotice` does for Done.
+- `NotificationInbox`: the same inbox without the bell, for a phone's sheet.
+
+New topics: creatives, onboarding, career, equipment, listings, reviews, people.
+
 ## Upgrading to 0.19.0
 
 New: `TopicIcon` and `TopicPerson` (one icon and color per topic, in every OS) and the

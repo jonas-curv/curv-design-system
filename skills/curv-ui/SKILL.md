@@ -107,7 +107,7 @@ off-colour, or with a hand-rolled `bg-neutral-100` shell.*
      notification, feed row or system link is about. Pass the topic, never an icon or a
      color (`TOPICS`, design-system.md → *Topic icons*). Buttons, menus and navigation
      keep the thin Lucide line icons.
-   - **The bell:** `NotificationBell`, or `InboxFrame` / `InboxSection` / `InboxRow` /
+   - **The bell:** one in every OS, never your own. `NotificationBell`, or `InboxFrame` / `InboxSection` / `InboxRow` /
      `InboxLinks` (design-system.md → *The bell*).
    - **Navigation:** `Tabs` (view-navigation — switching between distinct
      *views/sections* of a page, e.g. Overview / Inventory / Sales; **always the
