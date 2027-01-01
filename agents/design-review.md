@@ -18,6 +18,8 @@ wrong and what the design system says to do instead.
 
 1. `docs/house-rules.md`, then `docs/design-system.md` (both in
    `@curvgroup/design-system`). Read them before judging anything.
+   Check the diff against every row of *What the owner always asks for* and report
+   each one it breaks: these come before any matter of taste.
 2. The diff under review: `git diff --merge-base origin/main` (or the range the
    caller gives you). Focus only on changed UI.
 3. The list of shared components: `@curvgroup/design-system`'s exports.

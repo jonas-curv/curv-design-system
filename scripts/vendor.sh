@@ -14,8 +14,11 @@
 # scripts/vendor.sh --check /path/to/app re-hashes an app's vendored copy against its source.json and exits 1 on
 # any drift (a file edited, added or missing), without building or copying anything.
 #
+# It then copies the skills and the review agent into the app's .claude/ (scripts/install-skills.mjs), so a builder there
+# reads this release's rules and not an older one's. A skill the app wrote or edited itself stays, and is named.
+#
 # After vendoring, run `npm install` in the app (package-lock.json records the vendored version), then commit
-# vendor/curv-design-system and package-lock.json together. The mobile-only script is scripts/vendor-payload.sh.
+# vendor/curv-design-system, package-lock.json and .claude together. The mobile-only script is scripts/vendor-payload.sh.
 set -euo pipefail
 
 CHECK_ONLY=0
@@ -129,4 +132,12 @@ cmp -s theme.css "$V/theme.css" || { echo "verify failed: theme.css" >&2; exit 1
 
 VERSION="$(node -p "require('./package.json').version")"
 echo "vendored $VERSION ($COMMIT) into $V"
-echo "next: cd $APP && npm install, then commit vendor/curv-design-system and package-lock.json"
+# The rules reach the people and agents who build there only through .claude/: an app that is vendored but not installed
+# builds on the new parts with the old rules.
+SKILLS=0
+node "$V/scripts/install-skills.mjs" --app "$APP" || SKILLS=1
+echo "next: cd $APP && npm install, then commit vendor/curv-design-system, package-lock.json and .claude"
+if [ "$SKILLS" = 1 ]; then
+  echo "the release is in, the skills are not: settle the files named above, then run node $V/scripts/install-skills.mjs --app $APP" >&2
+  exit 1
+fi
