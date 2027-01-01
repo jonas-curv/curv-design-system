@@ -13,6 +13,12 @@ description: >-
 **Read the house rules FIRST:** `docs/house-rules.md` in
 `@curvgroup/design-system`, one page. An app's own doc never overrides it.
 
+Start with its first table, *What the owner always asks for*, and check your
+screen against every row before you show it. When the person you work for says
+something new about how screens should look, in any app, add it to that page in the
+design system (`jonas-curv/curv-design-system`), not only to the screen in front
+of you.
+
 Consistency across our OS apps is **structural**, not something anyone re-decides
 per screen. Before you write UI, you adopt the shared parts and the shared rules.
 Skipping this is how apps drift apart — and how UI ends up merely "fine."

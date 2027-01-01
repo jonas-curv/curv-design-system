@@ -24,7 +24,7 @@ of this repo at the release you want:
 ```bash
 npm run vendor -- /path/to/app        # = bash scripts/vendor.sh /path/to/app
 cd /path/to/app && npm install         # package-lock.json picks up the version
-git add vendor/curv-design-system package-lock.json
+git add vendor/curv-design-system package-lock.json .claude
 git commit -m "chore: vendor design system vX.Y.Z"
 ```
 
@@ -192,8 +192,9 @@ step 2 makes it possible. (See `design-system.md` → *Surface hierarchy* and
 ## 6. Point Claude Code at the rules
 
 The package ships the docs, the skills and the review agent. Claude Code reads
-skills and agents from the app's `.claude/`, not from `node_modules`, so copy
-them there once, and again after each release:
+skills and agents from the app's `.claude/`, not from `node_modules`. `npm run
+vendor` (step 1) copies them there with every release; commit `.claude` with it.
+By hand, from the app's root:
 
 ```bash
 node node_modules/@curvgroup/design-system/scripts/install-skills.mjs
@@ -203,8 +204,11 @@ It replaces only what it installed before (recorded in
 `.claude/curv-design-system.json`) and removes what a release retired. A skill or
 agent of the same name that the app wrote, or an edited copy, stops it with
 nothing written; an older hand-made copy of a shared skill can simply be deleted.
-To run it on every install, add it as `postinstall` followed by `|| true`, so a
-conflict is printed without breaking the install.
+`npm run vendor` then ends with an error that names the file, with the release
+itself in place.
+
+For anyone who builds with another tool, the app's `AGENTS.md` links to
+`vendor/curv-design-system/docs/house-rules.md` as the first thing to read.
 
 With the skills in place Claude Code:
 
@@ -223,7 +227,7 @@ For a fast *"I need X → use component Y"* lookup, point it at
 For an app that was built before [the house rules](house-rules.md), in order:
 
 1. **Vendor** the release (step 1).
-2. **Install the skills** (step 6).
+2. **Check the skills came along** in `.claude/` (step 6).
 3. **Write the skip file**, `consistency-skip.json` at the app's root. It says what
    must not move: the top bar and sidebar, phone files, emails, documents and the
    routes customers see.
@@ -268,7 +272,7 @@ Check out the release here, then re-vendor (step 1):
 
 ```bash
 npm run vendor -- /path/to/app && (cd /path/to/app && npm install)
-git -C /path/to/app add vendor/curv-design-system package-lock.json
+git -C /path/to/app add vendor/curv-design-system package-lock.json .claude
 git -C /path/to/app commit -m "chore: vendor design system vX.Y.Z"
 ```
 

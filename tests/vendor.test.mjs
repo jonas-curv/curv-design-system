@@ -34,6 +34,19 @@ test('vendor.sh ships everything package.json "files" lists, a trimmed package.j
   for (const entry of ['dist', 'theme.css', 'eslint', 'skills', 'agents', 'docs', 'mobile.css', 'home.css', 'morph.css']) assert.ok(files.includes(entry), entry);
 });
 
+test('vendor.sh installs the skills of the release it vendors, and fails loudly when it could not', () => {
+  const at = text => { const i = script.indexOf(text); assert.ok(i > 0, text); return i; };
+  assert.ok(at('node "$V/scripts/install-skills.mjs" --app "$APP" || SKILLS=1') > script.lastIndexOf('verify "$V"'), 'from the verified copy');
+  assert.match(script, /if \[ "\$SKILLS" = 1 \]; then[\s\S]*exit 1/);
+});
+
+test('the house rules open with what the owner asks for, and the skill and the reviewer point at it', () => {
+  const rules = read('docs/house-rules.md');
+  const first = rules.match(/^## (.+)$/m)[1];
+  assert.equal(first, 'What the owner always asks for');
+  for (const path of ['skills/curv-ui/SKILL.md', 'agents/design-review.md']) assert.ok(read(path).includes(first), path);
+});
+
 test('vendor.sh --check passes an untouched copy and names every drifted file', () => {
   const app = mkdtempSync(join(tmpdir(), 'curv-vendor-'));
   try {
