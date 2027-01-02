@@ -288,6 +288,9 @@ be 300px wide.
 
 ## Upgrading to 0.29.0
 
+**Vendor 0.29.0 from commit `a919bf2`, not from `main`.** `main` at 0.29.0 also holds the chart and figure changes of
+0.30.0, which are not released yet.
+
 Nothing to change. New, for a page about one person: `PersonPage` with its cards (`ProfileCard`, `TimeOffCard`,
 `PerformanceCard`, `PayCard`, `TeamAwayCard`, `SpendCard`, `SpendSplitCard`, `RateBonusCard`, `BonusGoalsCard`,
 `RateHistoryCard`, `PersonPanel`, `PersonRows`), the parts they are made of (`QuickActions`, `DateTile`, `ProgressRing`,
