@@ -99,7 +99,7 @@ component's TSDoc for the full surface. **Style through tokens, never raw hex.**
 | A chart wrapped in a titled card with legend + loading | `ChartCard` | `title`, `value`, `delta`, `controls`, `legend`, `children` |
 | A tiny inline trend (no axes) | `Sparkline` | `data`, `variant`, `className` |
 | The same things as a list, a board or a calendar | `ViewSwitch`, in `ControlRow`'s `view` | `views`, `value`, `onValueChange` |
-| A list view: groups that fold, rows with a name and a few facts (figures in columns are a `DataTable`) | `GroupedList`, `ListGroup`, `ListRow` | Group: `label`, `count`, `value`, `action`, `stickyTop` · Row: `href` / `onClick`, `lead`, `title`, `meta`, `aside`, `selected` |
+| A list view: groups that fold, rows with a name and a few facts (figures in columns are a `DataTable`) | `GroupedList`, `ListGroup`, `ListRow` | Group: `label`, `count`, `value`, `action`, `stickyTop`, `headingLevel` · Row: `href` / `onClick`, `lead`, `title`, `meta`, `aside`, `selected` |
 | A board | `KanbanBoard`, `KanbanColumn`, `KanbanCard` | Column: `label`, `count`, `value`, `action`, `over` · Card: `href` / `onClick`, `title`, `meta`, `value`, `aside`, `note`, `selected`, `dragging` · both pass drag handlers on |
 | A month with what happens in it | `MonthCalendar` | `month`, `items` (`id`, `start`, `end`, `label`, `value`, `color`, `late`, `tentative`, `href`, `hint`), `today`, `onOpen`, `onDay`, `dayNote` |
 | An avatar / stacked avatars | `Avatar`, `AvatarGroup` | Avatar: `name`, `src`, `size` |

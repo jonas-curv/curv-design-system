@@ -81,6 +81,8 @@ test('ListGroup folds, and a row with a link keeps its own controls', async () =
   screen(false);
   const root = await mount(h(ds.GroupedList, null, h(ds.ListGroup, { label: 'Open', count: 2 }, h(ds.ListRow, { href: '/a', title: 'A', lead: h('input', { type: 'checkbox' }) })), h(ds.ListGroup, { label: 'Done', emptyLabel: 'No tasks' })));
   const head = buttons(root)[0];
+  assert.equal(head.parentElement.tagName, 'H2');
+  assert.equal(document.getElementById(root.querySelector('section').getAttribute('aria-labelledby')).textContent, 'Open');
   const body = document.getElementById(head.getAttribute('aria-controls'));
   assert.equal(body.hidden, false);
   await click(head);

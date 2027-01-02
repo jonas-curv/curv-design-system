@@ -38,31 +38,36 @@ export interface ListGroupProps {
   stickyTop?: number;
   children?: React.ReactNode;
   emptyLabel?: string;
+  /** Where the group's name stands among the page's headings. */
+  headingLevel?: 2 | 3 | 4;
   className?: string;
 }
 
-export function ListGroup({ label, count, value, action, defaultOpen = true, open: controlled, onOpenChange, stickyTop, children, emptyLabel = "No items", className }: ListGroupProps) {
+export function ListGroup({ label, count, value, action, defaultOpen = true, open: controlled, onOpenChange, stickyTop, children, emptyLabel = "No items", headingLevel = 2, className }: ListGroupProps) {
   const [own, setOwn] = React.useState(defaultOpen);
   const open = controlled ?? own;
   const id = React.useId();
+  const Heading = `h${headingLevel}` as const;
   const isEmpty = React.Children.toArray(children).length === 0;
   return (
-    <section className={cn("border-b border-border last:border-b-0", className)}>
+    <section aria-labelledby={`${id}-name`} className={cn("border-b border-border last:border-b-0", className)}>
       <div className={cn("flex h-11 items-center gap-2 bg-muted pr-2 sm:h-9", open && "border-b border-border", stickyTop != null && "sticky z-10")} style={stickyTop == null ? undefined : { top: stickyTop }}>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={id}
-          onClick={() => {
-            setOwn(!open);
-            onOpenChange?.(!open);
-          }}
-          className="flex h-full min-w-0 flex-1 items-center gap-2 px-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-        >
-          <Glyph name="down" className={cn("text-muted-foreground transition-transform duration-150", !open && "-rotate-90")} />
-          <span className="truncate font-semibold">{label}</span>
-          {count != null && <span className="shrink-0 tabular-nums text-muted-foreground">{count.toLocaleString("en-US")}</span>}
-        </button>
+        <Heading className="m-0 flex h-full min-w-0 flex-1 text-body font-normal">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={id}
+            onClick={() => {
+              setOwn(!open);
+              onOpenChange?.(!open);
+            }}
+            className="flex h-full min-w-0 flex-1 items-center gap-2 px-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            <Glyph name="down" className={cn("text-muted-foreground transition-transform duration-150", !open && "-rotate-90")} />
+            <span id={`${id}-name`} className="truncate font-semibold">{label}</span>
+            {count != null && <span className="shrink-0 tabular-nums text-muted-foreground">{count.toLocaleString("en-US")}</span>}
+          </button>
+        </Heading>
         {value && <span className="shrink-0 pr-1 tabular-nums text-muted-foreground">{value}</span>}
         {action}
       </div>
