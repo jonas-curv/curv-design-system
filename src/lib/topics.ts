@@ -33,8 +33,10 @@ export const TOPICS = {
   goals: { label: "Goals", glyph: "target", tone: "work" },
   creatives: { label: "Creatives", glyph: "film-slate", tone: "work" },
   feedback: { label: "Feedback", glyph: "chat-text", tone: "work" },
+  help: { label: "Help", glyph: "lifebuoy", tone: "work" },
   // Money going back or out.
   refunds: { label: "Refunds", glyph: "hand-coins", tone: "money" },
+  expenses: { label: "Expenses", glyph: "receipt", tone: "money" },
   escalations: { label: "Escalations", glyph: "warning", tone: "money" },
   // A decision or a signature.
   approvals: { label: "Approvals", glyph: "seal-check", tone: "approval" },
@@ -58,6 +60,7 @@ export const TOPICS = {
   // The system itself.
   whats_new: { label: "What’s new", glyph: "rocket-launch", tone: "news" },
   wins: { label: "Wins", glyph: "trophy", tone: "news" },
+  referrals: { label: "Referrals", glyph: "handshake", tone: "news" },
   changelog: { label: "Changelog", glyph: "scroll", tone: "log" },
   guides: { label: "Guides", glyph: "book-open", tone: "log" },
   people: { label: "People", glyph: "users", tone: "log" },

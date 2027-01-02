@@ -196,6 +196,23 @@ color follows from that, in one function (`changeTone`), and is never chosen in 
 | A, B and C players | Green, yellow, red (`GRADE_COLOR`), in the chart, the tiles and the dots. |
 | A month that is not over | Hatched, up to where it is expected to land. On a reporting page a month labelled with its days and compared over the same days stays solid; one without that label, or with an expected landing, is hatched. |
 
+## A person's own page
+
+Picked by the owner on 2027-01-02 for Me, and the pattern for any page about one person.
+
+| Thing | Rule |
+| --- | --- |
+| Tabs | Few: what people open often. Everything else is a card on the first tab, and its page stays where it was. |
+| The first card | Who it is, and what they can start: `QuickActions`, four by two on a phone. |
+| What needs them | Right after it, each row with its button. Nothing waiting: the card is gone. |
+| What is coming | `DateTile`, the name, one gray fact, the topic's icon. |
+| An allowance | `ProgressRing` with the figure inside. Who is away: `SpanTimeline`. |
+| Pay | Dots until the eye is pressed, and the figure is only asked for then. |
+| A bonus on a rate | The largest card of whoever earns it: `RateBonusCard`. The rate and the money, what is missing to the next level, the levels, then what it asks. |
+| Money a person spent | Columns by month in blue, and beside it the pie (`SpendSplitCard`). |
+| Colors | Blue for figures about the person, green when a goal is met. A medal's own color only on its medal. |
+| A large screen | Four cards on a row fill it. Text keeps its size. |
+
 ## Sidebars
 
 Ask and Curv Chat open from the top bar.
@@ -239,6 +256,7 @@ Ask and Curv Chat open from the top bar.
 | What something is about (notification, feed row, system link) | `TopicIcon` with the topic's name. Its icon and color come from one list, `TOPICS`. Never picked in a page. |
 | One person did it | `TopicPerson`: their photo with the topic as a small badge |
 | Buttons, menus, navigation | The thin line icons, no color |
+| The quick actions on a person's own page | `QuickActions`: the one place a button wears its topic's color |
 | The bell | The shared `NotificationBell`, the same in every OS: Needs you, FYI, Done, and the four links. The red number is only what needs the viewer. Never a bell of your own. |
 
 ## Figures and words
