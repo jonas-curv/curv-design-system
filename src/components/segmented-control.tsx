@@ -24,6 +24,8 @@ export interface SegmentedItem {
   count?: number;
   /** The option's name when `label` is only an icon. */
   "aria-label"?: string;
+  /** What a hover says. Left out, it is the `aria-label`, so an icon always says its name. */
+  title?: string;
 }
 
 export interface SegmentedControlProps {
@@ -72,6 +74,7 @@ export function SegmentedControl({
           key={it.value}
           value={it.value}
           aria-label={it["aria-label"]}
+          title={it.title ?? it["aria-label"]}
           className={cn(
             "group inline-flex select-none items-center justify-center gap-1.5 rounded-sm px-3 font-medium outline-none transition-colors",
             "text-muted-foreground hover:text-foreground",

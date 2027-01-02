@@ -29,6 +29,8 @@ export function ViewSwitch({ views = ["list", "board", "calendar"], value, onVal
       className={cn("max-sm:*:flex-1", className)}
       items={VIEWS.filter((v) => views.includes(v.value)).map((v) => ({
         value: v.value,
+        // A page short of room may show only the icons.
+        title: v.label,
         label: (
           <>
             <Glyph name={v.glyph} />

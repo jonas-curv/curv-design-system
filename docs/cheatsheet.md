@@ -50,7 +50,7 @@ component's TSDoc for the full surface. **Style through tokens, never raw hex.**
 | A checkbox | `Checkbox` | `checked`, `indeterminate` (mixed), `onCheckedChange`, `aria-label` |
 | A radio group | `RadioGroup`, `Radio` | Group: `value`, `onValueChange` · Radio: `value` |
 | An on/off switch | `Switch` | `checked`, `onCheckedChange`, `aria-label` |
-| A small view-swapper toggle | `SegmentedControl` | `items`, `value`, `onValueChange`, `size` |
+| A small view-swapper toggle | `SegmentedControl` | `items` (an icon-only one says its `aria-label` on hover, or its `title`), `value`, `onValueChange`, `size` |
 | A reporting date control (presets + calendar) | `DateRangePicker` | `value`, `onValueChange`, `presets`, `weekStartsOn`, `today`, `compactLabel`, `shortLabel` (YTD, QTD, MTD, WTD) |
 | Wrapping a control with a label / hint / error | `Field` | `label`, `hint`, `error`, `htmlFor` |
 
