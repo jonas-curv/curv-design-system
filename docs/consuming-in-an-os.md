@@ -286,6 +286,12 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.34.0
+
+No page has to change.
+
+**New:** `NeedsYouList`, `NeedsYouRow` and `NeedsYouMeta`, the rows of everything a person approves. In the bell, give a `needsYou` item a `kind` (with `body`, `amount`, `since`, and `actions` where a decision in the row already exists) and it is drawn as one. `needsNotices` names a queue that did not load or needs a sign-in; `partial` makes an empty inbox "Nothing new". `InboxRowButton`, and `stack` on `InboxRow`.
+
 ## Upgrading to 0.32.0
 
 No page has to change.
