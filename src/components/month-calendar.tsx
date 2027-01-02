@@ -4,7 +4,7 @@ import * as React from "react";
 import { AppLink } from "../lib/app-link";
 import { cn } from "../lib/cn";
 import { monthGrid, placeWeek, type DayKey } from "../lib/month-grid";
-import { usePhone } from "../lib/use-phone";
+import { useBelowTablet } from "../lib/use-phone";
 import { Popover } from "./popover";
 import { Skeleton } from "./skeleton";
 
@@ -74,7 +74,8 @@ function Item({ item, onOpen, bar, row, before, after }: { item: CalendarItem; o
     <>
       {(!bar || row) && <Dot item={item} />}
       <span className={cn("min-w-0 flex-1 truncate font-medium", item.late ? "text-verdict-red" : "text-foreground")}>{item.label}</span>
-      {item.value != null && <span className="shrink-0 tabular-nums text-muted-foreground">{item.value}</span>}
+      {/* On a tablet a day has room for the name only; the list under "+2" keeps the figure. */}
+      {item.value != null && <span className={cn("shrink-0 tabular-nums text-muted-foreground", !row && "md:max-lg:hidden")}>{item.value}</span>}
     </>
   );
   const title = item.hint ?? item.label;
@@ -87,11 +88,11 @@ const on = (day: DayKey, items: CalendarItem[]) => items.filter((i) => i.start <
 
 /**
  * MonthCalendar: a month with what happens in it. A thing of one day is a dot and its
- * name, a thing that lasts is a bar. Today is blue. On a phone the month is small, and
- * the day that is picked lists its items under it.
+ * name, a thing that lasts is a bar. Today is blue. From 768 to 1023 a day shows names
+ * only. Below 768 the month is small, and the day that is picked lists its items under it.
  */
 export function MonthCalendar({ month, items, today, onOpen, onDay, dayNote, weekStartsOn = 0, lines = 4, loading, emptyLabel = "Nothing on this day", "aria-label": ariaLabel, className }: MonthCalendarProps) {
-  const phone = usePhone();
+  const phone = useBelowTablet();
   const weeks = React.useMemo(() => monthGrid(month, weekStartsOn), [month, weekStartsOn]);
   const [chosen, setChosen] = React.useState<DayKey | null>(null);
   const names = Array.from({ length: 7 }, (_, i) => NAMES[(i + weekStartsOn) % 7]!);

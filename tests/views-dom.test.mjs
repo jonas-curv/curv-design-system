@@ -24,7 +24,7 @@ afterEach(async () => {
   document.body.innerHTML = '';
   window.matchMedia = phoneWas;
 });
-const screen = (phone) => { window.matchMedia = (query) => ({ matches: phone && /639/.test(query), media: query, addEventListener() {}, removeEventListener() {} }); };
+const screen = (phone) => { window.matchMedia = (query) => ({ matches: phone && /639|767/.test(query), media: query, addEventListener() {}, removeEventListener() {} }); };
 const click = (el) => act(async () => { el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); });
 const buttons = (root) => [...root.querySelectorAll('button')];
 
@@ -216,7 +216,6 @@ test('a KanbanColumn in a grid has no width of its own and never cuts its name',
   const [grid, plain, held] = root.querySelectorAll('section');
   assert.equal(grid.style.minWidth, '0');
   assert.match(grid.className, /max-w-none/);
-  assert.match(grid.className, /max-sm:w-auto/);
   assert.doesNotMatch(grid.className, /84vw|360px/);
   const name = grid.querySelector('h3');
   assert.doesNotMatch(name.className, /truncate/);
@@ -261,4 +260,20 @@ test('NumberChart highlight: a range that is not there changes nothing', async (
     const root = await mount(h(ds.NumberChart, { label: 'x', periods: PERIODS, view: 'line', metric: SALES, highlight }));
     assert.equal(root.querySelector('mask'), null);
   }
+});
+
+test('KanbanBoard: on a phone the stages are on top and one column is drawn, also a wrapped one', async () => {
+  const Wrapped = () => h('div', null, h(ds.KanbanColumn, { label: 'Won', count: 2 }));
+  const root = await mount(h(ds.KanbanBoard, null, h(ds.KanbanColumn, { label: 'New', count: 1200 }), h(Wrapped), h(ds.KanbanColumn, { label: 'Lost' })));
+  const stages = () => [...root.querySelectorAll('[role=group][aria-label=Stages] button')];
+  assert.deepEqual(stages().map((b) => b.textContent), ['New1,200', 'Won2', 'Lost'], 'in the order of the board');
+  assert.match(root.querySelector('[role=group]').className, /md:hidden/);
+  const drawn = () => [...root.querySelectorAll('section[data-kanban-active]')].map((s) => s.getAttribute('aria-label'));
+  assert.deepEqual(drawn(), ['New']);
+  await click(stages()[1]);
+  assert.deepEqual(drawn(), ['Won']);
+  assert.equal(stages()[1].getAttribute('aria-pressed'), 'true');
+  const html = renderToStaticMarkup(h(ds.KanbanBoard, null, h(ds.KanbanColumn, { label: 'New' }), h(ds.KanbanColumn, { label: 'Won' })));
+  assert.match(html, /aria-label="Stages"/);
+  assert.match(html, /max-md:\[&amp;&gt;\*:not\(:first-child\)\]:hidden/);
 });

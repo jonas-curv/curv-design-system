@@ -70,11 +70,12 @@ board. `ControlRow` puts everything in this order, so a page only fills the plac
 | 3 | Filters. Up to three have a button each; with more, the two or three used most do, and the rest is in Filter. | `RowFilters` |
 | 4 | "vs Previous 30 days": the period before, last year, two years ago, custom, nothing. | `PeriodCompareMenu`, `MonthCompareMenu` |
 | 5 | What is on, as tags. Clear once there are two. | `FilterTags` |
-| Right | Views and quick filters with their counts (`SegmentedControl`), then less used buttons as icons, then the one black button. | `view`, `display`, `actions` |
+| Right | Views with their counts (`SegmentedControl`), then less used buttons as icons, then the one black button. | `view`, `display`, `actions` |
 
 | Thing | Rule |
 | --- | --- |
 | A choice | Counts right away. No Apply button. |
+| A flag to filter by (low stock, nothing coming, low rating) | Inside Filter, never a button of its own. Several can be on at once, a row matches all of them, and each has its tag. Old links that set one keep working. |
 | Inside a filter menu | A search once the list is long. Up to four filters are tabs, more stand at the left with their choices at the right. Checkboxes are black. |
 | Picked days | Blue, one band, in every calendar. |
 | A custom comparison | As long as the dates on the page: one press on its first day is enough. |
@@ -82,6 +83,7 @@ board. `ControlRow` puts everything in this order, so a page only fills the plac
 | The comparison below 768 | The first thing inside Filter, never a button in the row. The Filter square counts it only while it is not what the page opens on (`defaultValue`). A page with a comparison and no filters has the square too. `ControlRow` does this for any `CompareMenu` passed as `compare`. |
 | The black bar on a phone | A page's tabs open from its title (`switcher` on `MobileHeader`), with no tab strip under it. The icons have no circle and keep a 44px target. |
 | On a phone | One line: the dates first and wide, then Filter, then search, each an icon. Anything else goes into "…". Every menu opens from the bottom. |
+| A long filter list on a phone | Past twelve groups, the groups are a list, opened one at a time (`FilterMenu` does it). |
 | Several rows chosen | The dark `SelectionBar` at the bottom of the screen. The table does not move. `DataTable` has it. |
 | A row opens | A panel from the right (`Drawer`), never a dialog. |
 | Saved | One short dark message at the bottom: "Saved". |
@@ -98,20 +100,21 @@ One page, five widths. Look at each of them before a page ships: a page that is 
 | Width | What it is | What a page does |
 | --- | --- | --- |
 | 375 | Phone | The black bar names the page, once. One control row, the switch under it. Lists instead of tables. Figures two by two; an odd last one takes the whole line. |
-| 768 | Tablet upright | The menu is the rail of icons, names on hover and focus, and there is no bottom bar. `AppFrame` does this for any `Sidebar`, whatever was chosen on the desktop. The control row stays one line: what does not fit goes into Filter or "…". The tags of what is on may take their own line and fold nothing. A wide table scrolls inside its card, its name column pinned and readable. Six figures stand three and three, never five and one. |
+| 768 | Tablet upright | The menu is the rail of icons, names on hover and focus, and there is no bottom bar. `AppFrame` does this for any `Sidebar`, whatever was chosen on the desktop. The control row stays one line. The tags of what is on may take their own line and fold nothing. A wide table scrolls inside its card, its name column pinned and readable. Six figures stand three and three, never five and one. |
 | 1024 | Small laptop, tablet on its side | Like a laptop with less room. Nothing wraps to a second line that one menu could hold. |
 | 1280 and 1440 | Laptop | The page as it was designed. Up to five figures on one line. |
-| 1920 and 2560 | Large screen | Charts about 1.4 times as high, more room for names and columns, never bigger text. A chart and its table stand side by side only from 2160 of page. |
+| 1920 and 2560 | Large screen | Taller charts ([a chart and its table](#a-chart-and-its-table)), more room for names and columns, never bigger text. A chart and its table stand side by side only from 2160 of page. |
 
 | Thing | Rule |
 | --- | --- |
 | Measure the card, not the screen | The left menu and the Ask sidebar take room. Use a container width (`@container`) for figures, tables and rows, and a screen width only for the page frame. |
-| A table on a phone | Two-line rows (`ListRow`): the name and what it is at the left, money and status at the right. The row opens the rest. A table that scrolls sideways is for a laptop. |
-| What may be left out on a phone | A fact the opened row still shows. Never money, a status, a reason or a warning. |
+| A table on a phone | Two-line rows (`ListRow`), two figures a row: the name and what it is at the left, the money and the status at the right. A tap opens the rest. A table that scrolls sideways is for a laptop. |
+| What may be left out on a phone | Nothing is lost: what does not fit moves behind the tap. A status, a reason and a warning stay on the row. |
 | A table turned into cards by an app's own CSS | Let go of the pinned first cell (`identityColumn={false}`), or it covers the others. |
 | The page scrolls | No box that scrolls inside the page on a phone, and never the whole page sideways. |
 | Tabs | The picked tab is in view when the page opens. No scrollbar is drawn on tabs, switches or the menu. |
-| A board | Columns at least 240 wide; the board scrolls sideways. On a phone one column and the edge of the next. |
+| A long list | The next rows load as its end comes near, with the count under it (`LoadMore`). A button is there for the keyboard and after a failure. |
+| A board | Columns at least 240 wide; the board scrolls sideways. On a phone one stage at a time, with the stages on top. `KanbanBoard` does both. |
 | Tests | One test that the phone list is there and the table is hidden, and the reverse. A picture or a look at all five widths before it merges. |
 
 ## List, board and calendar
@@ -129,12 +132,15 @@ One page, five widths. Look at each of them before a page ships: a page that is 
 | Calendar | `MonthCalendar`: a dot and a name for one day, a bar for something that lasts. Today is blue. The month is picked in the control row. |
 | Colors in a calendar | The color says what it belongs to, as anywhere else (brand, channel, kind). Never the status. Late is a red name. No color key: a click says the rest. |
 | More than fits in a day | "+3" opens the day. |
-| On a phone | A list row is two lines. A board shows one column and the edge of the next. A calendar is a small month with the picked day's list under it. |
+| Tasks | A list, what to do first on top. |
+| On a phone | A list row is two lines. A calendar is a small month with the picked day's list under it. |
+| On a tablet | A month calendar shows names only, no amounts. |
 
 ## Tables and charts
 
 | Thing | Rule |
 | --- | --- |
+| Small columns in a table cell | Light blue, the last one blue (`TrendFigure`). |
 | Sort arrow | Before the label on right-aligned columns, after it on text columns (the shared `TableHead` does this). A sortable head carries its padding on the inner button, so overriding the cell's padding shifts the label off its figures. |
 | Filter button | "Filter" with the three filter lines (the shared `FilterButton` is the icon alone, named Filter). Tags only for filters that are on. A page that opens on a choice gives the group a `defaultValue`: ticked, not counted, no tag. |
 | Names | About 360 wide from a 1920 screen up, but never cut a name that was whole before. Campaign and ticket names up to 600, video titles 500. |
@@ -226,6 +232,7 @@ Ask and Curv Chat open from the top bar.
 | The left navigation | May shrink to its icons while one is open. The person's own choice comes back when it closes. |
 | Ask | White. Its chats and an answer on its way survive closing it and changing pages. |
 | Chat | Always dark, in light mode too. The channel list, then the conversation with a way back, and a link to Curv Chat on its own page. |
+| Chat's colors | Rust for its plus button and unread counts, blue for the open tab and links. |
 | Unread | The red count on the Chat icon in the top bar. No floating bubble. An app that still has the bubble keeps it until it gets the sidebar. |
 | Phones and narrow windows | Full screen, as they are. |
 
@@ -269,7 +276,9 @@ Ask and Curv Chat open from the top bar.
 | Negative money | The real minus sign (`−`) before the currency sign, from one shared formatter per app (`formatMoney`). Round first, then add the sign, so a tiny loss is "$0". |
 | Keeping the sign | The figure never breaks from its sign: `white-space: nowrap` on the figure only, never on cells with web addresses or free text. |
 | Where the minus sign goes | Display only: never in exports, saved text, or text that is read back. Financial statements that use brackets keep them. |
-| Money | In full by default: "$517,240", in tables, tiles and cards. Thousands is the reader's pick from the units menu. Short ("$517K", capital K and M) only on a chart's axis, or where a full figure has no room. |
+| Money | In full by default: "$517,240", in tables, tiles and cards. A P&L opens in full dollars too; thousands is the reader's pick from the units menu, and the pinned name column stays readable while the table scrolls sideways. Short ("$517K", capital K and M) only on a chart's axis: an overview card shows the full figure, never "$7.1M". |
+| Cents | Whole dollars in lists. Cents stay in an opened record, on payment, bank and reconciliation screens, in anything a person matches to the cent, and in exports. |
+| A total over several currencies | One dollar total; the currencies and rates show when it is pressed. A currency with no rate is never guessed. A single bill keeps its own currency. |
 | Labels | Sentence case. Product and brand names keep theirs. |
 | Profile pictures | Round, photo first, else initials on grey (`Avatar`). Phones keep [their own colors](mobile.md). |
 
@@ -303,7 +312,7 @@ One pill, [`StatusPill`](design-system.md#status-pill), five tones.
 | A judged figure (a margin ratio, days on hand) | A tinted pill is allowed |
 | Counts, categories, stages, product types, people, prices, dates | Not a pill |
 | A flagged row | No color of its own, only its pill |
-| Brand | A small colored dot |
+| Brand | A small colored dot. In a Customs OS table, its letters on its color, as on Quotes. |
 | One status on two pages | Same word, same tone. Map it once in shared code; never pick the tone in the page. |
 | Text inside | One phrase. Two spans inside a pill lose the space between them, and a second icon doubles the mark. |
 | Nearly every row would be the same red or amber | Plain text with a dot, not a column of pills. Due dates and lateness are plain text too. |
@@ -372,10 +381,9 @@ Checked at 375, 768, 1024, 1280, 1920 and 2560. A page does not fix these itself
 | --- | --- |
 | Figures in tiles | Never cut and never touching the next one. `SummaryTiles`, `SelectorTiles` and `StatGroup` measure their own box, not the screen, and go two or three across when the figures do not fit. |
 | A share | At the right of the label where there is room, otherwise beside the figure, or under it in every tile once one does not fit. |
-| The picked tile | `bg-muted` and a 2px blue line along the bottom. A checkbox before the label only where several can be picked. |
 | The name column | About 180 wide, 140 on a phone. It stays put while the rest scrolls sideways, and a long name takes two lines before it is cut. |
 | The control row | One row from 768 up. What does not fit goes behind "…" by itself: display first, then the icons, then compare, then the filters go into Filter. The black button never does. |
-| The control row on a phone | Two lines: the dates with their squares, then the view. A black button with a plus icon is a plus square. The comparison is inside Filter; with a view, $ or % is behind "…". |
+| The control row on a phone | Two lines: the dates with their squares, then the view. A black button with a plus icon is a plus square at the end of the row. With a view, $ or % is behind "…". |
 | A date or number filter | From and to, inside Filter (`range` on a filter group). |
 | The phone Filter button | A 44px square with three lines and its count (`FilterSquare`). |
 | A table footer | Counts in the right number: "1 credit", "2 credits". |

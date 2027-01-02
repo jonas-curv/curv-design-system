@@ -529,6 +529,9 @@ function Count({ n, className }: { n: number; className?: string }) {
   return <span className={cn("inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-micro font-semibold leading-none tabular-nums text-background", className)}>{n}</span>;
 }
 
+/** Past this many groups a phone lists them instead of showing tabs. */
+const MANY_GROUPS = 12;
+
 /**
  * FilterMenu: one button for everything that narrows the page. A dark count says
  * how many are on. Up to four groups are tabs over their list; with more, the
@@ -538,19 +541,36 @@ export function FilterMenu({ groups, value, onValueChange, toggles, label = "Fil
   const [open, setShown] = React.useState(false);
   const row = React.useContext(SheetCompare);
   const compare = row?.held?.current;
+  // The group opened, where a phone lists them instead of showing tabs.
+  const [opened, setOpened] = React.useState<string | null>(null);
+  const back = React.useRef<HTMLButtonElement>(null);
+  const list = React.useRef<HTMLDivElement>(null);
+  const came = React.useRef<string | null>(null);
   const setOpen = (next: boolean) => {
     setShown(next);
+    if (!next) {
+      setOpened(null);
+      came.current = null;
+    }
     // A comparison half picked ("Custom" without a day) is given up with the sheet, as in its own menu.
     if (!next) compare?.onOpenChange?.(false);
   };
   const [tab, setTab] = React.useState(groups[0]?.key);
   const phone = usePhone();
   const hydrated = useHydrated();
-  const group = groups.find((g) => g.key === tab) ?? groups[0];
+  const tabbed = groups.find((g) => g.key === tab) ?? groups[0];
   const count = pickedIn(groups, value);
   // The square counts the comparison too, while it is not what the page opens on. "Clear all" is the filters' alone.
   const shownCount = count + (row?.differs ? 1 : 0);
   const side = groups.length > 4 && !phone;
+  // Past a dozen, tabs cannot be scanned on a phone: the groups are a list, opened one at a time.
+  const drill = phone && groups.length > MANY_GROUPS;
+  const inside = drill ? groups.find((g) => g.key === opened) : undefined;
+  // The keyboard goes with the step: to "back" in a group, and back to the row it came from.
+  React.useEffect(() => {
+    if (inside) back.current?.focus({ preventScroll: true });
+    else if (came.current) [...(list.current?.querySelectorAll<HTMLElement>("[data-group]") ?? [])].find((el) => el.dataset.group === came.current)?.focus({ preventScroll: true });
+  }, [inside?.key]);
   const search = React.useRef<HTMLInputElement>(null);
   // Picked with the mouse, a tab with a search is ready to type in. The arrow keys stay on the tabs, and a finger opens no keyboard.
   const mouse = React.useRef(false);
@@ -563,6 +583,7 @@ export function FilterMenu({ groups, value, onValueChange, toggles, label = "Fil
       Clear all
     </Button>
   );
+  const group = inside ?? tabbed;
   const options = group && (group.range ? <FilterRange key={group.key} group={{ ...group, range: group.range }} picked={value[group.key] ?? []} onPick={(next) => onValueChange({ ...value, [group.key]: next })} /> : <FilterOptions key={group.key} group={group} picked={value[group.key] ?? []} onPick={(next) => onValueChange({ ...value, [group.key]: next })} search={search} />);
   return (
     <RowPanel
@@ -582,8 +603,39 @@ export function FilterMenu({ groups, value, onValueChange, toggles, label = "Fil
         </Button>
       }
     >
-      {compare && <SheetSection held={compare} alone={!groups.length && !toggles?.length} close={() => setOpen(false)} />}
-      {side ? (
+      {compare && !inside && <SheetSection held={compare} alone={!groups.length && !toggles?.length} close={() => setOpen(false)} />}
+      {drill ? (
+        inside ? (
+          <>
+            <button ref={back} type="button" aria-label={`Back to all filters, from ${inside.label}`} onClick={() => setOpened(null)} className={cn(ROW, "min-h-11 font-semibold")}>
+              <Glyph name="left" className="text-muted-foreground" />
+              <span className="min-w-0 truncate">{inside.label}</span>
+            </button>
+            {options}
+          </>
+        ) : (
+          <div ref={list} role="group" aria-label="Filter by">
+            {groups.map((g) => (
+              <button
+                key={g.key}
+                type="button"
+                data-group={g.key}
+                onClick={() => {
+                  came.current = g.key;
+                  setOpened(g.key);
+                }}
+                className={cn(ROW, "min-h-11 justify-between")}
+              >
+                <span className="min-w-0 truncate">{g.label}</span>
+                <span className="flex shrink-0 items-center gap-2">
+                  {countOf(g, value) ? <Count n={countOf(g, value)} /> : null}
+                  <Glyph name="right" className="text-muted-foreground" />
+                </span>
+              </button>
+            ))}
+          </div>
+        )
+      ) : side ? (
         <div className="-m-1.5 flex min-h-70">
           <div role="group" aria-label="Filter by" className="flex max-h-96 w-44 shrink-0 flex-col overflow-y-auto border-r border-border p-1.5">
             {groups.map((g) => (
@@ -620,7 +672,7 @@ export function FilterMenu({ groups, value, onValueChange, toggles, label = "Fil
           {options}
         </>
       )}
-      {toggles?.length ? (
+      {toggles?.length && !inside ? (
         <div className="-mx-1.5 mt-1.5 border-t border-border px-1.5 pt-1.5">
           {toggles.map((t) => (
             <button key={t.key} type="button" role="switch" aria-checked={t.checked} onClick={() => t.onCheckedChange(!t.checked)} className={cn(ROW, "justify-between")}>

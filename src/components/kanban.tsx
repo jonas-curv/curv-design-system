@@ -7,7 +7,8 @@ import { HScroll } from "./h-scroll";
 
 /**
  * A board: columns side by side, the page never scrolls sideways, the board does.
- * On a phone one column fills the screen and the next one shows at its edge.
+ * Below 768 one stage shows at a time, and the stages are on top to switch between. From 768 up the columns are at
+ * least 240 wide and the board scrolls sideways.
  *
  * <KanbanBoard>
  *   <KanbanColumn label="Quote sent" count={10} value="$16,200" action={<AddButton />}>
@@ -29,15 +30,76 @@ export interface KanbanBoardProps {
   className?: string;
 }
 
+interface Stage {
+  id: string;
+  label: React.ReactNode;
+  count?: number;
+}
+interface Placed extends Stage {
+  node: HTMLElement;
+}
+interface Board {
+  /** A column tells the board it is there; the answer takes it back. */
+  add: (stage: Placed) => () => void;
+  /** The column a phone shows. Null until the columns have said who they are. */
+  active: string | null;
+}
+const BoardContext = React.createContext<Board | null>(null);
+
+/** The stages as the board's own children name them, for the first paint. A column the app wraps says so once it is drawn. */
+const named = (children: React.ReactNode): Stage[] =>
+  React.Children.toArray(children).flatMap((child, i) => {
+    const props = React.isValidElement(child) ? (child.props as Partial<Stage>) : {};
+    return props.label == null ? [] : [{ id: String(i), label: props.label, count: props.count }];
+  });
+
 export function KanbanBoard({ children, bleedClassName, padClassName = "pb-1", fade, className }: KanbanBoardProps) {
+  const [placed, setPlaced] = React.useState<Placed[]>([]);
+  const [chosen, setChosen] = React.useState<string | null>(null);
+  const add = React.useCallback((stage: Placed) => {
+    setPlaced((all) => [...all.filter((s) => s.id !== stage.id), stage].sort((a, b) => (a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)));
+    return () => setPlaced((all) => all.filter((s) => s.node !== stage.node));
+  }, []);
+  const active = placed.length ? (placed.some((s) => s.id === chosen) ? chosen : placed[0]!.id) : null;
+  const board = React.useMemo(() => ({ add, active }), [add, active]);
+  const first = React.useMemo(() => named(children), [children]);
+  const stages: Stage[] = placed.length ? placed : first;
+  const now = active ?? stages[0]?.id;
   return (
-    <HScroll containerClassName={bleedClassName} className={cn("max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4", padClassName)} fade={fade}>
-      <div className={cn("flex gap-3", className)}>
-        {children}
-        {/* trailing gutter — scroll containers eat padding-right */}
-        <div aria-hidden className="w-1 shrink-0" />
-      </div>
-    </HScroll>
+    <BoardContext.Provider value={board}>
+      {stages.length > 1 && (
+        <div role="group" aria-label="Stages" className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] md:hidden">
+          {stages.map((stage) => (
+            <button
+              key={stage.id}
+              type="button"
+              aria-pressed={stage.id === now}
+              disabled={active == null}
+              onClick={() => setChosen(stage.id)}
+              className="flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-input bg-card px-4 text-body font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background"
+            >
+              {stage.label}
+              {stage.count != null && <span className="tabular-nums opacity-70">{stage.count.toLocaleString("en-US")}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+      <HScroll containerClassName={bleedClassName} className={padClassName} fade={fade}>
+        {/* On a phone only what holds the chosen column is drawn, also where the app wraps each column in something of its own. */}
+        <div
+          className={cn(
+            "flex gap-3",
+            active != null && "max-md:[&>*:not([data-kanban-active]):not(:has([data-kanban-active]))]:hidden",
+            active == null && stages.length > 1 && "max-md:[&>*:not(:first-child)]:hidden",
+            className,
+          )}
+        >
+          {children}
+          {/* trailing gutter — scroll containers eat padding-right */}
+          <div aria-hidden className="w-1 shrink-0 max-md:hidden!" />
+        </div>
+      </HScroll>
+    </BoardContext.Provider>
   );
 }
 
@@ -67,6 +129,16 @@ export interface KanbanColumnProps extends Omit<React.HTMLAttributes<HTMLElement
 
 export function KanbanColumn({ label, count, value, action, dotClassName, dotFilled, over, children, emptyLabel = "No items", inGrid, minWidth = inGrid ? 0 : 240, className, style, ...rest }: KanbanColumnProps) {
   const isEmpty = React.Children.toArray(children).length === 0;
+  // A column in a grid is no stage of a board: it stands where its cell is.
+  const board = React.useContext(BoardContext);
+  const add = inGrid ? undefined : board?.add;
+  const id = React.useId();
+  const node = React.useRef<HTMLElement>(null);
+  // The label is compared as words where it is words; one drawn by the app is taken as it was when the column came.
+  const key = typeof label === "string" ? label : "";
+  const latest = React.useRef(label);
+  latest.current = label;
+  React.useLayoutEffect(() => (add && node.current ? add({ id, label: latest.current, count, node: node.current }) : undefined), [add, id, key, count]);
   const heading = (
     <>
       {dotClassName && <span aria-hidden className={cn("size-2 shrink-0 rounded-full", dotFilled ? dotClassName : cn("border-[1.5px] bg-transparent", dotClassName))} />}
@@ -75,11 +147,14 @@ export function KanbanColumn({ label, count, value, action, dotClassName, dotFil
   );
   return (
     <section
+      ref={node}
+      data-kanban-active={add && board?.active === id ? "" : undefined}
       aria-label={typeof label === "string" ? label : undefined}
       className={cn(
-        "flex max-w-[360px] flex-1 flex-col rounded-lg bg-muted p-2 transition-colors max-sm:w-[84vw] max-sm:flex-none max-sm:snap-start",
+        "flex max-w-[360px] flex-1 flex-col rounded-lg bg-muted p-2 transition-colors",
+        board && !inGrid && "max-md:w-full max-md:max-w-none",
         over && "bg-data-soft ring-1 ring-inset ring-data-1",
-        inGrid && "max-w-none max-sm:w-auto",
+        inGrid && "max-w-none",
         className,
       )}
       style={{ minWidth, ...style }}

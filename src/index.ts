@@ -21,6 +21,7 @@ export {
 } from "./components/kanban";
 export { ViewSwitch, type ViewSwitchProps, type ViewKind, type ViewLinkProps } from "./components/view-switch";
 export { GroupedList, ListGroup, ListRow, type GroupedListProps, type ListGroupProps, type ListRowProps, type ListRowCheckbox, type ListRowLinkProps } from "./components/grouped-list";
+export { LoadMore, type LoadMoreProps } from "./components/load-more";
 export { MonthCalendar, type MonthCalendarProps, type CalendarItem } from "./components/month-calendar";
 export { LineChart, BarChart, type LineChartProps, type BarChartProps, type ChartSeries } from "./components/chart";
 export { QuickActions, type QuickAction, type QuickActionsProps } from "./components/quick-actions";
