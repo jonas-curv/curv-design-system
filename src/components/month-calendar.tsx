@@ -23,6 +23,8 @@ export interface CalendarItem {
   /** Not certain yet: an empty dot, or a bar with only an edge. */
   tentative?: boolean;
   href?: string;
+  /** What a hover says in full, since a name can be cut: "Acme · $109,081". Default its label. */
+  hint?: string;
 }
 
 export interface MonthCalendarProps {
@@ -74,9 +76,10 @@ function Item({ item, onOpen, bar, row, before, after }: { item: CalendarItem; o
       {item.value != null && <span className="shrink-0 tabular-nums text-muted-foreground">{item.value}</span>}
     </>
   );
-  if (item.href) return <a href={item.href} onClick={onOpen && ((e) => onOpen(item, e))} className={cls} style={style}>{body}</a>;
-  if (onOpen) return <button type="button" onClick={(e) => onOpen(item, e)} className={cls} style={style}>{body}</button>;
-  return <span className={cls} style={style}>{body}</span>;
+  const title = item.hint ?? item.label;
+  if (item.href) return <a title={title} href={item.href} onClick={onOpen && ((e) => onOpen(item, e))} className={cls} style={style}>{body}</a>;
+  if (onOpen) return <button type="button" title={title} onClick={(e) => onOpen(item, e)} className={cls} style={style}>{body}</button>;
+  return <span title={title} className={cls} style={style}>{body}</span>;
 }
 
 const on = (day: DayKey, items: CalendarItem[]) => items.filter((i) => i.start <= day && (lasts(i) ? i.end! : i.start) >= day);

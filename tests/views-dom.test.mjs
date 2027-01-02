@@ -50,6 +50,13 @@ test('MonthCalendar: whole weeks, a bar goes on in the next week, and what does 
   assert.deepEqual(opened, ['b']);
 });
 
+test('MonthCalendar: a hover says the whole name, or the hint', async () => {
+  screen(false);
+  const root = await mount(h(ds.MonthCalendar, { month: '2027-01', today: '2027-01-08', items: [{ id: 'a', start: '2027-01-12', label: 'Acme' }, { id: 'b', start: '2027-01-12', label: 'Bolt', href: '/b', hint: 'Bolt · $109,081' }] }));
+  const titles = [...root.querySelectorAll('[title]')].map((n) => n.getAttribute('title'));
+  assert.ok(titles.includes('Acme') && titles.includes('Bolt · $109,081'));
+});
+
 test('MonthCalendar: a week can start on Monday', async () => {
   screen(false);
   const root = await mount(h(ds.MonthCalendar, { month: '2027-02', today: '2027-01-08', items: [], weekStartsOn: 1 }));
