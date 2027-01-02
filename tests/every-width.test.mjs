@@ -3,7 +3,7 @@ import './dom-setup.mjs';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import * as ds from '../dist/index.js';
 import { MobileChart } from '../dist/mobile.js';
@@ -164,7 +164,7 @@ test('a row still too wide puts the filter buttons into Filter', async () => {
   const groups = [{ key: 'brand', label: 'Brand', options: [{ value: 'a', label: 'A' }] }];
   const root = await mount(h(ds.ControlRow, { period: 'PERIOD', filter: h(ds.RowFilters, { groups, value: {}, onValueChange() {} }) }));
   assert.ok(root.querySelector('[aria-label="Filter"]'));
-  assert.ok([...root.querySelectorAll('button')].find((b) => b.textContent.includes('Brand')).closest('.hidden'), 'its own button is still there, hidden');
+  assert.equal([...root.querySelectorAll('button')].find((b) => b.textContent.includes('Brand')), undefined, 'one way to the filter, not a hidden second');
   Element.prototype.getBoundingClientRect = was;
   window.matchMedia = matchMedia;
 });
@@ -252,9 +252,9 @@ test('a phone draws a black plus button as a square with its words for a screen 
   window.matchMedia = (query) => ({ matches: /max-width/.test(query), media: query, addEventListener() {}, removeEventListener() {} });
   const PlusIcon = () => h('svg');
   const root = await mount(h(ds.ControlRow, { period: 'PERIOD', actions: h(ds.Button, null, h(PlusIcon), 'New order') }));
-  const square = root.querySelector('button[aria-label="New order"]');
-  assert.ok(square);
-  assert.equal(square.textContent, '');
+  const square = [...root.querySelectorAll('button')].find((b) => b.textContent === 'New order');
+  assert.match(square.className, /max-sm:size-11/);
+  assert.equal(square.querySelector('.max-sm\\:sr-only').textContent, 'New order');
   const plain = await mount(h(ds.ControlRow, { period: 'PERIOD', actions: h(ds.Button, null, 'Approve all') }));
   assert.match(plain.textContent, /Approve all/);
   window.matchMedia = matchMedia;
@@ -314,4 +314,69 @@ test('no class of the table holds a space, so each one reaches the stylesheet', 
   const classes = [...root.querySelector('table').classList];
   assert.ok(classes.some((c) => c.endsWith(':after:content-[\'\']')));
   assert.deepEqual(classes.filter((c) => c.split('[').length !== c.split(']').length), []);
+});
+
+const phoneScreen = (query) => ({ matches: /max-width/.test(query), media: query, addEventListener() {}, removeEventListener() {} });
+const crowded = () => h(ds.ControlRow, { period: 'PERIOD', compare: h(ds.Button, { variant: 'outline' }, 'Compare'), view: 'Summary', display: 'DISPLAY', actions: [icon, black] });
+const named = (root, words) => [...root.querySelectorAll('button')].filter((b) => b.textContent === words);
+
+test('the server draws the phone row already: More in place, what goes into it hidden by width', () => {
+  const box = document.createElement('div');
+  box.innerHTML = renderToString(crowded());
+  assert.ok(box.querySelector('[aria-label="More"]').closest('.sm\\:hidden'));
+  for (const part of [named(box, 'Compare')[0], named(box, 'Export')[0]]) assert.ok(part.closest('.max-sm\\:hidden'), part.textContent);
+});
+
+test('once the screen is known there is one copy of each control', async () => {
+  const matchMedia = window.matchMedia;
+  for (const phone of [false, true]) {
+    window.matchMedia = phone ? phoneScreen : wide;
+    const box = document.createElement('div');
+    document.body.append(box);
+    box.innerHTML = renderToString(crowded());
+    let root;
+    await act(async () => { root = hydrateRoot(box, crowded()); });
+    mounted.push(root);
+    assert.equal(named(box, 'Compare').length, phone ? 0 : 1);
+    assert.equal(named(box, 'Export').length, phone ? 0 : 1);
+    assert.equal(box.querySelectorAll('[aria-label="More"]').length, phone ? 1 : 0);
+  }
+  window.matchMedia = matchMedia;
+});
+
+test('turning the phone closes an open panel', async () => {
+  const matchMedia = window.matchMedia;
+  let narrow = true;
+  const heard = new Set();
+  window.matchMedia = (query) => ({ get matches() { return /max-width/.test(query) && narrow; }, media: query, addEventListener: (_, f) => heard.add(f), removeEventListener: (_, f) => heard.delete(f) });
+  const groups = [{ key: 'brand', label: 'Brand', options: [{ value: 'a', label: 'Alpha' }] }];
+  const root = await mount(h(ds.FilterMenu, { groups, value: {}, onValueChange() {} }));
+  await act(async () => { root.querySelector('button').click(); });
+  assert.ok(document.querySelector('[role=checkbox]'));
+  await act(async () => { narrow = false; for (const f of [...heard]) f(); await new Promise((ok) => setTimeout(ok, 50)); });
+  assert.equal(root.querySelector('button').getAttribute('aria-expanded'), 'false');
+  window.matchMedia = matchMedia;
+});
+
+test('a fold that takes the focused filter button hands the focus to Filter', async () => {
+  const matchMedia = window.matchMedia;
+  window.matchMedia = wide;
+  const was = Element.prototype.getBoundingClientRect;
+  const rects = Element.prototype.getClientRects;
+  let tight = false;
+  let n = 0;
+  Element.prototype.getBoundingClientRect = function () { const top = tight ? (n++ % 8) * 60 : 0; return { top, bottom: top + 36, height: 36, width: 140, left: 0, right: 140, x: 0, y: top }; };
+  Element.prototype.getClientRects = function () { return this.isConnected ? [{}] : []; };
+  const groups = [{ key: 'brand', label: 'Brand', options: [{ value: 'a', label: 'Alpha' }] }];
+  const row = (period) => h(ds.ControlRow, { period, filter: h(ds.RowFilters, { groups, value: {}, onValueChange() {} }) });
+  const root = await mount(row('PERIOD'));
+  const own = named(root, 'Brand')[0];
+  await act(async () => { own.focus(); });
+  tight = true;
+  await act(async () => { mounted.at(-1).render(row('PERIOD 2')); });
+  assert.equal(own.isConnected, false);
+  assert.equal(document.activeElement, root.querySelector('[aria-label="Filter"]'));
+  Element.prototype.getBoundingClientRect = was;
+  Element.prototype.getClientRects = rects;
+  window.matchMedia = matchMedia;
 });

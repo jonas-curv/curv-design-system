@@ -14,7 +14,7 @@ import { Menu, MenuItem, MenuRadioGroup, MenuRadioItem } from "./menu";
 import { RowPanel } from "./row-panel";
 import { SegmentedControl } from "./segmented-control";
 import { Tooltip } from "./tooltip";
-import { usePhone } from "../lib/use-phone";
+import { useHydrated, usePhone } from "../lib/use-phone";
 
 export interface ControlRowProps {
   /** The page name, for screen readers only (a visually hidden <h1>). Leave it out where the bar above already has one. */
@@ -64,6 +64,9 @@ function splitActions(actions: React.ReactNode, primary: React.ReactNode) {
 /** A trigger in the row whose panel, menu or dialog is open. */
 const OPEN = '[data-popup-open], [aria-haspopup][aria-expanded="true"]';
 
+/** What a button of the row opens. */
+const POPUP = '[role="dialog"], [role="menu"], [role="listbox"]';
+
 /**
  * How much of the row is folded away, from 768 up: one more step each time it still takes a second line.
  * The level only goes up, except when there is clearly more room than at the last step (more than a
@@ -75,6 +78,38 @@ function useFold(on: boolean) {
   const row = React.useRef<HTMLDivElement>(null);
   const [level, setLevel] = React.useState(0);
   const seen = React.useRef({ width: 0, foldedAt: 0, tags: 0 });
+  // The button of the row that last had the focus, and whether it was a filter's own.
+  const held = React.useRef<{ button: HTMLElement; own: boolean } | null>(null);
+  React.useEffect(() => {
+    const el = row.current;
+    if (!on || !el) return;
+    const take = (e: FocusEvent) => {
+      const button = e.target as HTMLElement;
+      held.current = { button, own: !!button.closest("[data-row-own]") };
+    };
+    // A press somewhere else on the page gives it up.
+    const leave = (e: Event) => {
+      const at = e.target as Element;
+      if (!el.contains(at) && !at.closest?.(POPUP)) held.current = null;
+    };
+    el.addEventListener("focusin", take);
+    document.addEventListener("pointerdown", leave, true);
+    return () => {
+      el.removeEventListener("focusin", take);
+      document.removeEventListener("pointerdown", leave, true);
+    };
+  }, [on]);
+  // A fold that takes the focused button away hands the focus to Filter or "…", never to the page.
+  React.useLayoutEffect(() => {
+    const el = row.current;
+    const was = held.current;
+    if (!el || !was || (was.button.isConnected && was.button.getClientRects().length > 0)) return;
+    const at = document.activeElement;
+    if (at && at !== document.body && at !== was.button && !at.closest(POPUP)) return;
+    const filter = el.querySelector<HTMLElement>("[data-row-filter]");
+    const more = el.querySelector<HTMLElement>("[data-row-more]");
+    ((was.own ? filter : more) ?? more ?? filter)?.focus({ preventScroll: true });
+  }, [level]);
   React.useLayoutEffect(() => {
     const el = row.current;
     if (!on || !el) return;
@@ -109,7 +144,7 @@ function useFold(on: boolean) {
   return [row, on ? level : 0] as const;
 }
 
-/** A phone draws a black "+ New order" as a black plus square, its words for a screen reader. Null: not such a button. */
+/** A phone draws a black "+ New order" as a black plus square, its words for a screen reader. All by width, so the server's drawing is already it. Null: not such a button. */
 function plusSquare(item: React.ReactNode) {
   if (!React.isValidElement<React.ComponentProps<typeof Button>>(item) || item.type !== Button) return null;
   const [icon, ...words] = React.Children.toArray(item.props.children);
@@ -118,7 +153,15 @@ function plusSquare(item: React.ReactNode) {
   const plus = (icon.type === Glyph && icon.props.name === "plus") || /^(Lucide)?Plus(Icon)?$/.test(type.displayName ?? type.name ?? "");
   const label = words.filter((word) => typeof word === "string").join("").trim();
   if (!plus || !label) return null;
-  return React.cloneElement(item, { "aria-label": label, size: "icon", className: cn(item.props.className, "size-11"), children: icon });
+  return React.cloneElement(item, {
+    className: cn(item.props.className, "max-sm:size-11 max-sm:p-0"),
+    children: [
+      React.cloneElement(icon, { key: "plus" }),
+      <span key="words" className="max-sm:sr-only">
+        {words}
+      </span>,
+    ],
+  });
 }
 
 /** The last step: the filters that have a button of their own go into Filter. */
@@ -134,7 +177,7 @@ function FoldMenu({ children }: { children: React.ReactNode }) {
       title="More"
       className="w-64 max-w-[var(--available-width)] p-2"
       trigger={
-        <Button variant="outline" size="icon" aria-label="More" className="text-muted-foreground max-sm:size-11">
+        <Button variant="outline" size="icon" aria-label="More" data-row-more="" className="text-muted-foreground max-sm:size-11">
           <Glyph name="more" size={16} />
         </Button>
       }
@@ -158,21 +201,29 @@ export function ControlRow({ title, lead, search, period, filter, compare, more,
   const phone = usePhone();
   const { icons, black } = splitActions(given, primary);
   // In a fixed order: display, then the icons, then compare. A phone keeps two lines: the dates with their squares, and the view.
-  const crowded = fold && phone && !!view && !!(display || compare || more);
+  const mayCrowd = fold && !!view && !!(display || compare || more);
+  const crowded = mayCrowd && phone;
+  // The server does not know the screen. It draws both, each shown by width, so a phone has its final row from the first paint.
+  const hydrated = useHydrated();
+  const pending = mayCrowd && !hydrated;
+  const offPhone = pending && "max-sm:hidden";
   const foldDisplay = !!display && (crowded || level >= 1);
   const foldIcons = !!icons.length && (crowded || level >= 2);
   const foldCompare = !!(compare || more) && (crowded || level >= 3);
   const last = black[black.length - 1];
-  const square = phone ? plusSquare(React.isValidElement<{ children?: React.ReactNode }>(last) && last.type === React.Fragment ? last.props.children : last) : null;
+  // Once the screen is known to be a laptop's, the button is left exactly as the page wrote it.
+  const square = phone || !hydrated ? plusSquare(React.isValidElement<{ children?: React.ReactNode }>(last) && last.type === React.Fragment ? last.props.children : last) : null;
   const solid = square ? [...black.slice(0, -1), <React.Fragment key="square">{square}</React.Fragment>] : black;
-  const shown = foldIcons ? solid : [...icons, ...solid];
+  const inRow = pending && icons.length ? [<div key="icons" className="contents max-sm:hidden">{icons}</div>] : icons;
+  const shown = foldIcons ? solid : [...inRow, ...solid];
   const actions = shown.length ? shown : null;
   // On a phone each control fills its place, and the one with a label takes what is left.
   const fill = "max-sm:*:w-full";
   // The period with one or two square buttons is a whole line, so what follows starts a new one.
   const folded = foldDisplay || foldIcons || foldCompare;
-  const beside = ((search ? 1 : 0) + (filter ? 1 : 0) + (actions ? 1 : 0) + (folded ? 1 : 0)) * 52;
-  const menu = folded && (
+  // Only a phone reads it. A crowded one has the black button, if any, and "…".
+  const beside = ((search ? 1 : 0) + (filter ? 1 : 0) + ((mayCrowd ? black.length : actions) ? 1 : 0) + (mayCrowd || folded ? 1 : 0)) * 52;
+  const menu = (folded || pending) && (
     <FoldMenu>
       {foldCompare && compare}
       {foldCompare && more}
@@ -195,18 +246,18 @@ export function ControlRow({ title, lead, search, period, filter, compare, more,
           <div className="shrink-0">{filter}</div>
         </FiltersFolded.Provider>
       )}
-      {compare && !foldCompare && <div className={cn("min-w-0 max-sm:order-3 max-sm:grow", fill)}>{compare}</div>}
-      {more && !foldCompare && <div className={cn("min-w-0 max-sm:order-3 max-sm:grow", fill)}>{more}</div>}
+      {compare && !foldCompare && <div className={cn("min-w-0 max-sm:order-3 max-sm:grow", fill, offPhone)}>{compare}</div>}
+      {more && !foldCompare && <div className={cn("min-w-0 max-sm:order-3 max-sm:grow", fill, offPhone)}>{more}</div>}
       {tags && <div data-row-tags="" className="flex min-w-0 max-w-full flex-wrap items-center gap-2 empty:hidden max-sm:order-4 max-sm:w-full">{tags}</div>}
       {(status || view || (display && !foldDisplay) || actions || menu) && (
         // One group, so all of it folds at once. On a phone it is none: each control has its own place there.
         <div className="max-sm:contents sm:ml-auto sm:flex sm:min-w-0 sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
           {status && <div className="min-w-0 max-sm:order-6 max-sm:w-full">{status}</div>}
           {view && <div className={cn("min-w-0 max-sm:order-5 max-sm:w-full", fill)}>{view}</div>}
-          {display && !foldDisplay && <div className={cn("max-sm:order-4 max-sm:grow-[99]", fill)}>{display}</div>}
-          {menu && <div className="flex shrink-0 max-sm:order-1">{menu}</div>}
+          {display && !foldDisplay && <div className={cn("max-sm:order-4 max-sm:grow-[99]", fill, offPhone)}>{display}</div>}
+          {menu && <div className={cn("flex shrink-0 max-sm:order-1", !folded && "sm:hidden")}>{menu}</div>}
           {/* On a phone a button with words that does not fit beside the period has its own line, and fills it. */}
-          {actions && <div className={cn("flex shrink-0 items-center gap-2 max-sm:order-1", period && !square ? "max-sm:grow max-sm:[&>*:last-child]:grow" : "max-sm:ml-auto")}>{actions}</div>}
+          {actions && <div className={cn("flex shrink-0 items-center gap-2 max-sm:order-1", period && !square ? "max-sm:grow max-sm:[&>*:last-child]:grow" : "max-sm:ml-auto", !black.length && offPhone)}>{actions}</div>}
         </div>
       )}
     </div>
@@ -388,6 +439,7 @@ export function FilterMenu({ groups, value, onValueChange, toggles, label = "Fil
   const [open, setOpen] = React.useState(false);
   const [tab, setTab] = React.useState(groups[0]?.key);
   const phone = usePhone();
+  const hydrated = useHydrated();
   const group = groups.find((g) => g.key === tab) ?? groups[0];
   const count = pickedIn(groups, value);
   const side = groups.length > 4 && !phone;
@@ -414,11 +466,11 @@ export function FilterMenu({ groups, value, onValueChange, toggles, label = "Fil
       initialFocus={search}
       className={cn("p-1.5", side ? "w-115 max-w-[var(--available-width)]" : groups.length > 3 ? "w-84" : "w-72")}
       trigger={
-        <Button variant="outline" aria-label={count ? `${label}, ${count} on` : label} className={cn(TRIGGER, "max-sm:w-11 max-sm:justify-center max-sm:px-0")}>
+        <Button variant="outline" aria-label={count ? `${label}, ${count} on` : label} data-row-filter="" className={cn(TRIGGER, "max-sm:w-11 max-sm:justify-center max-sm:px-0")}>
           <Glyph name="filter" size={16} className="text-muted-foreground" />
           <span className="max-sm:hidden">{label}</span>
-          {count > 0 && <Count n={count} className={cn("max-sm:absolute max-sm:-right-1 max-sm:-top-1", !phone && phoneCount !== undefined && "max-sm:hidden")} />}
-          {!phone && !!phoneCount && <Count n={phoneCount} className="absolute -right-1 -top-1 sm:hidden" />}
+          {count > 0 && <Count n={count} className={cn("max-sm:absolute max-sm:-right-1 max-sm:-top-1", !hydrated && phoneCount !== undefined && "max-sm:hidden")} />}
+          {!hydrated && !!phoneCount && <Count n={phoneCount} className="absolute -right-1 -top-1 sm:hidden" />}
         </Button>
       }
     >
@@ -642,24 +694,25 @@ export interface RowFiltersProps extends FilterMenuProps {
 export function RowFilters({ groups, value, onValueChange, toggles, label, buttons }: RowFiltersProps) {
   const phone = usePhone();
   const folded = React.useContext(FiltersFolded);
+  const hydrated = useHydrated();
   const keys = (buttons ?? groups.slice(0, groups.length > 3 || (groups.length === 3 && toggles?.length) ? 2 : 3).map((g) => g.key)).slice(0, 3);
   const own = groups.filter((g) => keys.includes(g.key));
   const rest = groups.filter((g) => !keys.includes(g.key));
   // Everything in one Filter button: on a phone, and when the row has no room for the others.
   const all = phone || folded;
   const menu = rest.length > 0 || !!toggles?.length;
-  // Nothing is taken away or put in when the row folds or the screen narrows, only shown or hidden: an open list stays
-  // open. The server draws both, so a phone has its Filter square from the first paint.
+  // The server draws both, shown by width, so a phone has its Filter square from the first paint. Once the screen is
+  // known only what shows is there. The row never folds while a list is open, so none is taken away from under anyone.
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {own.length > 0 && (
-        <div className={all ? "hidden" : "contents max-sm:hidden"}>
+      {own.length > 0 && !(hydrated && all) && (
+        <div data-row-own="" className={all ? "hidden" : "contents max-sm:hidden"}>
           {own.map((g) => (
             <FilterSelect key={g.key} group={g} picked={value[g.key] ?? []} onPick={(next) => onValueChange({ ...value, [g.key]: next })} />
           ))}
         </div>
       )}
-      {groups.length > 0 || toggles?.length ? (
+      {(groups.length > 0 || toggles?.length) && (!hydrated || menu || all) ? (
         <div className={menu || all ? "contents" : "contents sm:hidden"}>
           <FilterMenu groups={all || !menu ? groups : rest} phoneCount={pickedIn(groups, value)} value={value} onValueChange={onValueChange} toggles={toggles} label={label} />
         </div>

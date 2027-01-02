@@ -11,3 +11,7 @@ function watch(changed: () => void) {
 
 /** Below `sm`, for what classes cannot do: another part, not another size. False on the server. */
 export const usePhone = (): boolean => React.useSyncExternalStore(watch, now, () => false);
+
+const never = () => () => {};
+/** False on the server and while its markup is being hydrated, when the width is not known yet. */
+export const useHydrated = (): boolean => React.useSyncExternalStore(never, () => true, () => false);
