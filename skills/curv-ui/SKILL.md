@@ -154,7 +154,8 @@ off-colour, or with a hand-rolled `bg-neutral-100` shell.*
      `SummaryStrip` (the full-width breakdown above a list — total + horizontal
      stats + proportional bar; never a corner card) —
      plus `StatusPill` (every status: five tones; `Badge` is for labels),
-     `KanbanBoard`/`KanbanColumn`/`KanbanCard`, `HScroll`,
+     `ViewSwitch` with `GroupedList`, `KanbanBoard`/`KanbanColumn`/`KanbanCard` and
+     `MonthCalendar` (house rules: *List, board and calendar*), `HScroll`,
      `Avatar`/`AvatarGroup`, `CopyButton`.
    - **Overlays & feedback:** `Tooltip`, `Menu`, `Dialog`, `ConfirmDialog`
      (the sanctioned gate for destructive actions), `Drawer` (right-side sheet),

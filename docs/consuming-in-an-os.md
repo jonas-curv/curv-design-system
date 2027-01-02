@@ -286,6 +286,13 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.24.0
+
+New: `ViewSwitch`, `GroupedList`, `MonthCalendar`. A `KanbanColumn` is plain gray with its sum beside the
+count, and shows a dot only with `dotClassName`; its `minWidth` is 240. A `KanbanCard` has places for its
+`title`, `meta`, `value`, `aside` and `note`; `children` alone still is the whole card.
+Rules: [List, board and calendar](house-rules.md#list-board-and-calendar).
+
 ## Upgrading to 0.23.0
 
 **Looks different after vendoring, with no code change:**
