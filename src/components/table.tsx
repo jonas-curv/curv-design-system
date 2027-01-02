@@ -72,6 +72,23 @@ export interface TableProps extends React.TableHTMLAttributes<HTMLTableElement> 
 const IDENTITY =
   "[:where(&>tbody>tr:not([data-identity=false],[class~=font-normal],[class~=font-medium],[class~=font-semibold],[class~=font-bold])>td:first-child:not([data-identity=false],[colspan]:not([colspan='1'])))]:font-medium";
 
+// The name column keeps a readable width (a cell ignores `min-width`, so a strut holds it) and stays put while the
+// rest scrolls sideways. Same rows as IDENTITY; all at zero specificity, so a page's own classes win.
+const NAME_COLUMN = [
+  "[:where(&>tbody>tr:not([data-identity=false])>td:first-child:not([data-identity=false],[colspan]:not([colspan='1'])))]:sticky",
+  "[:where(&>tbody>tr:not([data-identity=false])>td:first-child:not([data-identity=false],[colspan]:not([colspan='1'])))]:left-0",
+  "[:where(&>tbody>tr:not([data-identity=false])>td:first-child:not([data-identity=false],[colspan]:not([colspan='1'])))]:z-[1]",
+  "[:where(&>tbody>tr>td:first-child)]:bg-card",
+  "[:where(&>tbody>tr[class*=bg-]>td:first-child)]:bg-inherit",
+  "[&>tbody>tr:hover>td:first-child:not([colspan])]:bg-muted",
+  "[&>tbody>tr>td:first-child:not([colspan],[data-identity=false])]:after:block",
+  "[&>tbody>tr>td:first-child:not([colspan],[data-identity=false])]:after:w-[min(152px,30vw)]",
+  "[&>tbody>tr>td:first-child:not([colspan],[data-identity=false])]:after:content-['']",
+  "[:where(&>thead>tr:last-child>th:first-child:not([colspan]))]:sticky",
+  "[:where(&>thead>tr:last-child>th:first-child:not([colspan]))]:left-0",
+  "[:where(&>thead>tr:last-child>th:first-child:not([colspan]))]:z-[2]",
+].join(" ");
+
 /**
  * The scroll container and the `<table>`. Full-bleed in its card: padding
  * lives on the cells (12 a side, 16 on the outer edges).
@@ -93,6 +110,7 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
           // padding (`p-0`, `py-3`) still wins.
           dense && "[--table-cell-py:var(--spacing)] [&>tbody>tr>td]:h-9",
           identityColumn && IDENTITY,
+          identityColumn && NAME_COLUMN,
           className,
         )}
         {...props}

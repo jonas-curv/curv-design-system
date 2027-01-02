@@ -132,10 +132,14 @@ export function DayRangePanel({ presets, current, value, onPreset, onValueChange
             <button
               type="button"
               aria-pressed={current === p.key}
-              onClick={() => onPreset(p)}
+              // Not `disabled`: the reason has to open on it.
+              aria-disabled={p.off ? true : undefined}
+              title={p.off}
+              onClick={() => !p.off && onPreset(p)}
               className={cn(
                 "flex items-center justify-between gap-2 rounded-sm px-2 text-left text-body outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                 "max-sm:min-h-11 max-sm:justify-center max-sm:rounded-md max-sm:border max-sm:border-input max-sm:px-1 max-sm:text-center max-sm:font-medium sm:min-h-8 sm:hover:bg-accent",
+                "aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground/60 aria-disabled:hover:bg-transparent",
                 current === p.key && "max-sm:border-primary max-sm:bg-primary max-sm:text-primary-foreground sm:bg-accent",
               )}
             >
@@ -151,9 +155,12 @@ export function DayRangePanel({ presets, current, value, onPreset, onValueChange
                 key={p.key}
                 type="button"
                 aria-pressed={current === p.key}
-                onClick={() => onPreset(p)}
+                aria-disabled={p.off ? true : undefined}
+                title={p.off}
+                onClick={() => !p.off && onPreset(p)}
                 className={cn(
                   "h-11 flex-1 rounded-sm text-body tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring max-sm:rounded-md max-sm:border max-sm:border-input max-sm:font-medium sm:h-8 sm:hover:bg-accent",
+                  "aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground/60 aria-disabled:hover:bg-transparent",
                   current === p.key && "font-medium max-sm:border-primary max-sm:bg-primary max-sm:text-primary-foreground sm:bg-accent",
                 )}
               >

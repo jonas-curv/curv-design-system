@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "../lib/cn";
 import { CHANGE_TONE_CLASS, type ChangeTone, type ChangeUnit, type FigureChange, type MetricDirection } from "../lib/change";
 import { formatFigure, type FigureUnit } from "../lib/figure-format";
+import { useFitTiles } from "../lib/fit-tiles";
 import { keepColors, SECOND_COLOR, seriesColor, type SeriesColor } from "../lib/series";
 import { ChangeFigure } from "./change-figure";
 import { EMPTY } from "./data-table/format";
@@ -35,6 +36,10 @@ const FIGURE_LINE = "flex flex-wrap items-baseline gap-x-1.5 @min-[540px]:gap-x-
 export interface SelectorTile {
   key: string;
   label: string;
+  /** At the right of the label: "51.7%". */
+  share?: string;
+  /** What the share is of or called: "margin". Left out on a phone. */
+  shareLabel?: string;
   /** The figure. Null prints a dash; say why with `reason`. */
   value: number | null | undefined;
   /** Default `"money"`. */
@@ -120,9 +125,11 @@ export function SelectorTiles({ items, selected: given, onSelectedChange, max = 
   // One that has no tile any more takes no place.
   const shown = selected.filter((key) => items.some((i) => i.key === key));
   const full = max > 2 && shown.length >= max;
+  const grid = React.useRef<HTMLDivElement>(null);
+  useFitTiles(grid, "grid", 28);
   return (
     <div className={cn("@container", className)}>
-      <div role="group" aria-label={ariaLabel} aria-busy={loading || undefined} className={cn("grid gap-1 p-2", SELECTOR_COLUMNS[perRow && items.length > perRow ? perRow : Math.min(8, Math.max(1, items.length))])}>
+      <div ref={grid} role="group" aria-label={ariaLabel} aria-busy={loading || undefined} className={cn("grid gap-1 p-2", SELECTOR_COLUMNS[perRow && items.length > perRow ? perRow : Math.min(8, Math.max(1, items.length))])}>
         {items.map((item) => {
           const place = selected.indexOf(item.key);
           const on = place >= 0;
@@ -131,7 +138,7 @@ export function SelectorTiles({ items, selected: given, onSelectedChange, max = 
           const spent = full && !on && !item.onOpen;
           const missing = item.value == null || !Number.isFinite(item.value);
           const busy = loading || item.loading;
-          const figure = <span className={cn(FIGURE, dense && DENSE, missing ? "text-muted-foreground/60" : "text-foreground")}>{missing ? EMPTY : formatFigure(item.value, item.unit, item.digits)}</span>;
+          const figure = <span data-fit={item.mark != null ? 26 : ""} className={cn(FIGURE, dense && DENSE, missing ? "text-muted-foreground/60" : "text-foreground")}>{missing ? EMPTY : formatFigure(item.value, item.unit, item.digits)}</span>;
           const tile = (
             <button
               key={item.key}
@@ -164,6 +171,7 @@ export function SelectorTiles({ items, selected: given, onSelectedChange, max = 
                 )}
                 <span className="truncate">{item.label}</span>
                 {item.onOpen && <Glyph name="right" size={12} />}
+                {!busy && item.share != null && <span className="ml-auto hidden shrink-0 pl-2 text-caption font-medium tabular-nums text-muted-foreground @min-[960px]:inline">{item.shareLabel ? `${item.share} ${item.shareLabel}` : item.share}</span>}
               </span>
               <span className="mt-1 flex min-h-[26px] items-center">
                 {busy ? (
@@ -173,6 +181,7 @@ export function SelectorTiles({ items, selected: given, onSelectedChange, max = 
                   <span className={cn(FIGURE_LINE, dense && DENSE_LINE)}>
                     {figure}
                     {item.mark != null && <span className="size-5 self-center" />}
+                    {item.share != null && <span className="self-center text-caption font-medium tabular-nums text-muted-foreground @min-[960px]:hidden">{item.share}</span>}
                     {missing
                       ? item.reason && <span className="text-caption text-muted-foreground">{item.reason}</span>
                       : (item.change !== undefined || item.previous !== undefined) && (
@@ -300,24 +309,29 @@ export interface SummaryTilesProps {
 }
 
 export function SummaryTiles({ items, selected, onSelect, loading, className, "aria-label": ariaLabel = "Results" }: SummaryTilesProps) {
+  const grid = React.useRef<HTMLDivElement>(null);
+  useFitTiles(grid, "grid");
   return (
     <div className={cn("@container overflow-hidden rounded-t-lg", className)}>
       {/* Each tile draws its own left and top hairline; the grid hides the ones on the outer edge. */}
-      <div role="group" aria-label={ariaLabel} aria-busy={loading || undefined} className={cn("-ml-px -mt-px grid", SUMMARY_COLUMNS[Math.min(6, Math.max(1, items.length))])}>
+      <div ref={grid} role="group" aria-label={ariaLabel} aria-busy={loading || undefined} className={cn("-ml-px -mt-px grid", SUMMARY_COLUMNS[Math.min(6, Math.max(1, items.length))])}>
         {items.map((item) => {
           const on = item.key === selected;
           const busy = loading || item.loading;
           const missing = item.value == null || !Number.isFinite(item.value);
           const figure = (
-            <span className={cn("text-lg font-semibold leading-8 tracking-tight tabular-nums @min-[540px]:text-figure", missing ? "text-muted-foreground/60" : "text-foreground")}>
+            <span data-fit={item.mark != null ? 26 : ""} className={cn("text-lg font-semibold leading-8 tracking-tight tabular-nums @min-[540px]:text-figure", missing ? "text-muted-foreground/60" : "text-foreground")}>
               {missing ? EMPTY : formatFigure(item.value, item.unit, item.digits)}
             </span>
           );
           const body = (
             <>
-              {on && <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-data-1" />}
+              {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-data-1" />}
               <span className="flex items-baseline justify-between gap-2 text-caption font-medium text-muted-foreground">
-                <span className={cn("truncate", on && "text-data-1")}>{item.label}</span>
+                <span className={cn("flex min-w-0 items-center gap-2", on && "text-foreground")}>
+                  {on && <span aria-hidden className="size-2.5 shrink-0 rounded-xs bg-data-1" />}
+                  <span className="truncate">{item.label}</span>
+                </span>
                 {!busy && item.share != null && <span className="hidden shrink-0 tabular-nums @min-[540px]:inline">{item.shareLabel ? `${item.share} ${item.shareLabel}` : item.share}</span>}
               </span>
               {/* A share that does not fit beside its figure stands under it, whole. */}
@@ -352,7 +366,7 @@ export function SummaryTiles({ items, selected, onSelect, loading, className, "a
               aria-pressed={on}
               disabled={item.disabled}
               onClick={() => onSelect(item.key)}
-              className={cn(shared, "outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none")}
+              className={cn(shared, on && "bg-muted", "outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none")}
             >
               {body}
             </button>

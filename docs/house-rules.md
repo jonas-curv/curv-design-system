@@ -302,6 +302,18 @@ Planning > Forecast in Finance OS is the reference.
 | A figure with transactions behind it | Opens them on a click. |
 | Estimates | Keep what they said on day 10, day 20 and the last day, and show that against the close. |
 
+## Every width
+
+Checked at 375, 768, 1024, 1280, 1920 and 2560. A page does not fix these itself; the parts do.
+
+| Thing | Rule |
+| --- | --- |
+| Figures in tiles | Never cut and never touching the next one. `SummaryTiles`, `SelectorTiles` and `StatGroup` measure their own box, not the screen, and go two or three across when the figures do not fit. |
+| A share | At the right of the label where there is room, otherwise beside or under the figure. |
+| The picked tile | A square in the series color before the label, `bg-muted`, and a 2px line along the bottom. |
+| The name column | About 180 wide, 140 on a phone. It stays put while the rest scrolls sideways, and a long name takes two lines before it is cut. |
+| A choice that cannot be picked | Stays in its place, grayed, and says why when pointed at (`off` on a quick date or a month length). |
+
 ## Enforcing it
 
 | Step | How |

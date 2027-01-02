@@ -103,6 +103,9 @@ function totalText<Row>(rc: ResolvedColumn<Row>, v: unknown): React.ReactNode {
   return v as React.ReactNode;
 }
 
+// A name takes two lines before it is cut. A page's own `truncate` does the same where the name is the only line.
+const NAME = "line-clamp-2 [overflow-wrap:anywhere] [&_.truncate:only-child]:line-clamp-2 [&_.truncate:only-child]:whitespace-normal";
+
 /* ---------- the card ---------- */
 
 function DataTableCard<Row>({
@@ -564,7 +567,7 @@ function DataTableCard<Row>({
                 {tint(selected)}
                 {href && <a href={href} tabIndex={-1} aria-hidden className="absolute inset-0 z-[1]" />}
                 {toggle}
-                <span className="min-w-0 truncate">{content}</span>
+                <span className={cn("min-w-0", j === 0 ? NAME : "truncate")}>{content}</span>
               </div>,
             );
           }
@@ -578,7 +581,7 @@ function DataTableCard<Row>({
                 className={cn("flex min-w-0 items-center gap-0.5 overflow-hidden font-medium", pad(cell), indent, right && "tabular-nums", c.className)}
               >
                 {toggle}
-                <span className={cn("min-w-0", right ? "ml-auto whitespace-nowrap" : "truncate")}>{content}</span>
+                <span className={cn("min-w-0", right ? "ml-auto whitespace-nowrap" : j === 0 ? NAME : "truncate")}>{content}</span>
               </div>,
             );
           }
@@ -593,7 +596,7 @@ function DataTableCard<Row>({
                 className={cn("relative flex min-w-0 items-center self-stretch overflow-hidden", href && "z-[2]", pad(cell), indent, j === 0 && "font-medium", right && "justify-end tabular-nums", c.className)}
               >
                 {href && <a href={href} tabIndex={-1} aria-hidden className="absolute inset-0" />}
-                <span data-dt-content className={cn("min-w-0", right ? "whitespace-nowrap" : "truncate")}>{content}</span>
+                <span data-dt-content className={cn("min-w-0", right ? "whitespace-nowrap" : j === 0 ? NAME : "truncate")}>{content}</span>
               </div>,
             );
           }
@@ -610,7 +613,7 @@ function DataTableCard<Row>({
                 pad(cell),
                 indent,
                 j === 0 && "font-medium",
-                right ? "whitespace-nowrap text-right tabular-nums" : "truncate",
+                right ? "whitespace-nowrap text-right tabular-nums" : j === 0 ? NAME : "truncate",
                 c.className,
               )}
             >
