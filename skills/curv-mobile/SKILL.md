@@ -11,7 +11,7 @@ description: >-
 
 # Building a phone layout in a Curv OS
 
-Read `docs/mobile.md` in `@curvgroup/design-system` in full before placing a component. It is short. The rules there override older desktop-first habits at the mobile breakpoint.
+Read `docs/mobile.md` in `@curvgroup/design-system` in full before placing a component. It is short. The rules there override older desktop-first habits at the mobile breakpoint. A page in `docs/approved-looks.md` keeps its own look on a phone too.
 
 Then, in order:
 
