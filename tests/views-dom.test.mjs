@@ -90,6 +90,12 @@ test('ListGroup folds, and a row with a link keeps its own controls', async () =
   assert.match(root.textContent, /No tasks/);
 });
 
+test('an icon-only choice says its name on hover', async () => {
+  screen(false);
+  const root = await mount(h(ds.ChartViewSwitch, { value: 'columns', onValueChange() {}, stackedLabel: 'By channel' }));
+  assert.deepEqual([...root.querySelectorAll('[role=radio]')].map((r) => r.getAttribute('title')), ['Columns', 'Line', null]);
+});
+
 test('a board passes drag handlers on, and ViewSwitch keeps one order', async () => {
   screen(false);
   const seen = [];
@@ -97,6 +103,7 @@ test('a board passes drag handlers on, and ViewSwitch keeps one order', async ()
     h(ds.ViewSwitch, { views: ['calendar', 'list'], value: 'list', onValueChange: (v) => seen.push(v) }),
     h(ds.KanbanBoard, null, h(ds.KanbanColumn, { label: 'Won', count: 1200, value: '$5', onDrop: () => seen.push('drop') }, h(ds.KanbanCard, { href: '/x', title: 'Acme', draggable: true, note: 'Late', noteTone: 'red' })))));
   assert.deepEqual([...root.querySelectorAll('[role=radio]')].map((r) => r.textContent), ['List', 'Calendar']);
+  assert.deepEqual([...root.querySelectorAll('[role=radio]')].map((r) => r.getAttribute('title')), ['List', 'Calendar']);
   await click(root.querySelectorAll('[role=radio]')[1]);
   const column = root.querySelector('section[aria-label=Won]');
   assert.match(column.textContent, /Won1,200\$5/);
