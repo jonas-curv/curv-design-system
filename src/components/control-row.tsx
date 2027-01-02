@@ -99,7 +99,7 @@ function useFold(on: boolean) {
       document.removeEventListener("pointerdown", leave, true);
     };
   }, [on]);
-  // A fold that takes the focused button away hands the focus to Filter or "…", never to the page.
+  // A fold or an unfold that takes the focused button away hands the focus on, never to the page.
   React.useLayoutEffect(() => {
     const el = row.current;
     const was = held.current;
@@ -107,8 +107,11 @@ function useFold(on: boolean) {
     const at = document.activeElement;
     if (at && at !== document.body && at !== was.button && !at.closest(POPUP)) return;
     const filter = el.querySelector<HTMLElement>("[data-row-filter]");
+    // Unfolded, Filter may be gone: the filters have their own buttons again.
+    const own = el.querySelector<HTMLElement>("[data-row-own] button");
     const more = el.querySelector<HTMLElement>("[data-row-more]");
-    ((was.own ? filter : more) ?? more ?? filter)?.focus({ preventScroll: true });
+    const filters = was.own || was.button.hasAttribute("data-row-filter");
+    (filters ? (filter ?? own ?? more) : (more ?? filter ?? own))?.focus({ preventScroll: true });
   }, [level]);
   React.useLayoutEffect(() => {
     const el = row.current;
