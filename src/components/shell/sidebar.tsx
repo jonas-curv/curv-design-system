@@ -74,7 +74,7 @@ export function Sidebar({
         {...props}
       >
         {header ? <div className="shrink-0 px-3 pt-3">{header}</div> : null}
-        <nav aria-label={navLabel} className="flex-1 overflow-x-hidden overflow-y-auto px-3 py-3">
+        <nav aria-label={navLabel} className="flex-1 overflow-x-hidden overflow-y-auto px-3 py-3 [scrollbar-width:none]">
           {/* One provider so scanning down the rail opens each label without a new delay. */}
           <TooltipProvider>{children}</TooltipProvider>
         </nav>

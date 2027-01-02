@@ -286,6 +286,11 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.27.3
+
+- The sidebar scrolls without drawing a scrollbar, so a mouse no longer squeezes the icon rail. An app's own sidebar takes `[scrollbar-width:none]` on its `nav`.
+- A `Table` that an app's own CSS turns into cards has to let go of the pinned first cell: `position: static; background: none; box-shadow: none`, and `content: none` on its `::before`. Or pass `identityColumn={false}`.
+
 ## Upgrading to 0.26.0
 
 - `ControlRow` folds by itself from 768 up (display, then quiet buttons and `ExportMenu`, then compare and `more`) into a "…" button, and last puts the filters into Filter. It hides only what saves a line: a row that stays two lines either way shows everything. A page's own tablet-only "…" can go. A black button that is not a plain `Button` goes in `actions` or `primary`; either way it stays. `fold={false}` keeps the old wrapping.
