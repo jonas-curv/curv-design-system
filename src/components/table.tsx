@@ -91,9 +91,9 @@ const NAME_COLUMN = [
   "[&>tbody>tr>td:first-child:not([colspan],[data-identity=false],[class~=text-right],[class^=w-],[class*='_w-'],:has(input,[role=checkbox],[role=radio]))]:after:block",
   "[&>tbody>tr>td:first-child:not([colspan],[data-identity=false],[class~=text-right],[class^=w-],[class*='_w-'],:has(input,[role=checkbox],[role=radio]))]:after:w-[min(152px,30vw)]",
   "[&>tbody>tr>td:first-child:not([colspan],[data-identity=false],[class~=text-right],[class^=w-],[class*='_w-'],:has(input,[role=checkbox],[role=radio]))]:after:content-['']",
-  "[:where(&>thead>tr:last-child>th:first-child:not([colspan]))]:sticky",
-  "[:where(&>thead>tr:last-child>th:first-child:not([colspan]))]:left-0",
-  "[:where(&>thead>tr:last-child>th:first-child:not([colspan]))]:z-[2]",
+  "[:where(&:not(:has(>tbody>tr>td:first-child[data-identity=false]:not([colspan])))>thead>tr:last-child>th:first-child:not([colspan]))]:sticky",
+  "[:where(&:not(:has(>tbody>tr>td:first-child[data-identity=false]:not([colspan])))>thead>tr:last-child>th:first-child:not([colspan]))]:left-0",
+  "[:where(&:not(:has(>tbody>tr>td:first-child[data-identity=false]:not([colspan])))>thead>tr:last-child>th:first-child:not([colspan]))]:z-[2]",
 ].join(" ");
 
 /**

@@ -21,8 +21,16 @@ export interface GroupedListProps {
   className?: string;
 }
 
+const CORNERS = [
+  "[&>:first-child]:rounded-t-lg [&>:last-child]:rounded-b-lg",
+  // A group: its heading at the top, and at the bottom its last row, or the heading of a folded one.
+  "[&>section:first-child>:first-child]:rounded-t-lg [&>section:last-child>:first-child:has(+[hidden])]:rounded-b-lg",
+  "[&>section:last-child>:last-child]:rounded-b-lg [&>section:last-child>:last-child>:last-child]:rounded-b-lg",
+].join(" ");
+
 export function GroupedList({ children, className }: GroupedListProps) {
-  return <div className={cn("overflow-clip rounded-lg bg-card text-body shadow-card", className)}>{children}</div>;
+  // The card does not clip, so a menu opened in a row shows whole. What reaches a corner is rounded instead.
+  return <div className={cn("rounded-lg bg-card text-body shadow-card", CORNERS, className)}>{children}</div>;
 }
 
 export interface ListGroupProps {
@@ -116,6 +124,8 @@ export interface ListRowProps extends Omit<React.HTMLAttributes<HTMLElement>, "t
   value?: React.ReactNode;
   /** The gray line under it: whose it is. */
   valueMeta?: React.ReactNode;
+  /** A third gray line under those two: when it is due. */
+  valueNote?: React.ReactNode;
   /** Its panel is open. */
   selected?: boolean;
   /** The row a queue stands on: a bar at its left edge. */
@@ -127,7 +137,7 @@ export interface ListRowProps extends Omit<React.HTMLAttributes<HTMLElement>, "t
 
 const shown = (node: React.ReactNode) => node != null && node !== false && node !== "";
 
-export function ListRow({ href, onClick, renderLink, checkbox, lead, title, meta, wrap, aside, value, valueMeta, selected, current, dimmed, dragging, className, ...rest }: ListRowProps) {
+export function ListRow({ href, onClick, renderLink, checkbox, lead, title, meta, wrap, aside, value, valueMeta, valueNote, selected, current, dimmed, dragging, className, ...rest }: ListRowProps) {
   // The title is the link and its area is the whole row, so a checkbox or a menu in the row stays its own control.
   const ink = dimmed ? "text-muted-foreground" : "text-foreground";
   const cut = wrap ? "break-words" : "truncate";
@@ -135,8 +145,9 @@ export function ListRow({ href, onClick, renderLink, checkbox, lead, title, meta
   const name = wrap ? <span className="line-clamp-2">{title}</span> : title;
   const marked = current ? ("true" as const) : undefined;
   // A row of two lines or more: everything lines up with the first one.
-  const tall = wrap || shown(valueMeta);
-  const raised = "[&_a]:relative [&_a]:z-[1] [&_button]:relative [&_button]:z-[1]";
+  const tall = wrap || shown(valueMeta) || shown(valueNote);
+  // Above the stretched link. One that places itself (a menu's fixed catcher) is left where it put itself.
+  const raised = "[&_a:not(.fixed,.absolute)]:relative [&_a:not(.fixed)]:z-[1] [&_button:not(.fixed,.absolute)]:relative [&_button:not(.fixed)]:z-[1]";
   return (
     <div
       className={cn(
@@ -179,10 +190,11 @@ export function ListRow({ href, onClick, renderLink, checkbox, lead, title, meta
         {meta && <span className={cn("min-w-0", wrap ? "line-clamp-2 break-words" : "truncate", "text-muted-foreground max-sm:text-caption")}>{meta}</span>}
       </span>
       {aside && <span className={cn("flex shrink-0 items-center gap-3 tabular-nums text-muted-foreground", raised)}>{aside}</span>}
-      {(shown(value) || shown(valueMeta)) && (
+      {(shown(value) || shown(valueMeta) || shown(valueNote)) && (
         <span className={cn("flex max-w-[45%] shrink-0 flex-col items-end text-right tabular-nums", raised)}>
           {shown(value) && <span className={cn("max-w-full font-medium", ink)}>{value}</span>}
           {shown(valueMeta) && <span className="max-w-full truncate text-muted-foreground max-sm:text-caption">{valueMeta}</span>}
+          {shown(valueNote) && <span className="max-w-full truncate text-muted-foreground max-sm:text-caption">{valueNote}</span>}
         </span>
       )}
     </div>

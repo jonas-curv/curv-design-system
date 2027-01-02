@@ -315,3 +315,15 @@ test('no class of the table holds a space, so each one reaches the stylesheet', 
   assert.ok(classes.some((c) => c.endsWith(':after:content-[\'\']')));
   assert.deepEqual(classes.filter((c) => c.split('[').length !== c.split(']').length), []);
 });
+
+test('a list row leaves a self-placed button where it is, takes a third line, and its card does not clip', async () => {
+  const root = await mount(h(ds.GroupedList, {}, h(ds.ListRow, { title: 'Order samples', value: '$4,300', valueMeta: 'Alex', valueNote: 'Due Jan 8' })));
+  assert.match(root.textContent, /\$4,300AlexDue Jan 8/);
+  assert.match(root.innerHTML, /\[&amp;_button:not\(\.fixed,\.absolute\)\]:relative/);
+  assert.equal(root.querySelector('.shadow-card').classList.contains('overflow-clip'), false);
+});
+
+test('a table whose body opts its first column out does not pin that heading either', async () => {
+  const root = await mount(h(ds.Table, { 'aria-label': 'Days' }, h(ds.TableBody, {}, h(ds.TableRow, {}, h(ds.TableCell, { identity: false }, 'Jan 1')))));
+  assert.ok([...root.querySelector('table').classList].some((c) => c.includes(':not(:has(>tbody>tr>td:first-child[data-identity=false]:not([colspan])))>thead') && c.endsWith(':sticky')));
+});
