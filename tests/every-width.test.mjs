@@ -3,7 +3,7 @@ import './dom-setup.mjs';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import * as ds from '../dist/index.js';
 import { MobileChart } from '../dist/mobile.js';
@@ -164,7 +164,7 @@ test('a row still too wide puts the filter buttons into Filter', async () => {
   const groups = [{ key: 'brand', label: 'Brand', options: [{ value: 'a', label: 'A' }] }];
   const root = await mount(h(ds.ControlRow, { period: 'PERIOD', filter: h(ds.RowFilters, { groups, value: {}, onValueChange() {} }) }));
   assert.ok(root.querySelector('[aria-label="Filter"]'));
-  assert.doesNotMatch(root.textContent, /Brand/);
+  assert.equal([...root.querySelectorAll('button')].find((b) => b.textContent.includes('Brand')), undefined, 'one way to the filter, not a hidden second');
   Element.prototype.getBoundingClientRect = was;
   window.matchMedia = matchMedia;
 });
@@ -242,7 +242,7 @@ test('a scrollbar that goes because of the fold does not unfold the row', async 
 test('a plain table puts no strut on a checkbox, a number or a sized first cell, and its pinned cell is never see-through', () => {
   const html = renderToString(h(ds.Table, null, h(ds.TableBody, null, h(ds.TableRow, null, h(ds.TableCell, null, 'A')))));
   const classes = html.replaceAll('&#x27;', "'").replaceAll('&gt;', '>').replaceAll('&amp;', '&');
-  assert.match(classes, /:not\(\[colspan\],\[data-identity=false\],\[class~=text-right\],\[class\^=w-\],\[class\*=' w-'\],:has\(input,\[role=checkbox\],\[role=radio\]\)\)\]:after:w-/);
+  assert.match(classes, /:not\(\[colspan\],\[data-identity=false\],\[class~=text-right\],\[class\^=w-\],\[class\*='_w-'\],:has\(input,\[role=checkbox\],\[role=radio\]\)\)\]:after:w-/);
   assert.match(classes, /box-shadow:inset_0_0_0_100vmax_var\(--card\)/);
   assert.match(classes, /\]:before:bg-inherit/);
 });
@@ -252,10 +252,192 @@ test('a phone draws a black plus button as a square with its words for a screen 
   window.matchMedia = (query) => ({ matches: /max-width/.test(query), media: query, addEventListener() {}, removeEventListener() {} });
   const PlusIcon = () => h('svg');
   const root = await mount(h(ds.ControlRow, { period: 'PERIOD', actions: h(ds.Button, null, h(PlusIcon), 'New order') }));
-  const square = root.querySelector('button[aria-label="New order"]');
-  assert.ok(square);
-  assert.equal(square.textContent, '');
+  const square = [...root.querySelectorAll('button')].find((b) => b.textContent === 'New order');
+  assert.match(square.className, /max-sm:size-11/);
+  assert.equal(square.querySelector('.max-sm\\:sr-only').textContent, 'New order');
   const plain = await mount(h(ds.ControlRow, { period: 'PERIOD', actions: h(ds.Button, null, 'Approve all') }));
   assert.match(plain.textContent, /Approve all/);
+  window.matchMedia = matchMedia;
+});
+
+// A row that fits with one line of tags and wraps with more: ticking a second group tips it over while its list is open.
+test('ticking in an open list never redraws it, and the row is measured once it closes', async () => {
+  const matchMedia = window.matchMedia;
+  window.matchMedia = wide;
+  const was = Element.prototype.getBoundingClientRect;
+  Element.prototype.getBoundingClientRect = function () {
+    const row = this.parentElement?.closest('[class*="min-h-9"]') ?? this.parentElement;
+    const tags = row?.querySelector('[data-row-tags]')?.childElementCount ?? 0;
+    const folded = !!row?.querySelector('[aria-label="More"]');
+    const top = tags > 1 && !folded && this.textContent.includes('Summary') ? 60 : 0;
+    return { top, bottom: top + 36, height: 36, width: 140, left: 0, right: 140, x: 0, y: top };
+  };
+  const groups = [{ key: 'brand', label: 'Brand', options: [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }] }, { key: 'channel', label: 'Channel', options: [{ value: 'c', label: 'Gamma' }] }];
+  function Page() {
+    const [value, setValue] = React.useState({ brand: ['a'] });
+    return h(ds.ControlRow, { period: 'PERIOD', filter: h(ds.RowFilters, { groups, value, onValueChange: setValue, buttons: [] }), tags: h(ds.FilterTags, { groups, value, onValueChange: setValue }), view: 'Summary', display: 'DISPLAY' });
+  }
+  const root = await mount(h(Page));
+  const trigger = [...root.querySelectorAll('button')].find((b) => b.getAttribute('aria-label')?.startsWith('Filter'));
+  await act(async () => { trigger.click(); });
+  const tab = [...document.querySelectorAll('[role=radio], button')].find((b) => b.textContent.startsWith('Channel'));
+  await act(async () => { tab.click(); });
+  const box = () => [...document.querySelectorAll('[role=checkbox]')].find((b) => b.textContent.includes('Gamma'));
+  const first = box();
+  await act(async () => { first.focus(); first.click(); });
+  await act(async () => { first.click(); });
+  await act(async () => { first.click(); });
+  assert.equal(box(), first, 'the same element');
+  assert.equal(document.activeElement, first);
+  assert.equal(first.getAttribute('aria-checked'), 'true');
+  assert.equal(root.querySelector('[aria-label="More"]'), null, 'not folded while open');
+  await act(async () => { trigger.click(); });
+  await act(async () => { await new Promise((ok) => setTimeout(ok, 50)); });
+  assert.ok(root.querySelector('[aria-label="More"]'), 'folded once closed');
+  assert.equal(trigger.isConnected, true);
+  Element.prototype.getBoundingClientRect = was;
+  window.matchMedia = matchMedia;
+});
+
+test('the server draws the phone Filter square beside the laptop buttons', () => {
+  const groups = [{ key: 'brand', label: 'Brand', options: [{ value: 'a', label: 'Alpha' }] }];
+  const box = document.createElement('div');
+  box.innerHTML = renderToString(h(ds.RowFilters, { groups, value: { brand: ['a'] }, onValueChange() {} }));
+  const square = box.querySelector('[aria-label^="Filter"]');
+  assert.ok(square.closest('.sm\\:hidden'), 'only below 640, by CSS');
+  assert.ok(square.className.includes('max-sm:w-11'));
+  assert.match(square.textContent, /1/);
+});
+
+test('no class of the table holds a space, so each one reaches the stylesheet', async () => {
+  const root = await mount(h(ds.Table, { 'aria-label': 'Bills' }, h(ds.TableBody, {}, h(ds.TableRow, {}, h(ds.TableCell, {}, 'Acme')))));
+  const classes = [...root.querySelector('table').classList];
+  assert.ok(classes.some((c) => c.endsWith(':after:content-[\'\']')));
+  assert.deepEqual(classes.filter((c) => c.split('[').length !== c.split(']').length), []);
+});
+
+const phoneScreen = (query) => ({ matches: /max-width/.test(query), media: query, addEventListener() {}, removeEventListener() {} });
+const crowded = () => h(ds.ControlRow, { period: 'PERIOD', compare: h(ds.Button, { variant: 'outline' }, 'Compare'), view: 'Summary', display: 'DISPLAY', actions: [icon, black] });
+const named = (root, words) => [...root.querySelectorAll('button')].filter((b) => b.textContent === words);
+
+test('the server draws the phone row already: More in place, what goes into it hidden by width', () => {
+  const box = document.createElement('div');
+  box.innerHTML = renderToString(crowded());
+  assert.ok(box.querySelector('[aria-label="More"]').closest('.sm\\:hidden'));
+  for (const part of [named(box, 'Compare')[0], named(box, 'Export')[0]]) assert.ok(part.closest('.max-sm\\:hidden'), part.textContent);
+});
+
+test('once the screen is known there is one copy of each control', async () => {
+  const matchMedia = window.matchMedia;
+  for (const phone of [false, true]) {
+    window.matchMedia = phone ? phoneScreen : wide;
+    const box = document.createElement('div');
+    document.body.append(box);
+    box.innerHTML = renderToString(crowded());
+    let root;
+    await act(async () => { root = hydrateRoot(box, crowded()); });
+    mounted.push(root);
+    assert.equal(named(box, 'Compare').length, phone ? 0 : 1);
+    assert.equal(named(box, 'Export').length, phone ? 0 : 1);
+    assert.equal(box.querySelectorAll('[aria-label="More"]').length, phone ? 1 : 0);
+  }
+  window.matchMedia = matchMedia;
+});
+
+test('turning the phone closes an open panel', async () => {
+  const matchMedia = window.matchMedia;
+  let narrow = true;
+  const heard = new Set();
+  window.matchMedia = (query) => ({ get matches() { return /max-width/.test(query) && narrow; }, media: query, addEventListener: (_, f) => heard.add(f), removeEventListener: (_, f) => heard.delete(f) });
+  const groups = [{ key: 'brand', label: 'Brand', options: [{ value: 'a', label: 'Alpha' }] }];
+  const root = await mount(h(ds.FilterMenu, { groups, value: {}, onValueChange() {} }));
+  await act(async () => { root.querySelector('button').click(); });
+  assert.ok(document.querySelector('[role=checkbox]'));
+  await act(async () => { narrow = false; for (const f of [...heard]) f(); await new Promise((ok) => setTimeout(ok, 50)); });
+  assert.equal(root.querySelector('button').getAttribute('aria-expanded'), 'false');
+  window.matchMedia = matchMedia;
+});
+
+test('a fold that takes the focused filter button hands the focus to Filter', async () => {
+  const matchMedia = window.matchMedia;
+  window.matchMedia = wide;
+  const was = Element.prototype.getBoundingClientRect;
+  const rects = Element.prototype.getClientRects;
+  let tight = false;
+  let n = 0;
+  Element.prototype.getBoundingClientRect = function () { const top = tight ? (n++ % 8) * 60 : 0; return { top, bottom: top + 36, height: 36, width: 140, left: 0, right: 140, x: 0, y: top }; };
+  Element.prototype.getClientRects = function () { return this.isConnected ? [{}] : []; };
+  const groups = [{ key: 'brand', label: 'Brand', options: [{ value: 'a', label: 'Alpha' }] }];
+  const row = (period) => h(ds.ControlRow, { period, filter: h(ds.RowFilters, { groups, value: {}, onValueChange() {} }) });
+  const root = await mount(row('PERIOD'));
+  const own = named(root, 'Brand')[0];
+  await act(async () => { own.focus(); });
+  tight = true;
+  await act(async () => { mounted.at(-1).render(row('PERIOD 2')); });
+  assert.equal(own.isConnected, false);
+  assert.equal(document.activeElement, root.querySelector('[aria-label="Filter"]'));
+  Element.prototype.getBoundingClientRect = was;
+  Element.prototype.getClientRects = rects;
+  window.matchMedia = matchMedia;
+});
+
+test('an unfold that takes the focused Filter hands the focus to the first filter, not to the page', async () => {
+  const { getBoundingClientRect, getClientRects } = Element.prototype;
+  const matchMedia = window.matchMedia;
+  window.matchMedia = wide;
+  Element.prototype.getClientRects = function () { return this.isConnected ? [{}] : []; };
+  // No room while a filter is on: the row folds as far as it goes.
+  Element.prototype.getBoundingClientRect = function () {
+    const row = this.closest('div.flex-wrap');
+    const on = row?.querySelector('[data-row-tags]')?.childElementCount ?? 0;
+    const top = on > 0 && this.textContent.includes('Summary') ? 60 : 0;
+    return { top, bottom: top + 36, height: 36, width: 140, left: 0, right: 140, x: 0, y: top };
+  };
+  const groups = [{ key: 'brand', label: 'Brand', options: [{ value: 'a', label: 'Alpha' }] }];
+  function Page() {
+    const [value, setValue] = React.useState({ brand: ['a'] });
+    return h(ds.ControlRow, { period: 'PERIOD', filter: h(ds.RowFilters, { groups, value, onValueChange: setValue }), tags: h(ds.FilterTags, { groups, value, onValueChange: setValue }), view: 'Summary' });
+  }
+  const root = await mount(h(Page));
+  const trigger = root.querySelector('[data-row-filter]');
+  assert.equal(root.querySelector('[data-row-own]'), null, 'folded into Filter');
+  await act(async () => { trigger.focus(); trigger.click(); });
+  const box = [...document.querySelectorAll('[role=checkbox]')].find((b) => b.textContent.includes('Alpha'));
+  await act(async () => { box.focus(); box.click(); });
+  await act(async () => { trigger.focus(); trigger.click(); });
+  await act(async () => { await new Promise((ok) => setTimeout(ok, 50)); });
+  assert.equal(trigger.isConnected, false, 'unfolded');
+  assert.equal(document.activeElement, root.querySelector('[data-row-own] button'));
+  Element.prototype.getBoundingClientRect = getBoundingClientRect;
+  Element.prototype.getClientRects = getClientRects;
+  window.matchMedia = matchMedia;
+});
+
+test('a panel open while the width crosses 640 leaves nothing over the page, whichever way it goes', async () => {
+  const matchMedia = window.matchMedia;
+  let narrow = false;
+  const heard = new Set();
+  window.matchMedia = (query) => ({ get matches() { return /max-width/.test(query) && narrow; }, media: query, addEventListener: (_, f) => heard.add(f), removeEventListener: (_, f) => heard.delete(f) });
+  const groups = [{ key: 'brand', label: 'Brand', options: [{ value: 'a', label: 'Alpha' }] }];
+  const settle = () => act(async () => { await new Promise((ok) => setTimeout(ok, 50)); });
+  let pressed = 0;
+  const root = await mount(h('div', {}, h(ds.FilterMenu, { groups, value: {}, onValueChange() {} }), h('button', { id: 'else', onClick: () => pressed++ }, 'Else')));
+  const button = () => root.querySelector('[aria-label^="Filter"]');
+  for (const [from, to] of [[false, true], [true, false]]) {
+    await act(async () => { narrow = from; for (const f of [...heard]) f(); });
+    await settle();
+    await act(async () => { button().click(); });
+    await settle();
+    assert.ok(document.querySelector('[role=checkbox]'), `open at ${from ? 'phone' : 'wide'}`);
+    await act(async () => { narrow = to; for (const f of [...heard]) f(); });
+    await settle();
+    const left = [...document.querySelectorAll('[class*="bg-black/40"], [data-base-ui-inert], [role=presentation]')];
+    assert.deepEqual(left.map((el) => el.outerHTML.slice(0, 120)), [], `nothing left going to ${to ? 'phone' : 'wide'}`);
+    assert.equal(document.querySelector('[role=checkbox]'), null);
+    assert.equal(button().getAttribute('aria-expanded'), 'false');
+    assert.equal(document.getElementById('else').closest('[inert], [aria-hidden=true]'), null);
+    await act(async () => { document.getElementById('else').click(); });
+  }
+  assert.equal(pressed, 2);
   window.matchMedia = matchMedia;
 });

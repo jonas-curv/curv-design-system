@@ -22,15 +22,25 @@ export function RowPanel({ trigger, title, open, onOpenChange, action, children,
   const phone = usePhone();
   const [hostRef, host] = useDialogHost(popover.container);
   const popup = React.useRef<HTMLDivElement>(null);
+  // Across the phone width (a phone turned round) the button moves, and may be a different one: the panel closes.
+  const [was, setWas] = React.useState(phone);
+  React.useEffect(() => {
+    if (was === phone) return;
+    setWas(phone);
+    if (open) onOpenChange(false);
+  }, [was, phone, open, onOpenChange]);
+  // The popover and the sheet are two parts. The one taking over starts closed: one swapped in while open and closed
+  // at once never finishes closing, and its backdrop would stay over the page.
+  const shown = open && was === phone;
   if (!phone) {
     return (
-      <Popover trigger={trigger} aria-label={title} open={open} onOpenChange={onOpenChange} initialFocus={initialFocus} className={className} {...popover}>
+      <Popover trigger={trigger} aria-label={title} open={shown} onOpenChange={onOpenChange} initialFocus={initialFocus} className={className} {...popover}>
         {children}
       </Popover>
     );
   }
   return (
-    <D.Root open={open} onOpenChange={onOpenChange}>
+    <D.Root open={shown} onOpenChange={onOpenChange}>
       <D.Trigger ref={hostRef} render={trigger} />
       <D.Portal container={host}>
         <D.Backdrop className="fixed inset-0 z-50 bg-black/40 transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />

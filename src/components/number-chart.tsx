@@ -852,7 +852,7 @@ export function NumberChart({
         {all.map((m, k) => {
           const i = active ?? (named ? lastIndex(m.values) : -1);
           const value = i < 0 ? null : at(m.values, i);
-          return known(value) && <Dot key={k} x={x(i)} y={yOf(k)(value)} color={shades[k]} hollow={isOpen(i)} faded={faded(i)} />;
+          return known(value) && <Dot key={k} x={x(i)} y={yOf(k)(value)} color={shades[k]} hollow={isOpen(i)} faded={i !== active && faded(i)} />;
         })}
       </>
     );
