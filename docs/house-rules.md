@@ -30,7 +30,7 @@ in any app. Each one is a yes or a no when you check your own work.
 | Behavior | A look change never changes data, queries, permissions, numbers, sorting or wording. |
 | Content | Never remove a control, column or value, or text about money, tax, payroll timing, privacy, policy, who gets notified, or how to undo. |
 | Customer-facing pages and documents | Out of scope: public pages, quotes, invoices, portals, emails, PDFs. |
-| Phones | Stay as they are below `md`, with 44 touch targets. They keep [their own guide](mobile.md). |
+| Phones | Controls are 44 high. The layout is in [Every screen size](#every-screen-size) and [the phone guide](mobile.md). |
 | Color | Tokens from `theme.css`. Never a hex or a Tailwind palette class. |
 | Main button | `bg-primary` (black) in every app. No brand or department color on a filled button. Delete stays red. |
 
@@ -86,6 +86,30 @@ board. `ControlRow` puts everything in this order, so a page only fills the plac
 | First time a page opens | Gray shapes (`loading`). |
 | New dates or filters | The last figures stay, faded (`Refreshing`), until the new ones are there. Never back to gray shapes. |
 | Nothing there | Only words: "No orders". No picture. |
+
+## Every screen size
+
+One page, five widths. Look at each of them before a page ships: a page that is right at
+375 and 1280 is often wrong at 768.
+
+| Width | What it is | What a page does |
+| --- | --- | --- |
+| 375 | Phone | The black bar names the page, once. One control row, the switch under it. Lists instead of tables. Figures two by two; an odd last one takes the whole line. |
+| 768 | Tablet upright | The control row stays one line: what does not fit goes into Filter or "…". A wide table scrolls inside its card, its name column pinned and readable. Six figures stand three and three, never five and one. |
+| 1024 | Small laptop, tablet on its side | Like a laptop with less room. Nothing wraps to a second line that one menu could hold. |
+| 1280 and 1440 | Laptop | The page as it was designed. Up to five figures on one line. |
+| 1920 and 2560 | Large screen | More room for names and columns, never bigger text. A chart and its table stand side by side only from 2160 of page. |
+
+| Thing | Rule |
+| --- | --- |
+| Measure the card, not the screen | The left menu and the Ask sidebar take room. Use a container width (`@container`) for figures, tables and rows, and a screen width only for the page frame. |
+| A table on a phone | Two-line rows (`ListRow`): the name and what it is at the left, money and status at the right. The row opens the rest. A table that scrolls sideways is for a laptop. |
+| What may be left out on a phone | A fact the opened row still shows. Never money, a status, a reason or a warning. |
+| A table turned into cards by an app's own CSS | Let go of the pinned first cell (`identityColumn={false}`), or it covers the others. |
+| The page scrolls | No box that scrolls inside the page on a phone, and never the whole page sideways. |
+| Tabs | The picked tab is in view when the page opens. No scrollbar is drawn on tabs, switches or the menu. |
+| A board | Columns at least 240 wide; the board scrolls sideways. On a phone one column and the edge of the next. |
+| Tests | One test that the phone list is there and the table is hidden, and the reverse. A picture or a look at all five widths before it merges. |
 
 ## List, board and calendar
 
