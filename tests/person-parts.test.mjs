@@ -1,4 +1,4 @@
-// The parts of a person's own page (0.31.0), built from dist/: what they say to a screen reader, and that nothing unknown is drawn.
+// The parts of a person's own page (0.29.0), built from dist/: what they say to a screen reader, and that nothing unknown is drawn.
 import './dom-setup.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -286,7 +286,7 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
-## Upgrading to 0.31.0
+## Upgrading to 0.29.0
 
 Nothing to change. New, for a page about one person: `PersonPage` with its cards (`ProfileCard`, `TimeOffCard`,
 `PerformanceCard`, `PayCard`, `TeamAwayCard`, `SpendCard`, `SpendSplitCard`, `RateBonusCard`, `BonusGoalsCard`,
