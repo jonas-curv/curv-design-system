@@ -9,6 +9,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import * as ds from '../dist/index.js';
+import { chartScale } from '../src/lib/chart-scale.ts';
 
 const h = React.createElement;
 const { act } = React;
@@ -129,6 +130,32 @@ test('the axis has at most five lines and always a zero', async () => {
     assert.ok(lines.length >= 3 && lines.length <= 5, `${values}: ${lines.length} lines`);
     assert.equal(c.querySelectorAll('.h-px.bg-foreground\\/20').length, 1, `${values}: a zero line`);
   }
+});
+
+test('a page can say where the axis ends, and a figure is never cut off', () => {
+  const axis = (values, top) => chartScale(values, null, { first: { top } }).first;
+  assert.deepEqual(axis([41, 58], 100).ticks, [0, 25, 50, 75, 100]);
+  for (const top of [30, 70, 100, 130, 1500]) {
+    const a = axis([top * 0.4, top * 0.9], top);
+    assert.ok(Math.abs(a.max - top) < 1e-6, `${top}: ends at ${a.max}`);
+    assert.ok(a.ticks.length >= 2 && a.ticks.length <= 5 && a.ticks.every((t) => t <= top * 1.0001), `${top}: ${a.ticks}`);
+  }
+  for (const top of [undefined, null, 0, -5, NaN, 50]) assert.deepEqual(axis([41, 58], top), axis([41, 58]), `${top} changes nothing`);
+  const loss = axis([-40, 60], 100);
+  assert.ok(loss.max === 100 && loss.min <= -40 && loss.ticks.includes(0));
+  const two = chartScale([10, 50], [900, 2000], { first: { top: 70 } });
+  assert.ok(two.second.max >= 2000);
+  assert.deepEqual(two.second.ticks.map((t) => (t / two.second.max).toFixed(4)), two.first.ticks.map((t) => (t / two.first.max).toFixed(4)), 'the second axis shares the gridlines');
+  assert.equal(chartScale([], null, { first: { top: 100 } }).empty, true, 'no figures, no axis');
+  assert.deepEqual(chartScale([2, 7], null, { first: { rank: true, top: 100 } }), chartScale([2, 7], null, { first: { rank: true } }));
+});
+
+test('NumberChart passes axisTop on, and leaves it out where each line has its own scale', async () => {
+  const draw = (props) => mount(h(ds.NumberChart, { label: 'x', periods: ['a', 'b'], metric: { label: 'x', unit: 'percent', values: [41, 58] }, ...props }));
+  assert.match(text(await draw({ axisTop: 100 })), /100%/);
+  assert.doesNotMatch(text(await draw({})), /100%/);
+  const own = { scale: 'own', more: [{ label: 'y', unit: 'number', values: [1, 2] }] };
+  assert.equal((await draw({ ...own, axisTop: 100 })).innerHTML.replace(/_r_\w+_|«\w+»/g, ''), (await draw(own)).innerHTML.replace(/_r_\w+_|«\w+»/g, ''));
 });
 
 test('the arrow keys open the card, Escape closes it, Enter picks', async () => {

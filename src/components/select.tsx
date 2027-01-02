@@ -45,7 +45,7 @@ export function Select({
       <S.Trigger
         id={id}
         className={cn(
-          "flex h-11 sm:h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-card px-3 text-body text-foreground transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/20 disabled:cursor-not-allowed disabled:opacity-50 data-[popup-open]:ring-1 data-[popup-open]:ring-foreground/20",
+          "flex h-11 sm:h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-card px-3 text-body text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 data-[popup-open]:ring-1 data-[popup-open]:ring-foreground/20",
           className,
         )}
       >
@@ -63,7 +63,7 @@ export function Select({
               <S.Item
                 key={it.value}
                 value={it.value}
-                className="relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-2 pr-8 outline-none transition-colors data-[highlighted]:bg-accent data-[selected]:font-medium"
+                className="relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-2 pr-8 max-sm:min-h-11 outline-none transition-colors data-[highlighted]:bg-accent data-[selected]:font-medium"
               >
                 <S.ItemText>{it.label}</S.ItemText>
                 <S.ItemIndicator className="absolute right-2 inline-flex text-foreground">

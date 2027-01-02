@@ -117,8 +117,11 @@ export interface ListRowProps extends Omit<React.HTMLAttributes<HTMLElement>, "t
   title: React.ReactNode;
   /** One gray fact beside the title, under it on a phone. */
   meta?: React.ReactNode;
-  /** The name and the fact may each take two lines, the fact under the name. */
-  wrap?: boolean;
+  /**
+   * The name and the fact may each take two lines, the fact under the name. `"auto"`: one line
+   * beside each other while both fit whole, and only then that.
+   */
+  wrap?: boolean | "auto";
   /** At the right: the status, the date, the person. */
   aside?: React.ReactNode;
   /** The first of two lines at the far right: an amount. */
@@ -146,7 +149,7 @@ export function ListRow({ href, onClick, renderLink, checkbox, lead, title, meta
   const name = wrap ? <span className="line-clamp-2">{title}</span> : title;
   const marked = current ? ("true" as const) : undefined;
   // A row of two lines or more: everything lines up with the first one.
-  const tall = wrap || shown(valueMeta) || shown(valueNote);
+  const tall = wrap === true || shown(valueMeta) || shown(valueNote);
   // Above the stretched link. One that places itself (a menu's fixed catcher) is left where it put itself.
   const raised = "[&_a:not(.fixed,.absolute)]:relative [&_a:not(.fixed)]:z-[1] [&_button:not(.fixed,.absolute)]:relative [&_button:not(.fixed)]:z-[1]";
   const appLink = useAppLink();
@@ -156,6 +159,7 @@ export function ListRow({ href, onClick, renderLink, checkbox, lead, title, meta
       className={cn(
         "relative flex min-h-11 items-center gap-3 border-b border-border/60 px-3 py-2 transition-colors last:border-b-0 sm:py-0",
         tall && "items-start sm:py-2",
+        wrap === "auto" && "sm:py-1",
         (href || onClick) && "hover:bg-accent",
         selected && "bg-accent",
         current && "shadow-[inset_3px_0_0_var(--foreground)]",
@@ -178,7 +182,7 @@ export function ListRow({ href, onClick, renderLink, checkbox, lead, title, meta
         </span>
       )}
       {lead && <span className="relative z-[1] flex shrink-0 items-center">{lead}</span>}
-      <span className={cn("flex min-w-0 flex-1 gap-x-2", wrap ? "flex-col" : "max-sm:flex-col sm:items-baseline")}>
+      <span className={cn("flex min-w-0 flex-1 gap-x-2", wrap === true ? "flex-col" : "max-sm:flex-col sm:items-baseline", wrap === "auto" && "sm:flex-wrap")}>
         {href ? (
           draw ? (
             draw({ href, className: stretch, children: name, ...(onClick && { onClick }), ...(marked && { "aria-current": marked }) })

@@ -47,7 +47,7 @@ export function CopyButton({ value, label = "Copy", revealOnHover = false, class
         className={cn(
           // relative z-[2]: above a table row's stretched link (z-[1]) for
           // clicks, below sticky cells (z-10) so the frozen column masks it.
-          "relative z-[2] inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground/70 transition-[color,opacity] hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/20",
+          "relative z-[2] inline-flex size-6 max-sm:before:absolute max-sm:before:-inset-y-2.5 max-sm:before:-right-2.5 max-sm:before:left-0 shrink-0 items-center justify-center rounded-sm text-muted-foreground/70 transition-[color,opacity] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           revealOnHover &&
             "opacity-0 focus-visible:opacity-100 group-hover/copy:opacity-100",
           copied && "text-verdict-green hover:text-verdict-green opacity-100",

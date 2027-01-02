@@ -77,6 +77,8 @@ export function SegmentedControl({
           title={it.title ?? it["aria-label"]}
           className={cn(
             // A switch that fills a phone's row gives each option its share of it.
+            // A finger gets the whole height of the track.
+            "max-sm:relative max-sm:before:absolute max-sm:before:inset-x-0 max-sm:before:-inset-y-[3px]",
             "group inline-flex select-none items-center justify-center gap-1.5 rounded-sm px-3 font-medium outline-none transition-colors max-sm:grow",
             "text-muted-foreground hover:text-foreground",
             "data-[checked]:bg-card data-[checked]:text-foreground data-[checked]:shadow-sm",

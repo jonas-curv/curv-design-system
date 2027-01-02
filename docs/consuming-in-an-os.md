@@ -286,6 +286,27 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.32.0
+
+No page has to change.
+
+**Changes by itself**
+
+- `ProfileCard`: an action's name takes two lines on a phone instead of being cut, and so do a long name and its line.
+- `SpendCard`: the chart fills its card, with no empty space over it beside taller cards.
+- `PersonRows`: a long title takes two lines beside its status, with its fact under it. Short rows are as they were.
+- `NumberChart`: the soft fill follows the dotted line into an open period.
+- With "Increase contrast" on in the system: solid bars with an outline, strong borders on cards, lists and controls. An app that sets `--border`, `--input` or `--shadow-card` again on a part of a page keeps its own there: drop the copy.
+- On a phone: menu rows, `Select` and `MultiSelect` items, `DateRangePicker` and radio rows are 44 high. Switches, `SegmentedControl`, `CopyButton` and the close buttons take a tap in a 44 area and look the same.
+- The focus ring is the same 2px ring on every control but the text fields.
+- `Switch`: the knob is dark on the light track in dark mode. `BarBreakdown`: a long label takes two lines.
+
+**New:** `axisTop` on `NumberChart` and `ReportChart`; `wrap="auto"` on `ListRow`.
+
+## Upgrading to 0.31.0
+
+Added, nothing to change for pages that do not ask: `under` on a `SelectorTiles` item, `ChannelMark` and `NameCell`. One change in the line view: where an open period has an `expected` figure, that part is drawn in round dots without a point on each period, the fill ends where what is there ends, and a solid dot marks that place.
+
 ## Upgrading to 0.30.1
 
 - `KanbanBoard` shows one stage at a time below 768, with the stages on top. A card cannot be dragged to another stage there: check that it can be moved from its menu. Drop a stage switch of the app's own.
@@ -824,7 +845,3 @@ The house rules, the tools to apply them and nothing renamed or removed.
 **New:** `docs/house-rules.md`; `PageContainer align="start"` (default
 unchanged); `scripts/consistency-codemod.mjs` and `scripts/install-skills.mjs`;
 rules for statuses and screen sizes. Then follow *Bring an app up to date* above.
-
-## Upgrading to 0.31.0
-
-Added, nothing to change for pages that do not ask: `under` on a `SelectorTiles` item, `ChannelMark` and `NameCell`. One change in the line view: where an open period has an `expected` figure, that part is drawn in round dots without a point on each period, the fill ends where what is there ends, and a solid dot marks that place.
