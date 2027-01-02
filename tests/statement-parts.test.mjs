@@ -1132,3 +1132,67 @@ test('the search is one field at both sizes, and Escape empties it before it lea
   assert.notEqual(document.activeElement, input);
   assert.equal(input.getAttribute('aria-label'), 'Search orders');
 });
+
+/* ---- the comparison on a phone ---- */
+
+const narrow = () => { window.matchMedia = (query) => ({ matches: /639|767/.test(query), media: query, addEventListener() {}, removeEventListener() {} }); };
+const channel = { key: 'channel', label: 'Channel', options: [{ value: 'a', label: 'Web' }] };
+function Compared({ start = 'previous', got = [], defaultValue, ...row }) {
+  const [value, setValue] = React.useState(start);
+  const options = [{ value: 'previous', label: 'Previous 30 days' }, { value: 'year', label: 'Last year' }, { value: 'none', label: 'Nothing' }];
+  return h(ds.ControlRow, { period: 'P', compare: h('div', null, h(ds.CompareMenu, { options, value, defaultValue, onValueChange: (next) => { got.push(next); setValue(next); } })), ...row });
+}
+const filters = (more) => h(ds.RowFilters, { groups: [channel], value: {}, onValueChange() {}, ...more });
+const squares = (root) => [...root.querySelectorAll('[data-row-filter]')].filter((el) => !el.closest('.sm\\:hidden.hidden'));
+const inSheet = () => document.querySelector('[role=dialog]');
+
+test('on a phone the comparison is the first thing inside Filter, counted once it is another', async () => {
+  narrow();
+  const got = [];
+  const c = await mount(h(Compared, { got, filter: filters() }));
+  assert.match(c.querySelector('[data-row-compare]').className, /max-md:\[\.curv-row/, 'its own button is hidden there');
+  const square = squares(c).at(-1);
+  assert.ok(square.hasAttribute('data-row-sheet'));
+  assert.equal(square.getAttribute('aria-label'), 'Filter');
+  await click(square);
+  await wait(60);
+  const line = byName(inSheet(), 'Compare withPrevious 30 days');
+  assert.ok(line, 'one line that says it');
+  assert.ok(text(inSheet()).indexOf('Compare with') < text(inSheet()).indexOf('Web'), 'before the filters');
+  await click(line);
+  await click([...inSheet().querySelectorAll('[role=radio]')].find((el) => text(el) === 'Last year'));
+  assert.deepEqual(got, ['year']);
+  assert.ok(inSheet(), 'the sheet stays, as with any filter');
+  assert.equal(inSheet().querySelector('[role=radio]'), null, 'and the choices fold back');
+  assert.equal(squares(c).at(-1).getAttribute('aria-label'), 'Filter, 1 on');
+  assert.equal(byName(inSheet(), 'Clear all'), undefined, 'Clear all is for the filters');
+});
+
+test('a comparison without filters still has the Filter square, and the choices are simply in it', async () => {
+  narrow();
+  const c = await mount(h(Compared, { view: 'V' }));
+  assert.equal(byName(c, 'More'), undefined, 'not behind More beside a view');
+  assert.equal(squares(c).length, 1);
+  await click(squares(c)[0]);
+  await wait(60);
+  assert.equal(inSheet().querySelectorAll('[role=radio]').length, 3);
+});
+
+test('the page says what it opens on, or the row takes what it first sees', async () => {
+  narrow();
+  const said = await mount(h(Compared, { start: 'year', defaultValue: 'previous' }));
+  assert.equal(squares(said)[0].getAttribute('aria-label'), 'Filter, 1 on');
+  const seen = await mount(h(Compared, { start: 'year' }));
+  assert.equal(squares(seen)[0].getAttribute('aria-label'), 'Filter');
+});
+
+test('a filter button of the page\u2019s own leaves the comparison in the row, and from 768 up nothing moves', async () => {
+  narrow();
+  const own = await mount(h(Compared, { filter: h('button', { type: 'button' }, 'Mine') }));
+  assert.equal(own.querySelector('[data-row-sheet]'), null);
+  assert.ok(own.querySelector('[data-row-compare]'));
+  wide(true);
+  const desk = await mount(h(Compared, { start: 'year', defaultValue: 'previous', filter: filters() }));
+  assert.equal(byName(desk, 'Filter, 1 on'), undefined);
+  assert.equal([...desk.querySelectorAll('[data-row-filter]')].length <= 1, true);
+});

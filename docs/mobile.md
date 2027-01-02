@@ -18,10 +18,10 @@ One shell for every Curv OS (approved on the "Curv Phone Before & After" canvas,
 
 | Piece | Component | Spec |
 | --- | --- | --- |
-| Top bar | `MobileHeader` | 62px black chrome plus the top safe area. **One** 20px title, with an optional caret dropdown (`switcher`) that lists a hub's pages; or a back chevron plus the record's id (`recordId`). On the right a 40px glass **search circle** (`onSearch`) and the **Ask orb** (`ask`); on records optionally a ⋯ button (`onMore`). Nothing else: no bell, no stats line, no menu button, no page heading under it. `MobileHeaderTitle` still works for an app that keeps its own bar. |
+| Top bar | `MobileHeader` | 62px black chrome plus the top safe area. **One** 20px title, with an optional caret dropdown (`switcher`) that lists a hub's pages; or a back chevron plus the record's id (`recordId`). On the right the **search icon** (`onSearch`) and the **Ask orb** (`ask`), neither in a circle, each a 44px target; on records optionally a ⋯ button (`onMore`). Nothing else: no bell, no stats line, no menu button, no page heading under it. `MobileHeaderTitle` still works for an app that keeps its own bar. |
 | Bar | `MobileTabBar` | The one glass dock. 64px tall, radius 32, 12px from the left, right and bottom edges plus the safe area, 6px of inner padding. Five slots in the same order everywhere: **Home, work, report, inbox, ☰**. The active slot is a black (`#171b1d`) pill 52px tall (radius 26) with a white 24px icon and a 13px semibold label; the other four are 24px icons with no label. A badge may sit on any slot. The last slot is the hamburger (`onMenu`) and opens `MobileMenu` (or `MobileMoreMenu`). No search circle in the bar. It hides while the software keyboard is open. |
 | Glass | `.curv-mobile-tabbar-glass` | Fill `rgba(250,250,251,.62)`, `backdrop-filter: blur(24px) saturate(1.9)`, 1px `rgba(255,255,255,.75)` border, inset highlights, and a two-layer drop shadow (`0 12px 36px` and `0 2px 6px`). Dark chrome (under `.dark` or `[data-theme="dark"]`) gets a dark lens and a white active pill. Reduced transparency, increased contrast and forced colours make it opaque. |
-| Ask | `AskButton`, `AskOrb` | The Customs orb. `AskButton` is a 40px glass circle holding a 20px orb, no label, for the dark top bar (`variant="circle"`, the default); `variant="labelled"` is the white 40px button with the word, for desktop. `AskOrb` is the sphere alone: sizes 18, 20, 24 and 88, states `idle`, `searching`, `reading` and `writing` (`busy` alone means searching). At rest it breathes slowly over a steady swirl. With reduced motion nothing animates and the sheen is parked, so the states still differ. |
+| Ask | `AskButton`, `AskOrb` | The Customs orb. `AskButton` is the 20px orb alone in a 44px target, no circle and no label, for the dark top bar (`variant="circle"`, the default); `variant="labelled"` is the white 40px button with the word, for desktop. `AskOrb` is the sphere alone: sizes 18, 20, 24 and 88, states `idle`, `searching`, `reading` and `writing` (`busy` alone means searching). At rest it breathes slowly over a steady swirl. With reduced motion nothing animates and the sheen is parked, so the states still differ. |
 
 **Content reserve.** The bar and the 12px under it take `--curv-mobile-dock-height`, **76px**, plus the bottom safe area. A scrolling page reserves that plus 12px to breathe: `calc(var(--curv-mobile-dock-height) + 12px + env(safe-area-inset-bottom))`, which is 88px and the safe area. `MobileSurface` and `MobilePage` already do; a page that lays out its own bottom edge uses the same calculation, never a number of its own.
 
@@ -42,8 +42,8 @@ import { MobileHeader, MobileTabBar, MobileSurface, AskButton } from "@curvgroup
 
 These eleven rules come with the shell. They sit above the component recipes below (numbered 1 to 11 for the code comments that cite them) and win where the two differ.
 
-1. **One title per screen.** The bar carries it and a page never repeats it. A hub's tabs become a dropdown on the title.
-2. **One glass bar, same slots everywhere.** Home, work, report, inbox, ☰. The active slot is a black pill with its label and the others are icons. The top bar holds the title, the search circle and the orb. Lists reserve 88px plus the safe area.
+1. **One title per screen.** The bar carries it and a page never repeats it. A page's or hub's tabs open from the title: pass them as `switcher`, one entry each with its own `href` (a view of the same page is `?view=x`), and draw no tab strip below 768.
+2. **One glass bar, same slots everywhere.** Home, work, report, inbox, ☰. The active slot is a black pill with its label and the others are icons. The top bar holds the title, the search icon and the orb. Lists reserve 88px plus the safe area.
 3. **No explainer headings.** If the rows do not say what they are, fix the rows. A section label survives only where a list changes kind mid-page.
 4. **Home is one number, count rows, one chart, one list,** with no headings between them. `MobileFigure` for the number, `MobileCountRow` for what needs you, `MobileChart` with `readout`, then a short list. Nothing on Home depends on a sign-in somewhere else; a zero count renders dim, never hidden.
 5. **Lists open with search, one Filter button with a badge count, and one chip row.** Everything else (scope, period, team, view, sort) is in a sheet with Reset and Show, and each choice counts as it is tapped; the badge counts what is set. The total is a figure (`MobileFigure`) at the top of the list, not subtext. The first record starts above the fold.
@@ -91,7 +91,7 @@ Mockups and builds use the OS's real records, photos and numbers. A phone layer 
 
 ### 4. One quiet black header
 
-> The shell's header is `MobileHeader` (see above): the title or back plus record id, a search circle and the Ask orb. `MobileTopBar` below is the fixed variant with the sheet's rounded lip and the title switcher; the same rules apply to it. Where this recipe says a record shows a back chevron only, the shell wins: back plus the record's id.
+> The shell's header is `MobileHeader` (see above): the title or back plus record id, a search icon and the Ask orb. `MobileTopBar` below is the fixed variant with the sheet's rounded lip and the title switcher; the same rules apply to it. Where this recipe says a record shows a back chevron only, the shell wins: back plus the record's id.
 
 `MobileTopBar`: the fixed black top bar holds the page title and at most one trailing control (for example the List | Board toggle, or a text action such as "Mark all read", which is `MobileTopBarTextAction`: 44px, 17px, white on the bar, its text ending on the 16px gutter; never a hand-rolled button). Nothing else: no stats line, no bell, no menu button.
 
@@ -104,7 +104,7 @@ Mockups and builds use the OS's real records, photos and numbers. A phone layer 
 
 `MobileTabBar` is the one glass bar (spec in "The phone shell"): 64px, 12px from the edges plus the safe area, five slots (Home, work, report, inbox, ☰), the active one a black pill with its label.
 
-- **No search circle.** Search is the header's circle. `onSearch` on the bar still draws the old 64px circle but is deprecated; drop it when the header has `onSearch`.
+- **No search circle.** Search is the header's icon. `onSearch` on the bar still draws the old 64px circle but is deprecated; drop it when the header has `onSearch`.
 - **Destinations**: at most five slots including ☰, so four destinations. A sixth would shrink targets below 44px at 360px wide, so the component keeps five and warns in development about the rest; everything else lives in the menu. Labels live in `aria-label` (the active one also shows). Any slot can carry a badge (Inbox usually does). Notifications live in Inbox; there is no bell.
 - **Records swap the pill** for the one thing that page is for: a composer ("Add an update") with a camera button on a project, "Request a SKU" on a product, "Reply" and "Done" on an inbox item. The left circle becomes the hub's icon and goes back.
 - **Search mode** turns the pill into the search field, down where the thumb is, with a close circle. The circle is the only clear control: the browser's own clear button in a search field is hidden.
@@ -202,8 +202,8 @@ The landing screen (`/` on a phone) continues the black header into `MobileHeroP
 | `MobileKeyValueList` | Settings-style figures with sub-lines; `gutter` |
 | `MobileGallery` | Swipeable photos with pager and thumbnails (`eagerFirst={false}` inside a branch that is hidden on desktop, so desktop never fetches the first photo); `gutter` |
 | `MobileSheet`, `MobileSearchSurface`, `MobileNotice`, `MobileChart` | Sheets, search, visible failures, charts (`MobileChart` takes `readout` for the phone's readout-over-bars chart) |
-| `MobileHeader` | The 62px black header of the shell: title with caret dropdown (the `MobileTopBar` switcher) or back plus record id, search circle, `ask` slot, plain ⋯ |
-| `AskButton`, `AskOrb` | The shared Ask AI control: 40px glass circle with a 20px orb (phone), or the labelled white button (desktop); the sphere alone with its states and sizes |
+| `MobileHeader` | The 62px black header of the shell: title with caret dropdown (the `MobileTopBar` switcher) or back plus record id, search icon, `ask` slot, plain ⋯ |
+| `AskButton`, `AskOrb` | The shared Ask AI control: the 20px orb in a 44px target (phone), or the labelled white button (desktop); the sphere alone with its states and sizes |
 | `MobileRecordRow` | Existing, now with `layout="amount"` and `layout="oneLine"` |
 | `MobileGroupRow`, `MobileCountRow`, `MobileFigure` | Separator row with count and total; 34px count tile row; 24px tabular figure |
 | `MobilePicture`, `MobileShareBar` | 16:10 picture card; readout, one-share bar and two label/value/percent pairs |

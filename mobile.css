@@ -13,14 +13,15 @@
 .curv-mobile-title { font-size: 20px; line-height: 1.15; font-weight: 600; letter-spacing: -.035em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .curv-mobile-context { font-size: 11px; opacity: .72; white-space: nowrap; }
 .curv-mobile-down { transform: rotate(90deg); opacity: .7; }
-.curv-mobile-header-action { flex-shrink: 0; display: flex; align-items: center; gap: 8px; margin-left: 8px; }
-/* The 40px glass circles of the black header (search, more). The target is 44px: the pseudo-element reaches 2px past the circle on every side. */
-.curv-mobile-header-circle { position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); color: var(--curv-mobile-chrome-text); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-.curv-mobile-header-circle::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; }
+.curv-mobile-header-action { flex-shrink: 0; display: flex; align-items: center; gap: 4px; margin-left: 8px; }
+/* The icons of the black header (search, and whatever an app adds with this class): no circle, just the icon in a 44px target. A tint shows on hover and while what it opened is open. */
+.curv-mobile-header-circle { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--curv-mobile-chrome-text); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.curv-mobile-header-circle[aria-expanded="true"] { background: rgba(255, 255, 255, .16); }
+@media (hover: hover) { .curv-mobile-header-circle:hover { background: rgba(255, 255, 255, .1); } }
 .curv-mobile-header-circle svg { display: block; width: 20px; height: 20px; }
 .curv-mobile-header-circle:focus-visible { outline: 2px solid var(--curv-mobile-chrome-text); outline-offset: 2px; }
-/* The older rule above gives every button in the action slot a 44px box and 12px corners; the circles keep 40px and round, and reach 44px through ::after. */
-.curv-mobile-header-action :is(.curv-mobile-header-circle, .curv-ask-circle) { min-width: 0; min-height: 0; width: 40px; height: 40px; border-radius: 50%; }
+/* The icons in the action slot: 44px, the same in every browser and over an app's own button rules. */
+.curv-mobile-header-action :is(.curv-mobile-header-circle, .curv-ask-circle) { min-width: 44px; min-height: 44px; width: 44px; height: 44px; }
 /* The labelled Ask button also fits the slot: the header's button rules would turn it white on white, 12px round and 44px tall. */
 .curv-mobile-header-action .curv-ask-labelled { min-width: 0; min-height: 0; height: 40px; border-radius: 8px; color: #111; }
 /* A title that is a button looks like the title, with or without the app's own button reset. */
@@ -1015,14 +1016,12 @@
 /* The labelled white button, the desktop variant: 40px tall, 8px corners. */
 .curv-ask-labelled { height: 40px; padding: 0 13px 0 9px; gap: 7px; border-radius: 8px; background: #fff; color: #111; font-size: 13.5px; font-weight: 600; line-height: 1; letter-spacing: -.01em; white-space: nowrap; }
 .curv-ask-labelled[aria-expanded="true"] { background: #2d2d2c; color: #fff; box-shadow: inset 0 0 0 1px #4a4845; }
-/* The phone variant: a 40px glass circle holding a 20px orb, no label. The target is 44px: the pseudo-element reaches 2px past the circle. */
-.curv-ask-circle { justify-content: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); color: #fff; }
-.curv-ask-circle::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; }
-.curv-ask-circle[aria-expanded="true"] { background: rgba(255, 255, 255, .22); }
+/* The phone variant: the 20px orb alone, no circle and no label, in a 44px target. */
+.curv-ask-circle { justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: 12px; background: transparent; color: #fff; }
+.curv-ask-circle[aria-expanded="true"] { background: rgba(255, 255, 255, .16); }
 .curv-ask:focus-visible { outline: 0; box-shadow: 0 0 0 2px #1b1b1b, 0 0 0 4px #6fe6ff; }
-.curv-ask-circle:focus-visible { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 0 0 2px #1b1b1b, 0 0 0 4px #6fe6ff; }
 .curv-ask-labelled[aria-expanded="true"]:focus-visible { box-shadow: 0 0 0 2px #1b1b1b, 0 0 0 4px #6fe6ff; }
-@media (hover: hover) { .curv-ask-labelled:hover:not([aria-expanded="true"]) { background: #ecebe9; } .curv-ask-circle:hover { background: rgba(255, 255, 255, .18); } }
+@media (hover: hover) { .curv-ask-labelled:hover:not([aria-expanded="true"]) { background: #ecebe9; } .curv-ask-circle:hover { background: rgba(255, 255, 255, .1); } }
 @media (forced-colors: active) { .curv-ask { border: 1px solid ButtonText; } .curv-ask:focus-visible { outline: 2px solid Highlight; } }
 
 /* ── Record rows: the one-amount and one-line layouts ──────────────────────── */
