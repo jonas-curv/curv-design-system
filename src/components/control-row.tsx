@@ -41,7 +41,97 @@ export interface ControlRowProps {
   display?: React.ReactNode;
   /** Less used buttons as icons, `<ExportMenu>`, and the page's one black button last. */
   actions?: React.ReactNode;
+  /** The page's black button, when it is a component of the page's own. Only quiet buttons and `ExportMenu` ever fold away. */
+  primary?: React.ReactNode;
+  /** Default true. False keeps every control on the row and lets it wrap, as before 0.26.0. */
+  fold?: boolean;
   className?: string;
+}
+
+/**
+ * What may go behind "…": an `ExportMenu` and quiet `Button`s. The black button stays, and so does
+ * anything else, since a page's own component may be its black button.
+ */
+function splitActions(actions: React.ReactNode, primary: React.ReactNode) {
+  let list = React.Children.toArray(actions);
+  if (list.length === 1 && React.isValidElement<{ children?: React.ReactNode }>(list[0]) && list[0].type === React.Fragment) list = React.Children.toArray(list[0].props.children);
+  const quiet = (item: React.ReactNode) => React.isValidElement<{ variant?: string }>(item) && (item.type === ExportMenu || (item.type === Button && (item.props.variant ?? "default") !== "default"));
+  const icons = list.filter(quiet);
+  const stay = list.filter((item) => !quiet(item));
+  return { icons, black: primary ? [...stay, <React.Fragment key="primary">{primary}</React.Fragment>] : stay };
+}
+
+/**
+ * How much of the row is folded away, from 768 up: one more step each time it still takes a second line.
+ * The level only goes up, except when there is clearly more room than at the last step (more than a
+ * scrollbar) or the filters that are on change: a fold never undoes itself, so it cannot go round.
+ */
+function useFold(on: boolean) {
+  const row = React.useRef<HTMLDivElement>(null);
+  const [level, setLevel] = React.useState(0);
+  const seen = React.useRef({ width: 0, foldedAt: 0, tags: 0 });
+  React.useLayoutEffect(() => {
+    const el = row.current;
+    if (!on || !el) return;
+    const check = () => {
+      const width = el.clientWidth;
+      const tags = el.querySelector("[data-row-tags]")?.childElementCount ?? 0;
+      const again = level > 0 && (tags !== seen.current.tags || width > seen.current.foldedAt + 24);
+      seen.current.width = width;
+      seen.current.tags = tags;
+      if (again) return setLevel(0);
+      if (level >= 4 || !window.matchMedia?.("(min-width: 768px)").matches) return;
+      const boxes = [...el.querySelectorAll<HTMLElement>(":scope > div:not(.max-sm\\:contents), :scope > div.max-sm\\:contents > div")]
+        .map((box) => box.getBoundingClientRect())
+        .filter((box) => box.height > 0);
+      const first = boxes.length ? Math.min(...boxes.map((box) => box.bottom)) : 0;
+      if (boxes.some((box) => box.top >= first)) {
+        seen.current.foldedAt = width;
+        setLevel(level + 1);
+      }
+    };
+    check();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => { if (el.clientWidth !== seen.current.width) check(); });
+    observer.observe(el);
+    return () => observer.disconnect();
+  });
+  return [row, on ? level : 0] as const;
+}
+
+/** A phone draws a black "+ New order" as a black plus square, its words for a screen reader. Null: not such a button. */
+function plusSquare(item: React.ReactNode) {
+  if (!React.isValidElement<React.ComponentProps<typeof Button>>(item) || item.type !== Button) return null;
+  const [icon, ...words] = React.Children.toArray(item.props.children);
+  if (!React.isValidElement<{ name?: string }>(icon)) return null;
+  const type = icon.type as { displayName?: string; name?: string };
+  const plus = (icon.type === Glyph && icon.props.name === "plus") || /^(Lucide)?Plus(Icon)?$/.test(type.displayName ?? type.name ?? "");
+  const label = words.filter((word) => typeof word === "string").join("").trim();
+  if (!plus || !label) return null;
+  return React.cloneElement(item, { "aria-label": label, size: "icon", className: cn(item.props.className, "size-11"), children: icon });
+}
+
+/** The last step: the filters that have a button of their own go into Filter. */
+const FiltersFolded = React.createContext(false);
+
+function FoldMenu({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <RowPanel
+      open={open}
+      onOpenChange={setOpen}
+      align="end"
+      title="More"
+      className="w-64 max-w-[var(--available-width)] p-2"
+      trigger={
+        <Button variant="outline" size="icon" aria-label="More" className="text-muted-foreground max-sm:size-11">
+          <Glyph name="more" size={16} />
+        </Button>
+      }
+    >
+      <div className="flex flex-col items-stretch gap-2 *:w-full *:*:w-full">{children}</div>
+    </RowPanel>
+  );
 }
 
 /**
@@ -49,15 +139,39 @@ export interface ControlRowProps {
  * (search, period, filters, compare, then the filters that are on), how it shows it at
  * the right (view, $ or %, icons, the black button), always in this order. Where the row folds, the right half stays at the right.
  * On a phone the first row is the period, wide, then the filter, search and export as
- * squares, and the rest goes under them.
+ * squares, and the view goes under them.
+ * What does not fit from 768 up goes behind "…": display, then the icons, then compare.
+ * Still too wide, the filters with a button of their own go into Filter.
  */
-export function ControlRow({ title, lead, search, period, filter, compare, more, tags, status, view, display, actions, className }: ControlRowProps) {
+export function ControlRow({ title, lead, search, period, filter, compare, more, tags, status, view, display, actions: given, primary, fold = true, className }: ControlRowProps) {
+  const [row, level] = useFold(fold);
+  const phone = usePhone();
+  const { icons, black } = splitActions(given, primary);
+  // In a fixed order: display, then the icons, then compare. A phone keeps two lines: the dates with their squares, and the view.
+  const crowded = fold && phone && !!view && !!(display || compare || more);
+  const foldDisplay = !!display && (crowded || level >= 1);
+  const foldIcons = !!icons.length && (crowded || level >= 2);
+  const foldCompare = !!(compare || more) && (crowded || level >= 3);
+  const last = black[black.length - 1];
+  const square = phone ? plusSquare(React.isValidElement<{ children?: React.ReactNode }>(last) && last.type === React.Fragment ? last.props.children : last) : null;
+  const solid = square ? [...black.slice(0, -1), <React.Fragment key="square">{square}</React.Fragment>] : black;
+  const shown = foldIcons ? solid : [...icons, ...solid];
+  const actions = shown.length ? shown : null;
   // On a phone each control fills its place, and the one with a label takes what is left.
   const fill = "max-sm:*:w-full";
   // The period with one or two square buttons is a whole line, so what follows starts a new one.
-  const beside = ((search ? 1 : 0) + (filter ? 1 : 0) + (actions ? 1 : 0)) * 52;
+  const folded = foldDisplay || foldIcons || foldCompare;
+  const beside = ((search ? 1 : 0) + (filter ? 1 : 0) + (actions ? 1 : 0) + (folded ? 1 : 0)) * 52;
+  const menu = folded && (
+    <FoldMenu>
+      {foldCompare && compare}
+      {foldCompare && more}
+      {foldDisplay && display}
+      {foldIcons && <div className="flex flex-wrap items-center gap-2">{icons}</div>}
+    </FoldMenu>
+  );
   return (
-    <div className={cn("flex min-h-9 flex-wrap items-center gap-2", className)}>
+    <div ref={row} className={cn("flex w-full min-w-0 min-h-9 flex-wrap items-center gap-2", className)}>
       {title != null && title !== "" && <h1 className="sr-only">{title}</h1>}
       {lead && <div className={cn("min-w-0 max-w-full max-sm:order-first max-sm:w-full", fill)}>{lead}</div>}
       {search && <div className="flex shrink-0 max-sm:order-1 max-sm:has-[:focus]:w-full max-sm:has-[[data-filled]]:w-full">{search}</div>}
@@ -66,18 +180,23 @@ export function ControlRow({ title, lead, search, period, filter, compare, more,
           {period}
         </div>
       )}
-      {filter && <div className="shrink-0">{filter}</div>}
-      {compare && <div className={cn("min-w-0 max-sm:order-3 max-sm:grow", fill)}>{compare}</div>}
-      {more && <div className={cn("min-w-0 max-sm:order-3 max-sm:grow", fill)}>{more}</div>}
-      {tags && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 empty:hidden max-sm:order-4 max-sm:w-full">{tags}</div>}
-      {(status || view || display || actions) && (
+      {filter && (
+        <FiltersFolded.Provider value={level >= 4}>
+          <div className="shrink-0">{filter}</div>
+        </FiltersFolded.Provider>
+      )}
+      {compare && !foldCompare && <div className={cn("min-w-0 max-sm:order-3 max-sm:grow", fill)}>{compare}</div>}
+      {more && !foldCompare && <div className={cn("min-w-0 max-sm:order-3 max-sm:grow", fill)}>{more}</div>}
+      {tags && <div data-row-tags="" className="flex min-w-0 max-w-full flex-wrap items-center gap-2 empty:hidden max-sm:order-4 max-sm:w-full">{tags}</div>}
+      {(status || view || (display && !foldDisplay) || actions || menu) && (
         // One group, so all of it folds at once. On a phone it is none: each control has its own place there.
         <div className="max-sm:contents sm:ml-auto sm:flex sm:min-w-0 sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
           {status && <div className="min-w-0 max-sm:order-6 max-sm:w-full">{status}</div>}
           {view && <div className={cn("min-w-0 max-sm:order-5 max-sm:w-full", fill)}>{view}</div>}
-          {display && <div className={cn("max-sm:order-4 max-sm:grow-[99]", fill)}>{display}</div>}
+          {display && !foldDisplay && <div className={cn("max-sm:order-4 max-sm:grow-[99]", fill)}>{display}</div>}
+          {menu && <div className="flex shrink-0 max-sm:order-1">{menu}</div>}
           {/* On a phone a button with words that does not fit beside the period has its own line, and fills it. */}
-          {actions && <div className={cn("flex shrink-0 items-center gap-2 max-sm:order-1", period ? "max-sm:grow max-sm:[&>*:last-child]:grow" : "max-sm:ml-auto")}>{actions}</div>}
+          {actions && <div className={cn("flex shrink-0 items-center gap-2 max-sm:order-1", period && !square ? "max-sm:grow max-sm:[&>*:last-child]:grow" : "max-sm:ml-auto")}>{actions}</div>}
         </div>
       )}
     </div>
@@ -198,6 +317,8 @@ export interface FilterMenuGroup {
   single?: boolean;
   /** The placeholder of the field over the list: "Search products". A list of more than eight has the field without it. */
   search?: string;
+  /** From and to, in place of a list: `value` is `[from, to]`, either one empty. Dates as "2027-01-29". Pass `options: []`. */
+  range?: "date" | "number";
   /** Any word can be picked: type it, press Enter and it is a tag. `options` are suggestions, and may be empty. */
   freeText?: boolean;
   /**
@@ -225,7 +346,20 @@ export interface FilterMenuProps {
   label?: string;
 }
 
-const pickedIn = (groups: FilterMenuGroup[], value: Record<string, string[]>) => groups.reduce((sum, g) => sum + (value[g.key]?.length ?? 0), 0);
+/** How many are on in one group. A range is one, however many of its ends are set. */
+const countOf = (group: FilterMenuGroup, value: Record<string, string[]>) => {
+  const picked = value[group.key] ?? [];
+  return group.range ? (picked.some(Boolean) ? 1 : 0) : picked.length;
+};
+const pickedIn = (groups: FilterMenuGroup[], value: Record<string, string[]>) => groups.reduce((sum, g) => sum + countOf(g, value), 0);
+
+const rangeEnd = (kind: "date" | "number", end: string) => {
+  if (kind === "number") return Number(end).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  const [year, month, day] = end.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+};
+const rangeText = (kind: "date" | "number", [from = "", to = ""]: string[]) =>
+  from && to ? `${rangeEnd(kind, from)} to ${rangeEnd(kind, to)}` : from ? `from ${rangeEnd(kind, from)}` : `to ${rangeEnd(kind, to)}`;
 
 /** Without these groups' picks. The others stay. */
 const without = (value: Record<string, string[]>, groups: FilterMenuGroup[]) => ({ ...value, ...Object.fromEntries(groups.map((g) => [g.key, []])) });
@@ -258,7 +392,7 @@ export function FilterMenu({ groups, value, onValueChange, toggles, label = "Fil
       Clear all
     </Button>
   );
-  const options = group && <FilterOptions key={group.key} group={group} picked={value[group.key] ?? []} onPick={(next) => onValueChange({ ...value, [group.key]: next })} search={search} />;
+  const options = group && (group.range ? <FilterRange key={group.key} group={{ ...group, range: group.range }} picked={value[group.key] ?? []} onPick={(next) => onValueChange({ ...value, [group.key]: next })} /> : <FilterOptions key={group.key} group={group} picked={value[group.key] ?? []} onPick={(next) => onValueChange({ ...value, [group.key]: next })} search={search} />);
   return (
     <RowPanel
       open={open}
@@ -290,7 +424,7 @@ export function FilterMenu({ groups, value, onValueChange, toggles, label = "Fil
                 className={cn(ROW, "justify-between", g.key === group?.key && "bg-accent font-medium")}
               >
                 <span className="min-w-0 truncate">{g.label}</span>
-                {value[g.key]?.length ? <Count n={value[g.key].length} /> : <Glyph name="right" className="text-muted-foreground" />}
+                {countOf(g, value) ? <Count n={countOf(g, value)} /> : <Glyph name="right" className="text-muted-foreground" />}
               </button>
             ))}
           </div>
@@ -304,7 +438,7 @@ export function FilterMenu({ groups, value, onValueChange, toggles, label = "Fil
                 aria-label="Filter by"
                 size="sm"
                 className={cn("mb-1 flex w-full", groups.length > 3 ? "*:flex-auto *:px-2 max-sm:w-max max-sm:min-w-full" : "*:flex-1")}
-                items={groups.map((g) => ({ value: g.key, label: g.label, count: value[g.key]?.length || undefined }))}
+                items={groups.map((g) => ({ value: g.key, label: g.label, count: countOf(g, value) || undefined }))}
                 value={group?.key}
                 onValueChange={setTab}
               />
@@ -327,6 +461,33 @@ export function FilterMenu({ groups, value, onValueChange, toggles, label = "Fil
       ) : null}
       {clear && !phone && <div className="-mx-1.5 mt-1.5 flex justify-end border-t border-border px-1.5 pt-1.5">{clear}</div>}
     </RowPanel>
+  );
+}
+
+/** From and to. Both empty is nothing picked. */
+function FilterRange({ group, picked, onPick }: { group: FilterMenuGroup & { range: "date" | "number" }; picked: string[]; onPick: (next: string[]) => void }) {
+  const [from = "", to = ""] = picked;
+  const end = (name: "From" | "To", value: string, next: (typed: string) => [string, string]) => (
+    <label className="flex items-center gap-2 px-2 text-body">
+      <span className="w-10 shrink-0 text-muted-foreground">{name}</span>
+      <Input
+        type={group.range}
+        inputMode={group.range === "number" ? "decimal" : undefined}
+        aria-label={`${group.label} ${name.toLowerCase()}`}
+        value={value}
+        onChange={(e) => {
+          const both = next(e.target.value);
+          onPick(both.some(Boolean) ? both : []);
+        }}
+        className="min-w-0 flex-1 sm:h-8"
+      />
+    </label>
+  );
+  return (
+    <div role="group" aria-label={group.label} className="flex flex-col gap-2 py-1">
+      {end("From", from, (typed) => [typed, to])}
+      {end("To", to, (typed) => [from, typed])}
+    </div>
   );
 }
 
@@ -444,7 +605,7 @@ function FilterSelect({ group, picked, onPick }: { group: FilterMenuGroup; picke
         </Button>
       }
     >
-      <FilterOptions group={group} picked={picked} onPick={onPick} search={search} />
+      {group.range ? <FilterRange group={{ ...group, range: group.range }} picked={picked} onPick={onPick} /> : <FilterOptions group={group} picked={picked} onPick={onPick} search={search} />}
       {picked.length > 0 && (
         <div className="-mx-1.5 mt-1.5 flex justify-end border-t border-border px-1.5 pt-1.5">
           <Button variant="outline" size="sm" onClick={() => onPick([])}>
@@ -468,7 +629,8 @@ export interface RowFiltersProps extends FilterMenuProps {
  */
 export function RowFilters({ groups, value, onValueChange, toggles, label, buttons }: RowFiltersProps) {
   const phone = usePhone();
-  const keys = phone ? [] : (buttons ?? groups.slice(0, groups.length > 3 || (groups.length === 3 && toggles?.length) ? 2 : 3).map((g) => g.key)).slice(0, 3);
+  const folded = React.useContext(FiltersFolded);
+  const keys = phone || folded ? [] : (buttons ?? groups.slice(0, groups.length > 3 || (groups.length === 3 && toggles?.length) ? 2 : 3).map((g) => g.key)).slice(0, 3);
   const own = groups.filter((g) => keys.includes(g.key));
   const rest = groups.filter((g) => !keys.includes(g.key));
   return (
@@ -494,15 +656,15 @@ export interface FilterTagsProps {
 
 /** FilterTags: "Channel Amazon, TikTok ×" for each filter that is on, and Clear once there are two. Nothing while none is. */
 export function FilterTags({ groups, value, onValueChange }: FilterTagsProps) {
-  const on = groups.filter((g) => value[g.key]?.length);
+  const on = groups.filter((g) => countOf(g, value));
   if (on.length === 0) return null;
   return (
     <>
       {on.map((g) => {
         const names = value[g.key].map((v) => g.options.find((o) => o.value === v)?.label ?? v);
-        const text = names.length > 2 ? `${names.slice(0, 2).join(", ")} +${names.length - 2}` : names.join(", ");
+        const text = g.range ? rangeText(g.range, value[g.key]) : names.length > 2 ? `${names.slice(0, 2).join(", ")} +${names.length - 2}` : names.join(", ");
         return (
-          <span key={g.key} title={names.length > 2 ? names.join(", ") : undefined} className="inline-flex h-11 max-w-full items-center rounded-md bg-muted pl-3 text-body sm:h-9 sm:max-w-80">
+          <span key={g.key} title={!g.range && names.length > 2 ? names.join(", ") : undefined} className="inline-flex h-11 max-w-full items-center rounded-md bg-muted pl-3 text-body sm:h-9 sm:max-w-80">
             <span className="mr-1.5 shrink-0 text-muted-foreground">{g.label}</span>
             <span className="min-w-0 truncate font-medium">{text}</span>
             <button type="button" aria-label={`Remove ${g.label} filter`} onClick={() => onValueChange({ ...value, [g.key]: [] })} className="grid h-full w-9 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:w-8">

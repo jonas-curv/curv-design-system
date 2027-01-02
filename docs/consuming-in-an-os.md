@@ -286,6 +286,19 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.26.0
+
+- `ControlRow` folds by itself from 768 up (display, then quiet buttons and `ExportMenu`, then compare and `more`) into a "…" button, and last puts the filters into Filter. A page's own tablet-only "…" can go. A black button that is not a plain `Button` goes in `actions` or `primary`; either way it stays. `fold={false}` keeps the old wrapping.
+- A black `Button` that starts with a plus icon is a plus square on a phone; give it words, they are its name.
+- A first cell that is no name (a date, say) is best with `identityColumn={false}`: checkbox, radio, numeric and `w-*` cells already get no width of their own.
+- On a phone with a `view`, compare and `display` are behind "…".
+- `SummaryTiles`, `SelectorTiles` and `StatGroup` go two or three across when figures do not fit. Tiles take `share` and `shareLabel`.
+- The first text column of a `DataTable`, and a `Table`'s identity column, stay put and take two lines. A column's own `sticky` still decides.
+- A virtualized `DataTable` shows skeleton rows on the server instead of an empty card; drop any `loading` passed only for that.
+- The footer says "1 credit" (`unitOne` overrides). `FilterSquare` replaces an app's own phone Filter square.
+- `Popover`, and the row's panels, go inside a Radix, vaul or native dialog around their trigger, so they can be typed in (`container` overrides).
+- New: `range` on a filter group, `off` on a quick date and on a month length.
+
 ## Upgrading to 0.25.0
 
 **Behaves differently after vendoring:** ticking every option of a `FilterMenu` or `RowFilters` list now

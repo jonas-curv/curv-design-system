@@ -13,6 +13,8 @@ export interface DayPreset extends DayPeriod {
   label: string;
   /** Presets of one group stand together, with a line between the groups. */
   group?: string;
+  /** Switched off, with why in a few words: "No figures yet". */
+  off?: string;
 }
 
 /**

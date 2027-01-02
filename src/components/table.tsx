@@ -72,6 +72,30 @@ export interface TableProps extends React.TableHTMLAttributes<HTMLTableElement> 
 const IDENTITY =
   "[:where(&>tbody>tr:not([data-identity=false],[class~=font-normal],[class~=font-medium],[class~=font-semibold],[class~=font-bold])>td:first-child:not([data-identity=false],[colspan]:not([colspan='1'])))]:font-medium";
 
+// The name column keeps a readable width (a cell ignores `min-width`, so a strut holds it) and stays put while the
+// rest scrolls sideways. Same rows as IDENTITY; all at zero specificity, so a page's own classes win.
+// The pinned cell has the row's color and is never see-through: its own shade covers what scrolls under it, and the
+// row's tint (hover, selected, a wash), which may be see-through, is drawn again on top of that.
+// No strut on a first cell that is plainly not a name: a checkbox or a radio, a number, a width of its own.
+const NAME_COLUMN = [
+  "[:where(&>tbody>tr:not([data-identity=false])>td:first-child:not([data-identity=false],[colspan]:not([colspan='1'])))]:sticky",
+  "[:where(&>tbody>tr:not([data-identity=false])>td:first-child:not([data-identity=false],[colspan]:not([colspan='1'])))]:left-0",
+  "[:where(&>tbody>tr:not([data-identity=false])>td:first-child:not([data-identity=false],[colspan]:not([colspan='1'])))]:z-[1]",
+  "[:where(&>tbody>tr:not([data-identity=false])>td:first-child:not([data-identity=false],[colspan]:not([colspan='1'])))]:bg-inherit",
+  "[:where(&>tbody>tr:not([data-identity=false])>td:first-child:not([data-identity=false],[colspan]:not([colspan='1'])))]:[box-shadow:inset_0_0_0_100vmax_var(--card)]",
+  "[:where(&>tbody>tr:not([data-identity=false])>td:first-child:not([data-identity=false],[colspan]:not([colspan='1'])))]:before:absolute",
+  "[:where(&>tbody>tr:not([data-identity=false])>td:first-child:not([data-identity=false],[colspan]:not([colspan='1'])))]:before:inset-0",
+  "[:where(&>tbody>tr:not([data-identity=false])>td:first-child:not([data-identity=false],[colspan]:not([colspan='1'])))]:before:-z-10",
+  "[:where(&>tbody>tr:not([data-identity=false])>td:first-child:not([data-identity=false],[colspan]:not([colspan='1'])))]:before:bg-inherit",
+  "[:where(&>tbody>tr:not([data-identity=false])>td:first-child:not([data-identity=false],[colspan]:not([colspan='1'])))]:before:content-['']",
+  "[&>tbody>tr>td:first-child:not([colspan],[data-identity=false],[class~=text-right],[class^=w-],[class*=' w-'],:has(input,[role=checkbox],[role=radio]))]:after:block",
+  "[&>tbody>tr>td:first-child:not([colspan],[data-identity=false],[class~=text-right],[class^=w-],[class*=' w-'],:has(input,[role=checkbox],[role=radio]))]:after:w-[min(152px,30vw)]",
+  "[&>tbody>tr>td:first-child:not([colspan],[data-identity=false],[class~=text-right],[class^=w-],[class*=' w-'],:has(input,[role=checkbox],[role=radio]))]:after:content-['']",
+  "[:where(&>thead>tr:last-child>th:first-child:not([colspan]))]:sticky",
+  "[:where(&>thead>tr:last-child>th:first-child:not([colspan]))]:left-0",
+  "[:where(&>thead>tr:last-child>th:first-child:not([colspan]))]:z-[2]",
+].join(" ");
+
 /**
  * The scroll container and the `<table>`. Full-bleed in its card: padding
  * lives on the cells (12 a side, 16 on the outer edges).
@@ -93,6 +117,7 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
           // padding (`p-0`, `py-3`) still wins.
           dense && "[--table-cell-py:var(--spacing)] [&>tbody>tr>td]:h-9",
           identityColumn && IDENTITY,
+          identityColumn && NAME_COLUMN,
           className,
         )}
         {...props}

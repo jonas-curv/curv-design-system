@@ -185,6 +185,8 @@ export interface DataTableModel<Row> {
 
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
 const NO_GROUPS: ReadonlySet<string | null> = new Set();
+/** What the name column keeps before it wraps or the table scrolls. */
+const NAME_WIDTH = 180;
 
 export function useDataTableModel<Row>(props: DataTableProps<Row>): DataTableModel<Row> {
   const {
@@ -269,8 +271,10 @@ export function useDataTableModel<Row>(props: DataTableProps<Row>): DataTableMod
       // `align` wins; then the type. Untyped, only a PLAIN numeric column (no
       // `render`) aligns right: a number shown as stars or a chip keeps left.
       const align = col.align ?? (type ? alignForType(type) : !col.render && numericValues ? "right" : "left");
+      // The name column stays put while the rest scrolls, unless the page pins columns of its own.
+      const pin = i === 0 && align === "left" && (type === undefined || type === "text") && shownColumns.every((c) => c.sticky === undefined);
       return {
-        col,
+        col: pin ? { ...col, sticky: true } : col,
         key: col.key,
         type,
         align,
@@ -540,7 +544,8 @@ export function useDataTableModel<Row>(props: DataTableProps<Row>): DataTableMod
         sortable: rc.sortable,
         hasSuffix: rc.col.headerSuffix != null,
         width: rc.col.width,
-        minWidth: measured != null ? Math.max(rc.col.minWidth ?? 0, measured) : rc.col.minWidth,
+        // The name column keeps a readable width.
+        minWidth: measured != null ? Math.max(rc.col.minWidth ?? 0, measured) : rc.col.minWidth ?? (i === 0 && sizing === "flex" ? NAME_WIDTH : undefined),
         maxWidth: rc.col.maxWidth,
         sizing,
         samples: sizing === "content" ? widthSamples(rc, rows) : undefined,
@@ -553,7 +558,13 @@ export function useDataTableModel<Row>(props: DataTableProps<Row>): DataTableMod
         indent: i === 0 ? (grouped && !selectable ? 20 : 0) + (expandable ? 20 : 0) : 0,
       };
     });
-    return resolveTemplate(specs, { selection: selectable });
+    const resolved = resolveTemplate(specs, { selection: selectable });
+    // On a phone the name takes 140 rather than 180, so figures still show beside it.
+    const lead = selectable ? 1 : 0;
+    const name = resolved.tracks[lead]?.replace(`minmax(${NAME_WIDTH}px,`, `minmax(min(${NAME_WIDTH}px,37.5vw),`);
+    if (name === resolved.tracks[lead]) return resolved;
+    const tracks = resolved.tracks.map((track, i) => (i === lead ? name : track));
+    return { ...resolved, tracks, template: tracks.join(" ") };
     // `visible` and `totalDefs` are read through `sizingKey`.
   }, [sizingKey, rows]);
 

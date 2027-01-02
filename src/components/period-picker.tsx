@@ -35,6 +35,8 @@ function CompareFooter({ options, value, onValueChange }: PeriodCompareProps) {
 }
 
 export interface MonthPeriodStepperProps {
+  /** Lengths that are switched off, each with why in a few words: `{ year: "Year still open" }`. */
+  off?: Partial<Record<MonthPeriodKind, string>>;
   value: MonthPeriod;
   onValueChange: (value: MonthPeriod) => void;
   /** Default all four. One kind alone has no switch. */
@@ -55,7 +57,7 @@ export interface MonthPeriodStepperProps {
  * MonthPeriodStepper: ‹ YTD Nov 2026 ⌄ › with its choice built in, for books that
  * close by month: a month, a quarter, the year to date or a full year.
  */
-export function MonthPeriodStepper({ value, onValueChange, kinds = ["month", "quarter", "ytd", "year"], min, max, "aria-label": ariaLabel, busy, compare, className }: MonthPeriodStepperProps) {
+export function MonthPeriodStepper({ value, onValueChange, kinds = ["month", "quarter", "ytd", "year"], min, max, "aria-label": ariaLabel, busy, compare, className, off }: MonthPeriodStepperProps) {
   const step = (by: -1 | 1) => {
     const next = stepPeriod(value, by, { min, max });
     return next && (() => onValueChange(next));
@@ -70,12 +72,12 @@ export function MonthPeriodStepper({ value, onValueChange, kinds = ["month", "qu
       className={className}
       panelClassName={cn("p-0", kinds.length > 1 ? "w-112" : "w-72")}
     >
-      {(close) => <MonthChoice value={value} onValueChange={onValueChange} kinds={kinds} min={min} max={max} close={close} footer={compare && <CompareFooter {...compare} />} />}
+      {(close) => <MonthChoice off={off} value={value} onValueChange={onValueChange} kinds={kinds} min={min} max={max} close={close} footer={compare && <CompareFooter {...compare} />} />}
     </PeriodStepper>
   );
 }
 
-function MonthChoice({ value, onValueChange, kinds, min, max, close, footer }: Pick<MonthPeriodStepperProps, "value" | "onValueChange" | "min" | "max"> & { kinds: MonthPeriodKind[]; close: () => void; footer?: React.ReactNode }) {
+function MonthChoice({ value, onValueChange, kinds, min, max, close, footer, off }: Pick<MonthPeriodStepperProps, "value" | "onValueChange" | "min" | "max" | "off"> & { kinds: MonthPeriodKind[]; close: () => void; footer?: React.ReactNode }) {
   const [year, setYear] = React.useState(value.year);
   const within = (period: MonthPeriod): boolean => {
     const months = periodMonths(period);
@@ -106,10 +108,13 @@ function MonthChoice({ value, onValueChange, kinds, min, max, close, footer }: P
               type="button"
               role="radio"
               aria-checked={value.kind === kind}
-              onClick={() => choose(kind)}
+              aria-disabled={off?.[kind] ? true : undefined}
+              title={off?.[kind]}
+              onClick={() => !off?.[kind] && choose(kind)}
               className={cn(
                 "flex items-center justify-between gap-2 rounded-sm px-2 text-left text-body outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                 "max-sm:min-h-11 max-sm:justify-center max-sm:rounded-md max-sm:border max-sm:border-input max-sm:font-medium sm:min-h-8 sm:hover:bg-accent",
+                "aria-disabled:cursor-not-allowed aria-disabled:text-muted-foreground/60 aria-disabled:hover:bg-transparent",
                 value.kind === kind && "max-sm:border-primary max-sm:bg-primary max-sm:text-primary-foreground sm:bg-accent",
               )}
             >

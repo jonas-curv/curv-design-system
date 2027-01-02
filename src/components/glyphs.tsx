@@ -19,6 +19,7 @@ const PATHS = {
   timeline: "M3 6h10M9 12h12M5 18h9",
   table: "M4 5h16v14H4zM4 10h16M4 14.5h16M10 10v9",
   filter: "M3 6h18M7 12h10M10 18h4",
+  more: "M4.5 12h1M11.5 12h1M18.5 12h1",
 } as const;
 
 export type GlyphName = keyof typeof PATHS;

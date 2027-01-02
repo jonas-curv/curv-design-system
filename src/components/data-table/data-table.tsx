@@ -103,6 +103,12 @@ function totalText<Row>(rc: ResolvedColumn<Row>, v: unknown): React.ReactNode {
   return v as React.ReactNode;
 }
 
+// A name takes two lines before it is cut. A page's own `truncate` does the same where the name is the only line.
+const NAME = "line-clamp-2 [overflow-wrap:anywhere] [&_.truncate:only-child]:line-clamp-2 [&_.truncate:only-child]:whitespace-normal";
+
+/** "credits" → "credit", "entries" → "entry", "boxes" → "box". A noun this gets wrong is passed as `unitOne`. */
+const singular = (unit: string) => unit.replace(/ies$/, "y").replace(/(x|ch|sh|ss)es$/, "$1").replace(/([^s])s$/, "$1");
+
 /* ---------- the card ---------- */
 
 function DataTableCard<Row>({
@@ -183,6 +189,10 @@ function DataTableCard<Row>({
     rangeExtractor,
   });
   const items = virt.getVirtualItems();
+  // The server, and the first draw, have no scroll box to measure: skeleton rows, not an empty card.
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
+  const waiting = !mounted && count > 0 && items.length === 0;
 
   // Widen a content-sized column the estimate under-sized (a `render` showing
   // more than the formatted value), once its cells are on screen. Re-measures
@@ -401,15 +411,13 @@ function DataTableCard<Row>({
     );
   };
 
-  // The row's hover / selected tint on an opaque pinned cell (it masks the row's own).
-  const tint = (selected: boolean) => (
-    <span
-      aria-hidden
-      className={cn(
-        "pointer-events-none absolute inset-0 -z-10 transition-opacity duration-150",
-        selected ? "bg-accent/50" : "bg-accent/30 opacity-0 group-hover:opacity-100",
-      )}
-    />
+  // A pinned cell has the row's own color, opaque: the card's, with whatever tint the row has (hover, selected, a
+  // page's own wash, see-through or not) drawn again on top.
+  const backing = (
+    <>
+      <span aria-hidden className="pointer-events-none absolute inset-0 -z-20 bg-card" />
+      <span aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-inherit" />
+    </>
   );
 
   // The detail panel under an expanded row: one cell across the table, held to
@@ -502,7 +510,7 @@ function DataTableCard<Row>({
         )}
         {m.selectable &&
           (() => {
-            const sc = stickyCell(0, cn("relative z-[2] flex items-center self-stretch pl-4", anySticky && "z-10 bg-card"));
+            const sc = stickyCell(0, cn("relative z-[2] flex items-center self-stretch pl-4", anySticky && "z-10 bg-inherit"));
             return (
               <div
                 role="cell"
@@ -516,7 +524,7 @@ function DataTableCard<Row>({
                   shiftRef.current = e.shiftKey;
                 }}
               >
-                {anySticky && tint(selected)}
+                {anySticky && backing}
                 <SelectionCheckbox
                   state={selected ? "all" : "none"}
                   onCheckedChange={(on) => m.toggleRow(row, on, shiftRef.current)}
@@ -550,7 +558,7 @@ function DataTableCard<Row>({
             const sc = stickyCell(
               cell,
               cn(
-                "z-10 flex items-center self-stretch overflow-hidden bg-card",
+                "z-10 flex items-center self-stretch overflow-hidden bg-inherit",
                 toggle && "gap-0.5",
                 pad(cell),
                 indent,
@@ -561,10 +569,10 @@ function DataTableCard<Row>({
             );
             return withCard(
               <div key={c.key} role="cell" className={sc.className} style={sc.style}>
-                {tint(selected)}
+                {backing}
                 {href && <a href={href} tabIndex={-1} aria-hidden className="absolute inset-0 z-[1]" />}
                 {toggle}
-                <span className="min-w-0 truncate">{content}</span>
+                <span className={cn("min-w-0", j === 0 ? NAME : "truncate")}>{content}</span>
               </div>,
             );
           }
@@ -578,7 +586,7 @@ function DataTableCard<Row>({
                 className={cn("flex min-w-0 items-center gap-0.5 overflow-hidden font-medium", pad(cell), indent, right && "tabular-nums", c.className)}
               >
                 {toggle}
-                <span className={cn("min-w-0", right ? "ml-auto whitespace-nowrap" : "truncate")}>{content}</span>
+                <span className={cn("min-w-0", right ? "ml-auto whitespace-nowrap" : j === 0 ? NAME : "truncate")}>{content}</span>
               </div>,
             );
           }
@@ -593,7 +601,7 @@ function DataTableCard<Row>({
                 className={cn("relative flex min-w-0 items-center self-stretch overflow-hidden", href && "z-[2]", pad(cell), indent, j === 0 && "font-medium", right && "justify-end tabular-nums", c.className)}
               >
                 {href && <a href={href} tabIndex={-1} aria-hidden className="absolute inset-0" />}
-                <span data-dt-content className={cn("min-w-0", right ? "whitespace-nowrap" : "truncate")}>{content}</span>
+                <span data-dt-content className={cn("min-w-0", right ? "whitespace-nowrap" : j === 0 ? NAME : "truncate")}>{content}</span>
               </div>,
             );
           }
@@ -610,7 +618,7 @@ function DataTableCard<Row>({
                 pad(cell),
                 indent,
                 j === 0 && "font-medium",
-                right ? "whitespace-nowrap text-right tabular-nums" : "truncate",
+                right ? "whitespace-nowrap text-right tabular-nums" : j === 0 ? NAME : "truncate",
                 c.className,
               )}
             >
@@ -706,9 +714,9 @@ function DataTableCard<Row>({
                 {headerCells}
               </div>
 
-              {loading ? (
+              {loading || waiting ? (
                 <div aria-hidden>
-                  {Array.from({ length: 8 }).map((_, r) => (
+                  {Array.from({ length: loading ? 8 : Math.min(count, 8) }).map((_, r) => (
                     <div key={r} className="grid w-full items-center border-b border-border" style={{ height: rowHeight, ...gridStyle }}>
                       {m.selectable && <div />}
                       {visible.map((rc, j) => (
@@ -810,7 +818,7 @@ function DataTableCard<Row>({
           ) : (
             <>
               {m.cap && !m.cap.showingAll ? <><span>{shown.length.toLocaleString()}</span> of </> : null}
-              <span>{sorted.length.toLocaleString()}</span> {unit}
+              <span>{sorted.length.toLocaleString()}</span> {sorted.length === 1 ? (p.unitOne ?? singular(unit)) : unit}
               {grouped && m.groupCount > 0 ? ` · ${m.groupCount.toLocaleString()} ${m.groupCount === 1 ? "group" : "groups"}` : null}
             </>
           )}

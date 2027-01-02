@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Dialog as D } from "@base-ui/react/dialog";
 import { cn } from "../lib/cn";
+import { useDialogHost } from "../lib/dialog-host";
 import { usePhone } from "../lib/use-phone";
 import { Popover, type PopoverProps } from "./popover";
 
@@ -19,6 +20,7 @@ export interface RowPanelProps extends Omit<PopoverProps, "trigger" | "aria-labe
 /** What a button in the control row opens: under the button, and from the bottom on a phone. Internal to the row's parts. */
 export function RowPanel({ trigger, title, open, onOpenChange, action, children, className, initialFocus, ...popover }: RowPanelProps) {
   const phone = usePhone();
+  const [hostRef, host] = useDialogHost(popover.container);
   const popup = React.useRef<HTMLDivElement>(null);
   if (!phone) {
     return (
@@ -29,8 +31,8 @@ export function RowPanel({ trigger, title, open, onOpenChange, action, children,
   }
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
-      <D.Trigger render={trigger} />
-      <D.Portal>
+      <D.Trigger ref={hostRef} render={trigger} />
+      <D.Portal container={host}>
         <D.Backdrop className="fixed inset-0 z-50 bg-black/40 transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
         <D.Popup
           ref={popup}

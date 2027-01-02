@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn";
+import { useFitTiles } from "../lib/fit-tiles";
 import { Card } from "./card";
 import { Popover } from "./popover";
 import { Skeleton } from "./skeleton";
@@ -357,9 +358,14 @@ export function BreakdownRow({
  * of nested boxes). Stacks on narrow screens, splits into columns from `sm`.
  */
 export function StatGroup({ children, className }: { children: React.ReactNode; className?: string }) {
+  const row = React.useRef<HTMLDivElement>(null);
+  useFitTiles(row, "row");
   return (
     <Card
+      ref={row}
       className={cn(
+        // Fitted: a grid, with each tile drawing its own hairline.
+        "data-[fitted]:grid data-[fitted]:divide-x-0 data-[fitted]:divide-y-0 data-[fitted]:[&>*]:[box-shadow:0_0_0_0.5px_var(--border)]",
         "flex flex-col divide-y divide-border overflow-hidden sm:flex-row sm:divide-x sm:divide-y-0",
         className,
       )}

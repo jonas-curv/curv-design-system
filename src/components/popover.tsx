@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Popover as P } from "@base-ui/react/popover";
 import { cn } from "../lib/cn";
+import { useDialogHost } from "../lib/dialog-host";
 
 /**
  * Popover (base-ui) — a click-triggered floating panel for richer content than a
@@ -40,16 +41,19 @@ export interface PopoverProps {
    * that brings its own padding can neutralize them (`p-0 max-w-none w-auto`).
    */
   className?: string;
+  /** Where the panel is put. Default: the body, or the Radix, vaul or native dialog the trigger is in, so it can be typed in. */
+  container?: HTMLElement | null;
   /** What the panel is, for a screen reader: "Filter". */
   "aria-label"?: string;
 }
 
-export function Popover({ trigger, anchor, children, side = "bottom", align = "center", sideOffset = 6, open, defaultOpen, onOpenChange, keepFocus, initialFocus, className, "aria-label": ariaLabel }: PopoverProps) {
+export function Popover({ trigger, anchor, children, side = "bottom", align = "center", sideOffset = 6, open, defaultOpen, onOpenChange, keepFocus, initialFocus, className, "aria-label": ariaLabel, container }: PopoverProps) {
+  const [hostRef, host] = useDialogHost(container);
   const popup = React.useRef<HTMLDivElement>(null);
   return (
     <P.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
-      {trigger ? <P.Trigger render={trigger} /> : null}
-      <P.Portal>
+      {trigger ? <P.Trigger ref={hostRef} render={trigger} /> : null}
+      <P.Portal container={host}>
         <P.Positioner side={side} align={align} sideOffset={sideOffset} anchor={anchor} className="z-50 transition-none">
           <P.Popup
             ref={popup}

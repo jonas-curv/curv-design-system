@@ -278,6 +278,8 @@ export interface DataTableProps<Row> {
   loading?: boolean;
   /** Noun for the bottom count ("deals", "customers"). */
   unit?: string;
+  /** The noun for one row. Default: `unit` without its plural ending. */
+  unitOne?: string;
 
   /**
    * Group rows under header rows — for a list people scan by a parent record
