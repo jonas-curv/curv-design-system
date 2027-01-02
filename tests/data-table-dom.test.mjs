@@ -359,3 +359,14 @@ test('virtualized: the focused row stays rendered while it scrolls out of view, 
  await scrollTo(9100);
  assert.ok(!stop.isConnected, 'released once focus leaves');
 });
+
+test('a column that cannot be pinned is an ordinary one: no opaque backing over the row', async () => {
+ // Deal has no fixed width, so the second pinned column has no left to pin at.
+ const columns = [{ ...COLUMNS[0], sticky: true }, { key: 'stage', header: 'Stage', sticky: true, width: 98 }, ...COLUMNS.slice(3)];
+ const { container } = await mount(table({ columns, totals: { value: 'sum' } }));
+ const backings = qa(container, 'span[aria-hidden]').filter((el) => el.classList.contains('-z-20'));
+ assert.equal(backings.length, ROWS.length, 'one per row: the first column');
+ for (const el of backings) assert.ok(el.parentElement.classList.contains('sticky'), 'a backing stands only in a cell that is pinned');
+ const raised = qa(container, '[role=cell], [role=columnheader]').filter((el) => el.classList.contains('z-10') || el.classList.contains('z-20'));
+ for (const el of raised) assert.ok(el.classList.contains('sticky'), el.textContent);
+});
