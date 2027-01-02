@@ -886,7 +886,7 @@ makes its row 45.
   <TableHead {...getHeadProps("value")} numeric>Value</TableHead>
   ```
 - **Head controls.** `suffix` puts one 28 control (`h-7`) after the label: a
-  filter funnel, a month toggle. On a sortable head the sort button is then the
+  filter button, a month toggle. On a sortable head the sort button is then the
   label alone and the control sits beside it, outside it, as DataTable's column
   `headerSuffix`. Never build your own sort button to make room for one.
 - **Definitions.** `description` on a `TableHead` draws the dotted underline
@@ -1431,7 +1431,7 @@ Per component:
   clearer label instead.
 - **Menu triggers follow the dropdown recipe above** — `Button
   variant="outline"` + trailing muted `ChevronDown`, `data-[popup-open]:
-  bg-accent`. The Filter button is the exception: a funnel, no chevron. Never a gray `secondary` button: `secondary` is the quiet
+  bg-accent`. The Filter button is the exception: three filter lines, no chevron. Never a gray `secondary` button: `secondary` is the quiet
   *in-content* action (a dialog's Cancel); `outline` is toolbar chrome
   (triggers, filters); `primary` is the one black CTA.
 - **`Menu` / `MenuItem` / `MenuSeparator` / `MenuLabel`** — actions on an

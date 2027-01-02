@@ -620,7 +620,7 @@ keep working, so delete them at your own pace.
   `[&>tbody>tr>td:first-child]:font-medium` should assert the weight another
   way (the rule is now a `:where()` selector).
 - **New on `TableHead`:** `suffix`, one 28 control after the label (a filter
-  funnel, a month toggle), beside the sort button rather than inside it and
+  filter button, a month toggle), beside the sort button rather than inside it and
   flush with it (DataTable's `headerSuffix` layout), so a head with a control
   keeps `sort` / `onSort` instead of a hand-built sort button. `description`
   draws the standard definition (dotted underline and a tooltip; screen readers

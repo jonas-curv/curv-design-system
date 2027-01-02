@@ -129,8 +129,9 @@ export function KanbanCard({ href, onClick, title, meta, value, aside, note, not
         {children}
         {(value || aside) && (
           <span className="mt-2 flex min-h-5 items-center justify-between gap-2">
-            <span className="min-w-0 truncate font-medium tabular-nums text-foreground">{value}</span>
-            <span className="flex shrink-0 items-center gap-2 text-caption tabular-nums text-muted-foreground">{aside}</span>
+            {/* A cut figure reads as another figure, so the right side gives way. */}
+            <span className="shrink-0 whitespace-nowrap font-medium tabular-nums text-foreground">{value}</span>
+            <span className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-caption tabular-nums text-muted-foreground [&>*]:min-w-0 [&>*]:truncate [&>*:last-child:not(:first-child)]:shrink-0">{aside}</span>
           </span>
         )}
         {note && <span className={cn("mt-2 block text-caption font-medium", noteTone === "red" ? "text-verdict-red" : "text-verdict-amber")}>{note}</span>}
