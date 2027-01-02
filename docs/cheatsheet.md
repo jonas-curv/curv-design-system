@@ -32,6 +32,7 @@ component's TSDoc for the full surface. **Style through tokens, never raw hex.**
 | The rail's collapse / expand button (sidebar footer) | `SidebarToggle` | `collapsed`, `onCollapsedChange` |
 | The account chip + dropdown | `AccountMenu`, `AccountMenuItem` | `name`, `email`, `role`, `theme`+`onThemeChange` |
 | The notification inbox bell, the only one an OS has | `NotificationBell`, on a phone `NotificationInbox` in a sheet | `items` (`topic`, `person`, `needsYou`), `count`, `done`, `links`, `onMarkAllRead`, `onDismiss` |
+| Everything a person approves, as rows | `NeedsYouList`, in the bell an item with `needsYou` and `kind` | `items` (`kind`, `body`, `amount`, `since`, `href` or `actions`), `notices`, `limit`, `all` |
 | The same inbox with rows of your own | `InboxButton`, `InboxFrame`, `InboxSection`, `InboxRow`, `InboxLinks`, `InboxClear` | `count`, `dot`, `control`, `tabs`, `links` |
 | What a notification or feed row is about | `TopicIcon` | `topic`, `state`, `size` (`sm` 28 in a row) |
 | The few things a person starts from their own page | `QuickActions` | `items` (`key`, `label`, `topic`, `href`), `lead` (whose page it is), `more` (rarer ones, a last tile on a phone), `onMore` |

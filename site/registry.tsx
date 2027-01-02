@@ -129,6 +129,8 @@ import {
   ThemeToggle,
   AccountMenu,
   AccountMenuItem,
+  NeedsYouList,
+  type NeedsYouItem,
   NotificationBell,
   type NotificationItem,
   TOPICS,
@@ -1377,7 +1379,7 @@ function SwitchDemo() {
 function ShellChromeDemo() {
   const [theme, setTheme] = React.useState<"light" | "dark">("light");
   const [items, setItems] = React.useState<NotificationItem[]>([
-    { id: "1", title: "Refund $420.00", body: "1042 · Contoso", needsYou: true, actionLabel: "Review", topic: "refunds", person: { name: "Maya Chen" }, unread: true, href: "#" },
+    { id: "1", title: "Contoso", kind: "Refund", body: "1042", amount: "$420.00", since: daysAgo(2), needsYou: true, topic: "refunds", person: { name: "Maya Chen" }, unread: true, href: "#" },
     { id: "2", title: "Tracking number", body: "1038 · 2d late", needsYou: true, topic: "tasks", state: "late", unread: true, href: "#" },
     { id: "3", title: "Sam mentioned you", body: "Can we move the ship date?", time: "2h", topic: "mentions", person: { name: "Sam Rivera" }, unread: true, href: "#" },
     { id: "5", title: "3 approvals waiting", needsYou: true, actionLabel: "Review", topic: "approvals", stays: true, href: "#" },
@@ -1417,6 +1419,29 @@ function ShellChromeDemo() {
         <AccountMenuItem icon={<Users size={15} />} href="#">Team &amp; settings</AccountMenuItem>
         <AccountMenuItem icon={<Sparkles size={15} />} onClick={() => {}}>Replay welcome tour</AccountMenuItem>
       </AccountMenu>
+    </div>
+  );
+}
+
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+
+function NeedsYouDemo() {
+  const [gone, setGone] = React.useState<string[]>([]);
+  const decide = (id: string) => () => new Promise<null>((resolve) => setTimeout(() => { setGone((g) => [...g, id]); resolve(null); }, 400));
+  const items: NeedsYouItem[] = [
+    { id: "a", title: "Contoso Supply", kind: "Bill", body: "INV-204", amount: "$12,400.00", since: daysAgo(9), topic: "payments", href: "#" },
+    { id: "b", title: "Sam Rivera", kind: "Time off", body: "Jan 8–9", since: daysAgo(3), topic: "time_off", person: { name: "Sam Rivera" }, actions: [
+      { label: "Decline", done: "Declined", reason: true, run: decide("b") },
+      { label: "Approve", done: "Approved", primary: true, run: decide("b") },
+    ] },
+    { id: "c", title: "Northwind", kind: "Credit", body: "Order 1040, replacement units", amount: "$310.00", since: daysAgo(0), topic: "refunds", href: "#" },
+  ];
+  return (
+    <div className="w-full max-w-md rounded-lg bg-card py-1 shadow-card">
+      <NeedsYouList
+        items={items.filter((i) => !gone.includes(i.id))}
+        notices={[{ id: "po", text: "Couldn't load purchase orders", failed: true, action: { label: "Retry", onClick: () => {} } }]}
+      />
     </div>
   );
 }
@@ -1668,6 +1693,12 @@ export const COMPONENTS: Entry[] = [
         description: "The bell and account chip as they sit in a top bar. Their content is behind a click: open the bell for the inbox (mark-read / dismiss on hover), and the account chip for identity + the Light/Dark toggle + items. Everything is prop-driven — the app feeds notifications and wires the theme.",
         canvas: "fill",
         render: () => <ShellChromeDemo />,
+      },
+      {
+        title: "Needs you",
+        description: "Everything a person approves, one row design: what, how much and since when. The bell draws these rows for an item with a `kind`; a phone's Home draws them under its figures with `NeedsYouList`. Money only opens its own last screen.",
+        canvas: "center",
+        render: () => <NeedsYouDemo />,
       },
       {
         title: "Theme toggle (standalone)",

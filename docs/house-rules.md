@@ -273,6 +273,7 @@ Ask and Curv Chat open from the top bar.
 | Buttons, menus, navigation | The thin line icons, no color |
 | The quick actions on a person's own page | `QuickActions`: the one place a button wears its topic's color |
 | The bell | The shared `NotificationBell`, the same in every OS: Needs you, FYI, Done, and the four links. The red number is only what needs the viewer. Never a bell of your own. |
+| Approvals | One list, "Needs you", in the bell and on a phone under the figures of Home (`NeedsYouList`). Each row says what, how much and since when. Money opens its own last screen; nothing about money is approved in the row. A queue that did not load is named, never shown as empty. |
 
 ## Figures and words
 
