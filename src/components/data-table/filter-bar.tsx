@@ -54,7 +54,7 @@ function IconX({ className }: { className?: string }) {
 const MENU_POPUP =
   "z-50 min-w-[190px] rounded-lg border border-border bg-popover p-1 text-body text-foreground shadow-lg outline-none";
 const MENU_ROW =
-  "flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 outline-none transition-colors data-[highlighted]:bg-accent data-[popup-open]:bg-accent";
+  "flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 max-sm:min-h-11 outline-none transition-colors data-[highlighted]:bg-accent data-[popup-open]:bg-accent";
 
 export type FilterOption = { value: string; label: string } & OptionPicture;
 export type RangeValue = { min: number | null; max: number | null };
@@ -308,7 +308,7 @@ function FilterChip<Row>({
         trigger={
           <button
             type="button"
-            className="inline-flex h-full max-w-[260px] items-center gap-1.5 rounded-l-md px-2 transition hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="inline-flex h-full max-w-[260px] items-center gap-1.5 rounded-l-md px-2 transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             <span className="text-muted-foreground">{def.label}</span>
             {connector && <span className="text-muted-foreground/50">{connector}</span>}
@@ -322,7 +322,7 @@ function FilterChip<Row>({
         type="button"
         onClick={onRemove}
         aria-label={`Remove ${def.label} filter`}
-        className="inline-flex h-full items-center rounded-r-md border-l border-border px-1.5 text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        className="inline-flex h-full items-center rounded-r-md border-l border-border px-1.5 text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         <IconX className="size-3.5" />
       </button>

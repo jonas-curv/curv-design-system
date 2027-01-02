@@ -202,7 +202,7 @@ export function ReportTable({
                             type="button"
                             onClick={() => toggle(section.key)}
                             aria-expanded={open}
-                            className="flex h-[35px] w-full items-center gap-1.5 px-4 text-left text-caption font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-foreground/25"
+                            className="flex h-[35px] w-full items-center gap-1.5 px-4 text-left text-caption font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                           >
                             <Chevron open={open} />
                             {section.label}
@@ -228,7 +228,7 @@ export function ReportTable({
                               type="button"
                               onClick={() => onCellClick(row, colKey)}
                               className={cn(
-                                "h-[35px] w-full whitespace-nowrap text-right transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-foreground/25",
+                                "h-[35px] w-full whitespace-nowrap text-right transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                                 last ? "pl-3 pr-4" : "px-3",
                               )}
                             >
@@ -246,7 +246,7 @@ export function ReportTable({
                                 type="button"
                                 onClick={() => onRowClick(row)}
                                 style={{ paddingLeft: labelPad }}
-                                className="flex h-[35px] w-full items-center truncate pr-3 text-left transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-foreground/25"
+                                className="flex h-[35px] w-full items-center truncate pr-3 text-left transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                               >
                                 {row.label}
                               </button>

@@ -64,6 +64,8 @@ export interface ChartAxisOptions {
   through?: number | null;
   /** Places in a list, where 1 is best: the axis runs downward from 1. */
   rank?: boolean;
+  /** Where the axis ends. Left alone when a figure is larger, so nothing is cut off, and when there is none. Not for a `rank`. */
+  top?: number | null;
 }
 
 /** How far down a figure stands on its axis, in percent. */
@@ -89,7 +91,9 @@ export function chartScale(first: ChartValues, second?: ChartValues | null, opti
     const scale = chartScale(x?.rank ? fromOne(first) : first, second && y?.rank ? fromOne(second) : second, { first: x?.rank ? { whole: true } : x, second: y?.rank ? { whole: true } : y });
     return { ...scale, first: x?.rank ? downFromOne(scale.first) : scale.first, second: scale.second && y?.rank ? downFromOne(scale.second) : scale.second };
   }
-  const a = rangeOf(first);
+  const reach = rangeOf(first);
+  const top = known(options.first?.top) && options.first.top > 0 && first.some(known) && options.first.top >= reach.high ? options.first.top : null;
+  const a = top === null ? reach : { ...reach, high: top };
   const b = second ? rangeOf(second) : null;
   const empty = a.low === a.high && (!b || b.low === b.high);
   if (empty) return { first: axisOf(1, 0, 3), second: b ? axisOf(1, 0, 3) : null, empty };
@@ -98,21 +102,35 @@ export function chartScale(first: ChartValues, second?: ChartValues | null, opti
     if ((range.high > 0 && up === 0) || (range.low < 0 && down === 0)) return null;
     return niceStep(Math.max(up ? range.high / up : 0, down ? -range.low / down : 0), steps, asked);
   };
+  // A given top is reached in round steps where it can be. Where it cannot, the plot ends above the last gridline.
+  const stepToTop = (up: number, down: number) => {
+    if (top === null || !up) return null;
+    const step = top / up;
+    const lead = step / 10 ** Math.floor(Math.log10(step) + 1e-9);
+    return SECOND_STEPS.some((s) => Math.abs(s - lead) < 1e-6) && (!down || -a.low / down <= step * 1.0001) ? step : null;
+  };
   const steps = a.low < 0 && a.high > 0 ? STEPS_ACROSS : STEPS;
   let best: { score: number; first: ChartAxis; second: ChartAxis | null } | null = null;
+  // Both axes end at the same height.
+  const endAt = (axis: ChartAxis, max: number): ChartAxis => (axis.max <= max * 1.0001 ? axis : { ...axis, max, ticks: axis.ticks.filter((t) => t <= max * 1.0001) });
   for (let down = 0; down < MAX_GRIDLINES; down++) {
     for (let up = 0; down + up < MAX_GRIDLINES; up++) {
       const lines = down + up;
       if (lines < 2) continue;
-      const stepA = stepFor(a, down, up, steps, options.first);
-      const stepB = b ? stepFor(b, down, up, SECOND_STEPS, options.second) : null;
+      const exact = stepToTop(up, down);
+      const stepA = (a.low < 0 && !down ? null : exact) ?? stepFor(a, down, up, steps, options.first);
+      const share = top !== null && stepA ? Math.min(1, top / (up * stepA)) : 1;
+      const stepB = b ? stepFor(share < 1 ? { ...b, high: b.high / share } : b, down, up, SECOND_STEPS, options.second) : null;
       if (stepA == null || (b && stepB == null)) continue;
       const fill = (range: Range, step: number) => (range.high - range.low) / (lines * step);
       // How full the plot is, and a little for each line, so a full plot on two bare lines does not win.
       // And for a fixed line that lies on one of them.
       const carried = (axis: ChartAxisOptions | undefined, step: number | null) => (axis?.through && step && isWhole(axis.through / step) ? 0.6 : 0);
-      const score = fill(a, stepA) + (b && stepB ? fill(b, stepB) * 0.5 : 0) + lines * 0.12 + carried(options.first, stepA) + carried(options.second, stepB);
-      if (!best || score > best.score) best = { score, first: axisOf(stepA, down, up), second: b && stepB ? axisOf(stepB, down, up) : null };
+      const score = fill(a, stepA) + (b && stepB ? fill(b, stepB) * 0.5 : 0) + lines * 0.12 + carried(options.first, stepA) + carried(options.second, stepB) + (exact ? 0.6 : 0);
+      if (!best || score > best.score) {
+        const [x, y] = [axisOf(stepA, down, up), b && stepB ? axisOf(stepB, down, up) : null];
+        best = { score, first: share < 1 ? endAt(x, top!) : x, second: y && share < 1 ? endAt(y, y.max * share) : y };
+      }
     }
   }
   return { ...(best ?? { first: axisOf(1, 0, 3), second: null }), empty: false };

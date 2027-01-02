@@ -57,7 +57,7 @@ export function Banner({ variant = "info", icon, title, children, actions, onDis
           type="button"
           onClick={onDismiss}
           aria-label="Dismiss"
-          className="-my-1 -mr-1 shrink-0 rounded-sm p-1 text-muted-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/20"
+          className="relative -my-1 -mr-1 shrink-0 max-sm:before:absolute max-sm:before:-inset-3 rounded-sm p-1 text-muted-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M18 6 6 18M6 6l12 12" /></svg>
         </button>

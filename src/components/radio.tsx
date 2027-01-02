@@ -16,7 +16,7 @@ export interface RadioGroupProps {
 export function RadioGroup({ value, onValueChange, className, children }: RadioGroupProps) {
   return (
     <RadioCtx.Provider value={{ value, onChange: onValueChange }}>
-      <div role="radiogroup" className={cn("flex flex-col gap-2", className)}>
+      <div role="radiogroup" className={cn("flex flex-col gap-2 max-sm:gap-0", className)}>
         {children}
       </div>
     </RadioCtx.Provider>
@@ -34,7 +34,7 @@ export function Radio({ value, disabled, id, children }: RadioProps) {
   const ctx = React.useContext(RadioCtx);
   const checked = ctx.value === value;
   return (
-    <label className={cn("inline-flex items-center gap-2 text-body text-foreground", disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer")}>
+    <label className={cn("inline-flex items-center gap-2 text-body text-foreground max-sm:min-h-11", disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer")}>
       <button
         type="button"
         role="radio"

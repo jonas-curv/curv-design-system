@@ -11,7 +11,7 @@ type ButtonSize = "sm" | "default" | "icon";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: "bg-primary text-primary-foreground hover:bg-primary/90",
-  secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+  secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80 contrast-more:shadow-[inset_0_0_0_1px_var(--input)]",
   outline: "border border-input bg-card text-foreground hover:border-foreground/20 hover:bg-accent",
   ghost: "text-foreground hover:bg-accent",
   destructive: "bg-destructive text-white hover:bg-destructive/90",

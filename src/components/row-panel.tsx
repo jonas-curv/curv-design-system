@@ -87,7 +87,7 @@ export function RowPanel({ trigger, title, open, onOpenChange, action, children,
     <D.Root open={shown} onOpenChange={onOpenChange}>
       <D.Trigger ref={hostRef} render={named} />
       <D.Portal container={host}>
-        <D.Backdrop className="fixed inset-0 z-50 bg-black/40 transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
+        <D.Backdrop className="fixed inset-0 z-50 bg-overlay transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
         <D.Popup
           ref={popup}
           // A finger opens no keyboard with it.
