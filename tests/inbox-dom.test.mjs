@@ -123,3 +123,91 @@ test('the bell: its own count and dot, says when it opens, and a followed row cl
   assert.deepEqual(followed, ['n']);
   assert.deepEqual(opens, [true, false]);
 });
+
+const APPROVAL = { id: 'a', title: 'Harbor Supply', kind: 'Bill', body: 'INV-204', amount: '$12,400', since: '2026-01-02', needsYou: true, topic: 'payments', href: '/bills/204' };
+const DAYS_OFF = (run) => ({ id: 'b', title: 'Sam Rivera', kind: 'Time off', body: 'Jan 8\u20139', since: '2026-01-09', needsYou: true, topic: 'time_off', actions: [
+  { label: 'Decline', done: 'Declined', reason: true, run: (why) => run('decline', why) },
+  { label: 'Approve', done: 'Approved', primary: true, run: () => run('approve') },
+] });
+const typeIn = async (input, value) => {
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value').set.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+};
+
+test('an approval says what, how much and since when; money only opens its own screen', async () => {
+  const { container } = await mount(h(ds.NotificationInbox, { items: [DAYS_OFF(async () => null), APPROVAL] }));
+  const [first, second] = container.querySelectorAll('ul > li');
+  assert.match(first.textContent, /Harbor SupplyBill · INV-204 · \$12,400 · Waiting: \d+d/, 'the longest wait is first');
+  assert.match(second.textContent, /Sam RiveraTime off/);
+  assert.deepEqual([...first.querySelectorAll('button')], []);
+  assert.deepEqual([...first.querySelectorAll('a')].map((a) => a.getAttribute('href')), ['/bills/204', '/bills/204']);
+  assert.match(first.querySelector('a:last-of-type').textContent, /Review: Harbor Supply, Bill/);
+});
+
+test('approve runs its own action once; a refusal stays in the row and the row stays', async () => {
+  const calls = [];
+  let answer;
+  const run = (...call) => { calls.push(call); return new Promise((resolve) => { answer = resolve; }); };
+  const { container } = await mount(h(ds.NeedsYouList, { items: [DAYS_OFF(run)] }));
+  await click(button(container, 'Approve'));
+  await click(button(container, 'Approve'));
+  await click(button(container, 'Decline'));
+  assert.deepEqual(calls, [['approve']], 'nothing else while it saves');
+  await act(async () => { answer('Already decided'); });
+  assert.equal(container.querySelector('[role="alert"]').textContent, 'Already decided');
+  assert.ok(button(container, 'Approve'));
+  await click(button(container, 'Approve'));
+  await act(async () => { answer(null); });
+  assert.equal(container.querySelector('span[role="status"]').textContent, 'Approved: Sam Rivera, Time off');
+});
+
+test('decline asks for a reason first and does not save without one', async () => {
+  const calls = [];
+  const { container } = await mount(h(ds.NeedsYouList, { items: [DAYS_OFF(async (...call) => { calls.push(call); return null; })] }));
+  await click(button(container, 'Decline'));
+  assert.deepEqual(calls, []);
+  assert.ok(!button(container, 'Approve'));
+  const input = container.querySelector('input');
+  const send = async () => act(async () => { container.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
+  await typeIn(input, '  ');
+  await send();
+  assert.deepEqual(calls, []);
+  await typeIn(input, 'Two others are off');
+  await send();
+  assert.deepEqual(calls, [['decline', 'Two others are off']]);
+});
+
+test('a queue that did not load is named, and the list never says All clear', async () => {
+  let retried = 0;
+  const failed = { id: 'bills', text: "Couldn't load bills", failed: true, action: { label: 'Retry', onClick: () => { retried += 1; } } };
+  const { container, render } = await mount(h(ds.NotificationInbox, { items: [], needsNotices: [failed] }));
+  assert.match(container.textContent, /Needs youCouldn't load bills/);
+  assert.doesNotMatch(container.textContent, /All clear/);
+  await click(button(container, 'Retry'));
+  assert.equal(retried, 1);
+  await render(h(ds.NotificationInbox, { items: [], partial: true }));
+  assert.match(container.textContent, /Nothing new/);
+  assert.doesNotMatch(container.textContent, /All clear/);
+  await render(h(ds.NotificationInbox, { items: [] }));
+  assert.match(container.textContent, /All clear/);
+});
+
+test('a short list leads to all of it, and nothing waiting draws nothing', async () => {
+  const many = [1, 2, 3, 4].map((n) => ({ ...APPROVAL, id: `m${n}`, title: `Vendor ${n}`, since: `2026-01-0${n}` }));
+  const { container, render } = await mount(h(ds.NeedsYouList, { items: many, limit: 2, all: { href: '/all' } }));
+  assert.equal(container.querySelectorAll('li').length, 2);
+  assert.match(container.textContent, /Vendor 1.*Vendor 2.*All 4/);
+  await render(h(ds.NeedsYouList, { items: [], all: { href: '/all' } }));
+  assert.equal(container.textContent, '');
+});
+
+test('the wait is counted in the days of the viewer, and a week is late', () => {
+  const now = new Date(2026, 0, 9, 8);
+  assert.deepEqual(ds.waitingAge('2026-01-09', now), { label: 'Today', late: false });
+  assert.deepEqual(ds.waitingAge('2026-01-08', now), { label: '1d', late: false });
+  assert.deepEqual(ds.waitingAge('2026-01-02', now), { label: '7d', late: true });
+  assert.equal(ds.waitingAge('not a date', now), null);
+  assert.equal(ds.waitingAge(null, now), null);
+});

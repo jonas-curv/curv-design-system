@@ -505,9 +505,17 @@ uses `NotificationBell`, or the parts below it when its rows do more.
   small blue dot with no number.
 - **Two sections**: "Needs you", then "FYI" with "Clear" beside its title. Clear never
   touches what needs the viewer.
-- **A row**: topic icon or person, title, one muted line. Under "Needs you" it has one
+- **A row**: topic icon or person, title, one muted line. Under "Needs you" it has its
   button (Review, Sign, Open). Under "FYI" it has its age, which gives its place to Save
   and Done on hover, focus and touch.
+- **An approval is one row, the same in every OS**: an item with a `kind`. Who or what, then
+  "Bill · INV-204 · $12,400 · 3d": kind, detail, amount, wait. The detail is cut first, the amount
+  and the wait never. Longest wait first; from 7 days the wait is red.
+- **Decide in the row only where that decision already exists** (`actions`). **Money never has
+  one**: it has Review, which opens its own last screen.
+- **A queue that did not load is named** in the list with Retry (`needsNotices`), and nothing
+  says "All clear". Where approvals are decided somewhere else, `partial` makes empty "Nothing new".
+- **On a phone** the same rows stand on Home under the figures (`NeedsYouList`).
 - **The filter is the one control beside the title.** Inbox, Saved and Done are tabs, for
   an app that keeps them.
 - **The links are always in view** under the list, in this order: What's new, Changelog,
@@ -517,8 +525,8 @@ uses `NotificationBell`, or the parts below it when its rows do more.
 - **Cleared is kept.** `done` adds a Done tab, and a row someone opened or cleared goes there.
   An app that cannot keep rows leaves them in the list as read.
 - **Several of one kind at once** are one row with their number (`items`). It opens in place.
-- **A count of work that lives elsewhere** ("3 approvals waiting") is one row that leaves when the
-  work does (`stays`), never a copy of the list.
+- **A count of work the app cannot list** ("3 approvals waiting") is one row that leaves when the
+  work does (`stays`). Where the app can read the queue, draw its rows.
 - **On a phone** the same inbox fills the sheet the app opens (`NotificationInbox` with `sheet`).
 
 ## Spacing & layout
@@ -1533,7 +1541,7 @@ system and add it below — the second copy is the signal to extract, never to f
 - **The bell**: `NotificationBell` (the whole thing, from plain data), `NotificationInbox`
   (what it opens, for a phone's sheet), or its parts
   for an app whose rows do more: `InboxButton`, `InboxFrame`, `InboxSection`,
-  `InboxRow`, `InboxLinks`, `InboxClear`. See *The bell*.
+  `InboxRow`, `InboxRowButton`, `InboxLinks`, `InboxClear`, and the approvals `NeedsYouList`, `NeedsYouRow`, `NeedsYouMeta`. See *The bell*.
 - **Navigation**: `Tabs` (view-navigation underline bar — see *Page tabs*),
   `CommandPalette` (⌘K).
 - **Overlays & feedback**: `Tooltip` / `TooltipProvider`, `Menu` / `MenuItem` /

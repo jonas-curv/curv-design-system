@@ -129,7 +129,7 @@ Mockups and builds use the OS's real records, photos and numbers. A phone layer 
 
 ### 8. Inbox rows are one line; tap opens, swipe acts
 
-Project or record name and time on the first line, the first line of the real message in grey on the second, cut off by the layout. An unread dot. `MobileSwipeRow` reveals at most two actions (Reply, Done); every swipe action is also reachable without swiping (a button in the opened item and an accessible actions menu). Approvals are a single row with an inline Approve button. Tapping opens the full item: the record it belongs to at the top, the full message, recent history, and Reply / Done in the bar.
+Project or record name and time on the first line, the first line of the real message in grey on the second, cut off by the layout. An unread dot. `MobileSwipeRow` reveals at most two actions (Reply, Done); every swipe action is also reachable without swiping (a button in the opened item and an accessible actions menu). Approvals are the rows of `NeedsYouList`: an inline Approve button only where that decision exists and no money is involved, else Review. Tapping opens the full item: the record it belongs to at the top, the full message, recent history, and Reply / Done in the bar.
 
 ### 9. Details: pages for primary records, sheets for secondary ones
 
