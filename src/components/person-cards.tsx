@@ -53,8 +53,8 @@ export function ProfileCard({ name, photo, line, ...actions }: { name: string; p
           <span className="flex min-w-0 items-center gap-3">
             <Avatar name={name} src={photo} className="size-12 text-section" />
             <span className="min-w-0">
-              <span className="block truncate text-section font-semibold">{name}</span>
-              {line != null && <span className="block truncate text-body text-muted-foreground">{line}</span>}
+              <span className="line-clamp-2 break-words text-section font-semibold">{name}</span>
+              {line != null && <span className="line-clamp-2 break-words text-body text-muted-foreground">{line}</span>}
             </span>
           </span>
         }
@@ -89,7 +89,7 @@ export function PersonRows({ items }: { items: readonly PersonRow[] }) {
           key={r.key}
           className={cn("px-4", r.date && "items-center py-2 sm:py-2")}
           href={r.href}
-          wrap={!!r.date}
+          wrap={r.date ? true : "auto"}
           lead={r.date ? <DateTile date={r.date} /> : r.person ? <Avatar name={r.person.name} src={r.person.photo} /> : r.topic ? <TopicIcon topic={r.topic} size="sm" /> : undefined}
           title={r.title}
           meta={r.meta}
@@ -101,8 +101,11 @@ export function PersonRows({ items }: { items: readonly PersonRow[] }) {
 }
 
 const Fact = ({ label, meta, children }: { label: string; meta?: React.ReactNode; children?: React.ReactNode }) => (
-  <div className="flex min-h-14 items-center justify-between gap-3 border-t border-border/60 sm:min-h-11">
-    <span className="min-w-0 truncate font-medium">{label}{meta != null && <span className="ml-2 font-normal text-muted-foreground">{meta}</span>}</span>
+  <div className="flex min-h-14 items-center justify-between gap-3 border-t border-border/60 py-1 sm:min-h-11">
+    <span className="flex min-w-0 flex-wrap gap-x-2 font-medium">
+      <span className="line-clamp-2 min-w-0 break-words">{label}</span>
+      {meta != null && <span className="line-clamp-2 min-w-0 break-words font-normal text-muted-foreground">{meta}</span>}
+    </span>
     <span className="flex shrink-0 items-center gap-2 tabular-nums">{children}</span>
   </div>
 );
@@ -241,9 +244,10 @@ export interface SpendCardProps {
 /** SpendCard: what a person's own company card cost by month. Press a month to see its charges. Hidden, the blurred columns are made up: the real ones are not in the page. */
 export function SpendCard({ title = "My card", note, tiles, periods, periodNames, values, open, onOpen, hidden, onHiddenChange }: SpendCardProps) {
   return (
-    <PersonPanel flush title={title} note={note} className="[--number-plot:0px]" action={<HideFigures hidden={hidden} onHiddenChange={onHiddenChange} />}>
+    <PersonPanel flush title={title} note={note} action={<HideFigures hidden={hidden} onHiddenChange={onHiddenChange} />}>
       <div className="border-y border-border"><SummaryTiles className="rounded-none" aria-label={title} items={hidden ? tiles.map((t) => ({ ...t, value: null, reason: "Hidden", notes: undefined })) : tiles} /></div>
-      <div className={cn("flex min-h-0 flex-1 flex-col justify-end px-4 py-3", hidden && "pointer-events-none select-none blur-md")} aria-hidden={hidden || undefined} inert={hidden || undefined}>
+      {/* Beside taller cards this one is stretched, and the plot fills it: the box without the 22 of its month names. 296 is a plot of 250 with its names and sides. */}
+      <div className={cn("min-h-74 flex-1 px-4 py-3 [container-type:size] *:[--number-grow:1] *:[--number-plot:calc(100cqh_-_22px)]", hidden && "pointer-events-none select-none blur-md")} aria-hidden={hidden || undefined} inert={hidden || undefined}>
         <NumberChart
           label={`${title} by month`}
           periods={periods}

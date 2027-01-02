@@ -495,7 +495,7 @@ function DataTableCard<Row>({
           <AppLink
             href={href}
             aria-label={rowName(row)}
-            className="absolute inset-0 z-[1] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-foreground/30"
+            className="absolute inset-0 z-[1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           />
         )}
         {/* A clickable row's keyboard stop: a stretched button on the

@@ -104,3 +104,23 @@ for (const [theme, selector] of [['light', ':root'], ['dark', '.dark']]) {
     expect('sidebar focus border on sidebar', solid('sidebar-ring', solid('sidebar')), solid('sidebar'), 3);
   });
 }
+
+// "Increase contrast" in the system: borders clear 3:1, and only there.
+test('with more contrast asked for, borders clear 3:1 and the bars have an outline', () => {
+  const media = '@media (prefers-contrast: more) {';
+  const start = css.indexOf(media);
+  assert.ok(start >= 0);
+  const more = css.slice(start, css.indexOf('\n}', start));
+  for (const [theme, selector, base] of [['light', ':root:root:root', ':root'], ['dark', '.dark.dark.dark', '.dark']]) {
+    const body = more.slice(more.indexOf(`${selector} {`));
+    const vars = Object.fromEntries([...body.slice(0, body.indexOf('}')).matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+    const card = parse({ ...ROOT, ...block(base) }.card).rgb;
+    for (const name of ['border', 'border-strong', 'input', 'ring']) {
+      const { rgb, alpha } = parse(vars[name]);
+      const r = ratio(over(rgb, alpha, card), card);
+      assert.ok(r >= 3, `${theme}: ${name} is ${r.toFixed(2)}:1`);
+    }
+  }
+  const mobile = readFileSync(new URL('../mobile.css', import.meta.url), 'utf8');
+  assert.match(mobile.slice(mobile.lastIndexOf(media)), /\.curv-mobile-dock, \.curv-mobile-tabbar-glass \{ border-color: var\(--curv-mobile-contrast-edge\)/);
+});

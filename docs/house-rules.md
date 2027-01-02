@@ -125,7 +125,7 @@ One page, five widths. Look at each of them before a page ships: a page that is 
 | The switch | `ViewSwitch` at the right of the control row: List, Board, Calendar, Timeline, Table, always in that order. A page shows only the ones it has, and opens on the one used last. A view with its own address is a link (`hrefs`). More than three show as icons on a phone. |
 | Filters and search | The same in every view, and they stay when the view changes. |
 | List | `GroupedList`: groups fold, with their count and sum in the heading. Rows are 44 high: the name, one gray fact, and at the right the status, the date, the person. |
-| A row that needs more | `ListRow`: a `checkbox` at the left, `wrap` for a reason or free text (two lines each), `value` over `valueMeta` at the far right. The row a queue stands on has `current`, a finished one `dimmed`. |
+| A row that needs more | `ListRow`: a `checkbox` at the left, `wrap` for a reason or free text (two lines each), `wrap="auto"` where only a long name needs the second line, `value` over `valueMeta` at the far right. The row a queue stands on has `current`, a finished one `dimmed`. |
 | A board in a grid | `KanbanColumn` with `inGrid`: it takes its cell's width and never cuts its name. |
 | Board | `KanbanBoard`: gray columns, white cards. The heading has the count, the sum and a plus. A card has its name, one gray line, the figure at the left and the date and person at the right. |
 | A card that needs something | One line in red or amber at the bottom of the card. The card itself never turns red. |
@@ -369,6 +369,7 @@ Planning > Forecast in Finance OS is the reference.
 
 | Thing | Rule |
 | --- | --- |
+| The plan | On a line page it is a thin gray line; on a column page it is a column beside the actual. |
 | Chart | One, at the full width, never one per figure. A menu in the card's top left picks what it shows, each choice with its difference to plan. |
 | Lines | Actual solid blue, estimate the same line dotted, one soft blue fill under both. The plan is a thin gray line, here only: a `NumberChart` that overlays a plan keeps its ink line. No columns, no key. |
 | Top right of the card | The picked period's figure, the difference in percent, then the plan in gray. |
@@ -387,6 +388,7 @@ Checked at 375, 768, 1024, 1280, 1920 and 2560. A page does not fix these itself
 | Thing | Rule |
 | --- | --- |
 | Figures in tiles | Never cut and never touching the next one. `SummaryTiles`, `SelectorTiles` and `StatGroup` measure their own box, not the screen, and go two or three across when the figures do not fit. |
+| Increase contrast | On in the person's system settings: the glass bars are solid with a clear outline, and the borders of cards, lists and controls are strong. Nobody else sees a difference. |
 | A share | At the right of the label where there is room, otherwise beside the figure, or under it in every tile once one does not fit. |
 | The name column | About 180 wide, 140 on a phone. It stays put while the rest scrolls sideways, and a long name takes two lines before it is cut. |
 | The control row | One row from 768 up. What does not fit goes behind "…" by itself: display first, then the icons, then compare, then the filters go into Filter. The black button never does. |

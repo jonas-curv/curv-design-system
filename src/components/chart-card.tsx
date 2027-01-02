@@ -137,7 +137,7 @@ export function ChartCard({ title, value, delta, change, tiles, controls, wrapCo
                 type="button"
                 onClick={() => toggle(l.key!)}
                 aria-pressed={!off}
-                className="inline-flex items-center gap-1.5 rounded-sm transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/20"
+                className="relative inline-flex items-center gap-1.5 rounded-sm transition-opacity hover:opacity-100 max-sm:before:absolute max-sm:before:inset-x-0 max-sm:before:-inset-y-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {inner}
               </button>

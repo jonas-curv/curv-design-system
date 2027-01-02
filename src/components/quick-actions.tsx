@@ -49,7 +49,7 @@ export function QuickActions({ items, lead, more, moreLabel = "More", onMore, "a
           {items.map((item) => (
             <AppLink key={item.key} href={item.href} className={TILE}>
               <TopicIcon topic={item.topic} className="size-11 rounded-lg @min-[560px]:size-9 @min-[560px]:rounded-md @min-[1040px]:size-7 @min-[1040px]:rounded-sm @min-[1600px]:size-8" />
-              <span className="max-w-full truncate">{item.label}</span>
+              <span className="line-clamp-2 max-w-full break-words">{item.label}</span>
             </AppLink>
           ))}
           {!!more?.length && (

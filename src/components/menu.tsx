@@ -81,7 +81,7 @@ export function MenuItem({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 outline-none transition-colors",
+        "flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 max-sm:min-h-11 outline-none transition-colors",
         "data-[highlighted]:bg-accent data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         destructive
           ? "text-destructive data-[highlighted]:bg-destructive/10"

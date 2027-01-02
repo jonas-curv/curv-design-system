@@ -66,7 +66,7 @@ export function MultiSelect({
       <C.Trigger
         id={id}
         className={cn(
-          "flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-card px-3 text-body text-foreground transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/20 disabled:cursor-not-allowed disabled:opacity-50 data-[popup-open]:ring-1 data-[popup-open]:ring-foreground/20",
+          "flex h-9 max-sm:h-11 w-full items-center justify-between gap-2 rounded-md border border-input bg-card px-3 text-body text-foreground transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 data-[popup-open]:ring-1 data-[popup-open]:ring-foreground/20",
           className,
         )}
       >
@@ -103,7 +103,7 @@ export function MultiSelect({
             <div className="border-b border-border p-1.5">
               <C.Input
                 placeholder={searchPlaceholder}
-                className="h-8 w-full rounded-md bg-transparent px-2 text-body text-foreground outline-none placeholder:text-muted-foreground/70"
+                className="h-8 max-sm:h-11 w-full rounded-md bg-transparent px-2 text-base sm:text-body text-foreground outline-none placeholder:text-muted-foreground/70"
               />
             </div>
             {/* base-ui keeps Empty mounted as a live region even when there are
@@ -114,7 +114,7 @@ export function MultiSelect({
                 <C.Item
                   key={item.value}
                   value={item}
-                  className="flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 outline-none transition-colors data-[highlighted]:bg-accent"
+                  className="flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 max-sm:min-h-11 outline-none transition-colors data-[highlighted]:bg-accent"
                 >
                   {/* always-visible checkbox that fills when selected */}
                   <span className="grid size-4 shrink-0 place-items-center rounded-[4px] border border-input">

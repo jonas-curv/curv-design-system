@@ -67,11 +67,11 @@ function ToastList() {
         <Tst.Description className="mt-0.5 text-body leading-relaxed text-muted-foreground" />
       </div>
       {t.actionProps ? (
-        <Tst.Action className="shrink-0 self-center rounded-md px-2 py-1 text-body font-medium bg-accent text-foreground transition-colors hover:bg-foreground/20 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/20" />
+        <Tst.Action className="relative shrink-0 max-sm:before:absolute max-sm:before:inset-x-0 max-sm:before:-inset-y-2 self-center rounded-md px-2 py-1 text-body font-medium bg-accent text-foreground transition-colors hover:bg-foreground/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
       ) : null}
       <Tst.Close
         aria-label="Dismiss"
-        className="grid size-7 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        className="relative grid size-7 shrink-0 max-sm:before:absolute max-sm:before:-inset-2 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
       >
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M18 6 6 18M6 6l12 12" />

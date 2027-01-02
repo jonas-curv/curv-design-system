@@ -13,7 +13,7 @@ import {
   TileKindsDemo,
   HighlightDemo,
 } from "./number-demos";
-import { BreakdownColumnsDemo, CountStripDemo, FixedLineDemo, NamedLinesDemo, OwnPartDemo, OwnScaleDemo, RankDemo, SmallLossDemo, TestDaysDemo, TrendDemo, TwoColumnsDemo } from "./series-demos";
+import { AxisTopDemo, BreakdownColumnsDemo, CountStripDemo, FixedLineDemo, NamedLinesDemo, OwnPartDemo, OwnScaleDemo, RankDemo, SmallLossDemo, TestDaysDemo, TrendDemo, TwoColumnsDemo } from "./series-demos";
 import { DayControls, ListControls, MonthControls, NavControls, WordFilter } from "./control-demos";
 import { GridBoardDemo, RowsDemo, ViewLinksDemo, ViewsDemo } from "./view-demos";
 import { PersonBonusDemo, PersonPageDemo, PersonSpendDemo } from "./person-demos";
@@ -1928,6 +1928,7 @@ const byPo = (line) => line.po;
       { title: "Up to five lines, each on its own scale", canvas: "plain", render: () => <OwnScaleDemo /> },
       { title: "Groups on one axis, named at their ends", canvas: "plain", render: () => <NamedLinesDemo /> },
       { title: "A target, and days that may still change", canvas: "plain", render: () => <FixedLineDemo /> },
+      { title: "Two charts with the same top", canvas: "plain", render: () => <AxisTopDemo /> },
       { title: "A place in a list: 1 is on top", canvas: "plain", render: () => <RankDemo /> },
       { title: "The days of a test", canvas: "plain", render: () => <TestDaysDemo /> },
       { title: "One week at full strength", canvas: "plain", render: () => <HighlightDemo /> },

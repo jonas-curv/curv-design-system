@@ -367,6 +367,35 @@
   --data-shade-6: #DBEAFE;
 }
 
+/* "Increase contrast" is on in the operating system: the quiet edges of cards, fields and
+ * buttons become clear lines (3:1 and more), and the focus ring goes to full ink, so it still
+ * stands out from them. Said three times over, because apps set some of these tokens again. The glass bars of a phone do their part in mobile.css. Nobody else
+ * sees any of this. */
+@media (prefers-contrast: more) {
+  :root:root:root {
+    --border: rgba(27, 27, 27, 0.48);
+    --border-strong: rgba(27, 27, 27, 0.60);
+    --input: rgba(27, 27, 27, 0.60);
+    --accent-line: rgba(27, 27, 27, 0.60);
+    --sidebar-border: rgba(27, 27, 27, 0.48);
+    --ring: #1B1B1B;
+    --sidebar-ring: #1B1B1B;
+    --shadow-card: 0 0 0 1px rgba(27, 27, 27, 0.48);
+    --shadow-card-hover: 0 0 0 1px rgba(27, 27, 27, 0.80);
+  }
+  .dark.dark.dark {
+    --border: rgba(255, 255, 255, 0.44);
+    --border-strong: rgba(255, 255, 255, 0.56);
+    --input: rgba(255, 255, 255, 0.56);
+    --accent-line: rgba(255, 255, 255, 0.56);
+    --sidebar-border: rgba(255, 255, 255, 0.44);
+    --ring: #EDEDED;
+    --sidebar-ring: #EDEDED;
+    --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.44);
+    --shadow-card-hover: 0 0 0 1px rgba(255, 255, 255, 0.76);
+  }
+}
+
 /* A wide screen: a page's chart is 1.4 times as high from 1920, and on a very wide one at least
  * this high, so it stays in proportion. `[--number-plot:0px]` around a chart keeps its own height.
  * Text, controls and cards keep one size at every width. Never `zoom` a part of a page:

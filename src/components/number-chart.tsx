@@ -141,6 +141,11 @@ export interface NumberChartProps {
    * The others are lighter. The card, the screen reader's table and what is exported stay as they are.
    */
   highlight?: { from: number; to: number } | null;
+  /**
+   * Where the left axis ends: 100 for a share, or one number for two charts that stand beside each
+   * other. Left alone when a figure is larger, so nothing is ever cut off. Not with `rank` or `scale="own"`.
+   */
+  axisTop?: number | null;
   /** Default `"line"`. */
   view?: NumberChartView;
   /**
@@ -274,6 +279,7 @@ export function NumberChart({
   drawPrevious,
   band,
   highlight,
+  axisTop,
   view = "line",
   canCompare,
   areaFill = true,
@@ -344,7 +350,7 @@ export function NumberChart({
   const oneScale = !own && !!second && unit === "money" && (second.unit ?? "money") === "money" && !second.rank === !metric.rank;
   const beside2 = second ? (loading ? [] : [...second.values, second.fixed?.value]) : undefined;
   const scale = chartScale(loading ? [] : oneScale ? [...drawn, ...beside2!] : drawn, oneScale ? undefined : beside2, {
-    first: { through: own ? null : (metric.fixed?.value ?? (oneScale ? second!.fixed?.value : null)), rank: !own && metric.rank },
+    first: { through: own ? null : (metric.fixed?.value ?? (oneScale ? second!.fixed?.value : null)), rank: !own && metric.rank, top: own ? null : axisTop },
     second: { through: second?.fixed?.value, rank: second?.rank },
   });
   const first = scale.first;
@@ -662,7 +668,7 @@ export function NumberChart({
         <div ref={plot} className="relative" style={{ height, minHeight: least }} aria-hidden>
           {banded && <div className="absolute inset-y-0 bg-data-soft" style={{ left: `${(banded.from / count) * 100}%`, width: `${((banded.to - banded.from + 1) / count) * 100}%` }} />}
           {ticks.map((t) => (
-            <div key={t.value} className={cn("absolute inset-x-0 h-px", t.base ? "bg-foreground/20" : "bg-border")} style={{ top: `${y(t.value)}%` }}>
+            <div key={t.value} className={cn("absolute inset-x-0 h-px", t.base ? "bg-foreground/20 contrast-more:bg-foreground/60" : "bg-border contrast-more:bg-foreground/15")} style={{ top: `${y(t.value)}%` }}>
               {!loading && t.left && <span className="absolute right-full top-0 mr-2 -translate-y-1/2 whitespace-nowrap text-micro tabular-nums text-muted-foreground">{t.left}</span>}
               {!loading && t.right && <span className="absolute left-full top-0 ml-2 -translate-y-1/2 whitespace-nowrap text-micro tabular-nums text-muted-foreground">{t.right}</span>}
             </div>
@@ -1049,6 +1055,11 @@ export function NumberChart({
     const reached = ahead ? lastIndex(metric.values.map((v, i) => (isOpen(i) ? null : v))) : -1;
     // The fill is under what is there, not under what is still expected.
     const areas = ahead ? lineRuns(values.map((v, i) => (landing(i) ? null : v)), x, y) : main;
+    // The edge of the fill is the line itself, also where that goes on dotted.
+    const along = (run: ChartPoint[]) => {
+      const { solid, dashed } = splitRun(run, (at) => isOpen(at) || settles(metric, at));
+      return solid.length && dashed.length > 1 ? roundedPath(solid).replace(/h0$/, "") + roundedPath(dashed).replace(/^M[^C]*/, "") : roundedPath(run);
+    };
     return (
       <>
         <svg className={SVG_CLASS} viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -1062,7 +1073,7 @@ export function NumberChart({
                 </linearGradient>
               </defs>
               {/* One run at a time, so a gap in the line is a gap in the fill. */}
-              {areas.map((run, i) => run.length > 1 && <path key={i} data-area d={`${roundedPath(run)}L${run[run.length - 1].x} ${base}L${run[0].x} ${base}Z`} fill={`url(#${fillId})`} />)}
+              {areas.map((run, i) => run.length > 1 && <path key={i} data-area d={`${along(run)}L${run[run.length - 1].x} ${base}L${run[0].x} ${base}Z`} fill={`url(#${fillId})`} />)}
             </>
           )}
           {metric.previous && lineRuns(metric.previous, x, y).map((run, i) => <path key={i} d={roundedPath(run)} {...LINE} stroke={PREVIOUS_LINE} strokeWidth={1.75} strokeDasharray="3 5" />)}

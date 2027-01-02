@@ -43,7 +43,7 @@ export function AccountMenu({ name, email, role, avatarSrc, theme, onThemeChange
       type="button"
       aria-label="Account menu"
       className={cn(
-        "flex h-10 items-center gap-2 rounded-lg pl-1.5 pr-2 transition hover:bg-accent data-[popup-open]:bg-accent",
+        "flex h-10 max-sm:h-11 items-center gap-2 rounded-lg pl-1.5 pr-2 transition hover:bg-accent data-[popup-open]:bg-accent",
         className,
       )}
     >
@@ -81,7 +81,7 @@ export function AccountMenu({ name, email, role, avatarSrc, theme, onThemeChange
 }
 
 const itemClass =
-  "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-body text-muted-foreground transition hover:bg-accent hover:text-foreground";
+  "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 max-sm:min-h-11 text-left text-body text-muted-foreground transition hover:bg-accent hover:text-foreground";
 
 export interface AccountMenuItemProps {
   icon?: React.ReactNode;

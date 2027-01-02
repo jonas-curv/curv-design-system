@@ -110,7 +110,7 @@ Mockups and builds use the OS's real records, photos and numbers. A phone layer 
 - **Search mode** turns the pill into the search field, down where the thumb is, with a close circle. The circle is the only clear control: the browser's own clear button in a search field is hidden.
 - **Sheets cover the bar.** The sheet's one primary button does the work; the close control and Escape dismiss it.
 - **The keyboard** hides it. It no longer shrinks while the page scrolls; `collapseOnScroll` brings the old shrink back for an app that wants it.
-- Glass is a web treatment (backdrop blur), not the iOS API. Reduced transparency, increased contrast and forced colors get the solid surface.
+- Glass is a web treatment (backdrop blur), not the iOS API. Reduced transparency, increased contrast and forced colors get the solid surface; increased contrast also gives the bar, the cards and the gray controls a clear outline.
 
 ### 6. The menu shows everything, dims what the phone can't do
 
