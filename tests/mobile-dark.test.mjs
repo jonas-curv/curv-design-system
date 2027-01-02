@@ -86,7 +86,7 @@ test('phone text in dark is at least 4.5:1 on every ground it stands on', () => 
     for (const ink of ['ink', 'ink-2', 'ink-3', 'sub', 'accent', 'critical', 'critical-fg', 'positive-fg', 'board-warning-fg', 'info-fg', 'special-fg', 'chart-label']) check(`${ink} on ${ground}`, phone(ink), phone(ground));
     for (const mark of ['field-border', 'chevron', 'chart-bar', 'chart-current', 'chart-negative']) check(`${mark} on ${ground}`, phone(mark), phone(ground), 3);
   }
-  for (const [ink, fill] of [['critical-fg', 'critical-bg'], ['critical-fg', 'board-critical-bg'], ['board-warning-fg', 'board-warning-bg'], ['positive-fg', 'positive-bg'], ['info-fg', 'info-bg'], ['special-fg', 'special-bg'], ['neutral-fg', 'neutral-bg'], ['ink-2', 'chip-fill'], ['chip-count', 'chip-fill'], ['ink-3', 'fill'], ['on-ink', 'ink'], ['on-ink-2', 'ink']]) {
+  for (const [ink, fill] of [['critical-fg', 'critical-bg'], ['critical-fg', 'board-critical-bg'], ['board-warning-fg', 'board-warning-bg'], ['positive-fg', 'positive-bg'], ['info-fg', 'info-bg'], ['special-fg', 'special-bg'], ['neutral-fg', 'neutral-bg'], ['ink-2', 'chip-fill'], ['chip-count', 'chip-fill'], ['ink-3', 'fill'], ['ink-3', 'group'], ['ink-2', 'group'], ['on-ink', 'ink'], ['on-ink-2', 'ink']]) {
     check(`${ink} on ${fill}`, phone(ink), over(phone(fill), phone('surface')));
   }
   const button = name => color(dark[`--curv-button-${name}`]);
