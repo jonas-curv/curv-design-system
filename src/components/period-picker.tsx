@@ -330,6 +330,8 @@ export interface PeriodCompareMenuProps {
   /** The newest day with figures. Default the last day on show. */
   max?: Date;
   weekStartsOn?: 0 | 1;
+  /** What the page opens on, as `CompareMenu`'s `defaultValue`: "previous", "none". */
+  defaultValue?: string;
 }
 
 /**
@@ -337,7 +339,7 @@ export interface PeriodCompareMenuProps {
  * period before, last year, two years ago, days of your own, or nothing. For your
  * own, one press picks the first day. `comparePeriod` gives the days of a choice.
  */
-export function PeriodCompareMenu({ period, value, onValueChange, extra = [], min, max = period.to, weekStartsOn }: PeriodCompareMenuProps) {
+export function PeriodCompareMenu({ period, value, onValueChange, extra = [], min, max = period.to, weekStartsOn, defaultValue }: PeriodCompareMenuProps) {
   // "Custom" opens its calendar first. The figures change once a day is picked.
   const [picking, setPicking] = React.useState(false);
   const usual = (key: string, label: string): CompareOption => {
@@ -355,6 +357,7 @@ export function PeriodCompareMenu({ period, value, onValueChange, extra = [], mi
   ];
   return (
     <CompareMenu
+      defaultValue={defaultValue}
       options={options}
       value={picking ? "custom" : value.key}
       onValueChange={(key) => {
@@ -408,10 +411,12 @@ export interface MonthCompareMenuProps {
   extra?: CompareOption[];
   min?: YearMonth;
   max?: YearMonth;
+  /** What the page opens on, as `CompareMenu`'s `defaultValue`. */
+  defaultValue?: string;
 }
 
 /** MonthCompareMenu: the same choice for a page that closes by month. Your own is a period of the same kind, picked from the months. */
-export function MonthCompareMenu({ period, value, onValueChange, extra = [], min, max }: MonthCompareMenuProps) {
+export function MonthCompareMenu({ period, value, onValueChange, extra = [], min, max, defaultValue }: MonthCompareMenuProps) {
   const [picking, setPicking] = React.useState(false);
   const usual = (key: string, label: string): CompareOption => {
     const held = compareMonthPeriod(period, { key });
@@ -420,6 +425,7 @@ export function MonthCompareMenu({ period, value, onValueChange, extra = [], min
   };
   return (
     <CompareMenu
+      defaultValue={defaultValue}
       options={[
         usual("year", "Last year"),
         usual("two_years", "Two years ago"),

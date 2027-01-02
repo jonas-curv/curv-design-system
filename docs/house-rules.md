@@ -78,6 +78,7 @@ board. `ControlRow` puts everything in this order, so a page only fills the plac
 | Picked days | Blue, one band, in every calendar. |
 | A custom comparison | As long as the dates on the page: one press on its first day is enough. |
 | A page without dates, or without a comparison | Leaves the place out. It never shows a control that does nothing there. |
+| The comparison below 768 | The first thing inside Filter, never a button in the row. The Filter square counts it only while it is not what the page opens on (`defaultValue`). A page with a comparison and no filters has the square too. `ControlRow` does this for any `CompareMenu` passed as `compare`. |
 | On a phone | One line: the dates first and wide, then Filter, then search, each an icon. Anything else goes into "…". Every menu opens from the bottom. |
 | Several rows chosen | The dark `SelectionBar` at the bottom of the screen. The table does not move. `DataTable` has it. |
 | A row opens | A panel from the right (`Drawer`), never a dialog. |
@@ -95,7 +96,7 @@ One page, five widths. Look at each of them before a page ships: a page that is 
 | Width | What it is | What a page does |
 | --- | --- | --- |
 | 375 | Phone | The black bar names the page, once. One control row, the switch under it. Lists instead of tables. Figures two by two; an odd last one takes the whole line. |
-| 768 | Tablet upright | The control row stays one line: what does not fit goes into Filter or "…". A wide table scrolls inside its card, its name column pinned and readable. Six figures stand three and three, never five and one. |
+| 768 | Tablet upright | The control row stays one line: what does not fit goes into Filter or "…". The tags of what is on may take their own line and fold nothing. A wide table scrolls inside its card, its name column pinned and readable. Six figures stand three and three, never five and one. |
 | 1024 | Small laptop, tablet on its side | Like a laptop with less room. Nothing wraps to a second line that one menu could hold. |
 | 1280 and 1440 | Laptop | The page as it was designed. Up to five figures on one line. |
 | 1920 and 2560 | Large screen | More room for names and columns, never bigger text. A chart and its table stand side by side only from 2160 of page. |
@@ -340,7 +341,7 @@ Checked at 375, 768, 1024, 1280, 1920 and 2560. A page does not fix these itself
 | The picked tile | A square in the series color before the label, `bg-muted`, and a 2px line along the bottom. |
 | The name column | About 180 wide, 140 on a phone. It stays put while the rest scrolls sideways, and a long name takes two lines before it is cut. |
 | The control row | One row from 768 up. What does not fit goes behind "…" by itself: display first, then the icons, then compare, then the filters go into Filter. The black button never does. |
-| The control row on a phone | Two lines: the dates with their squares, then the view. A black button with a plus icon is a plus square. With a view, compare and $ or % are behind "…". |
+| The control row on a phone | Two lines: the dates with their squares, then the view. A black button with a plus icon is a plus square. The comparison is inside Filter; with a view, $ or % is behind "…". |
 | A date or number filter | From and to, inside Filter (`range` on a filter group). |
 | The phone Filter button | A 44px square with three lines and its count (`FilterSquare`). |
 | A table footer | Counts in the right number: "1 credit", "2 credits". |

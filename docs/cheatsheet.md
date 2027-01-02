@@ -68,7 +68,7 @@ component's TSDoc for the full surface. **Style through tokens, never raw hex.**
 | The one row under the tabs, on every page | `ControlRow` | `title` (screen reader only), `lead`, `search`, `period`, `filter`, `compare`, `more`, `tags`, `status`, `view`, `display`, `actions` |
 | Search in that row, a square until it is used | `RowSearch` | `value`, `onValueChange`, `placeholder`, `inputRef` |
 | Its filters, and what is on | `RowFilters`, `FilterTags` | both: `groups` (`key`, `label`, `options`, `single`, `search`), `value`, `onValueChange` · Filters: `buttons` (which have a button of their own), `toggles` |
-| Its comparison | `PeriodCompareMenu` (days), `MonthCompareMenu` (months) | `period`, `value` (`{ key, period }`), `onValueChange`, `extra` (Plan), `min`, `max` · Helpers: `comparePeriod`, `compareMonthPeriod`, `yearsBefore`, `sameLength` |
+| Its comparison | `PeriodCompareMenu` (days), `MonthCompareMenu` (months) | `period`, `value` (`{ key, period }`), `onValueChange`, `extra` (Plan), `min`, `max`, `defaultValue` (what the page opens on: below 768 Filter holds the comparison and counts it only when it is another) · Helpers: `comparePeriod`, `compareMonthPeriod`, `yearsBefore`, `sameLength` |
 | What can be done with chosen rows (a `DataTable` has it) | `SelectionBar` | `count`, `onClear`, `children` |
 | New dates on their way: the last figures, faded | `Refreshing` | `on` |
 | A filter on a date, which can also be open | `DateFilter` | `label`, `from`, `to` ("2027-01-15" or null), `onValueChange`, `presets` ([] for days to come), `anyLabel` ("Any time") |

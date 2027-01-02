@@ -14,7 +14,7 @@ import { Menu, MenuItem, MenuRadioGroup, MenuRadioItem } from "./menu";
 import { RowElement, RowPanel } from "./row-panel";
 import { SegmentedControl } from "./segmented-control";
 import { Tooltip } from "./tooltip";
-import { useHydrated, usePhone } from "../lib/use-phone";
+import { useBelowTablet, useHydrated, usePhone } from "../lib/use-phone";
 import { useAppLink } from "../lib/app-link";
 
 export interface ControlRowProps {
@@ -28,7 +28,10 @@ export interface ControlRowProps {
   period?: React.ReactNode;
   /** `<RowFilters>`: up to three buttons, the rest in Filter. */
   filter?: React.ReactNode;
-  /** `<PeriodCompareMenu>`, or a `<CompareMenu>` of your own choices. */
+  /**
+   * `<PeriodCompareMenu>`, or a `<CompareMenu>` of your own choices. Below 768 a `CompareMenu`, however the page
+   * wraps it, leaves the row: it is the first thing inside Filter, and there is a Filter square also without `filter`.
+   */
   compare?: React.ReactNode;
   /** One more choice: `<ChoiceMenu>`. */
   more?: React.ReactNode;
@@ -69,7 +72,7 @@ const OPEN = '[data-popup-open], [aria-haspopup][aria-expanded="true"]';
 const POPUP = '[role="dialog"], [role="menu"], [role="listbox"]';
 
 /**
- * How much of the row is folded away, from 768 up: one more step each time it still takes a second line.
+ * How much of the row is folded away, from 768 up: one more step each time its controls (not the tags) still take a second line.
  * The level only goes up, except when there is clearly more room than at the last step (more than a
  * scrollbar) or a filter comes off: a fold never undoes itself, so it cannot go round. Where no step
  * gives one line, the row settles on the fewest lines with the least folded away: nothing is hidden
@@ -147,7 +150,9 @@ function useFold(on: boolean) {
       if (!window.matchMedia?.("(min-width: 768px)").matches) return;
       let count = 0;
       let end = -Infinity;
-      for (const { at } of controls.sort((one, other) => one.at.top - other.at.top)) {
+      // The tags are not a control: counted, their own line made a fold that only moved them up look like a line saved,
+      // and controls went behind "…" while they still took two lines.
+      for (const { at } of controls.filter((box) => !box.tags).sort((one, other) => one.at.top - other.at.top)) {
         if (at.top >= end) {
           count += 1;
           end = at.bottom;
@@ -197,6 +202,16 @@ function plusSquare(item: React.ReactNode) {
   });
 }
 
+/** What a `CompareMenu` standing in the row's compare place tells the row, so a phone can draw it inside Filter. */
+type HeldCompare = Pick<CompareMenuProps, "options" | "value" | "onValueChange" | "custom" | "onOpenChange" | "defaultValue"> & { none: string };
+const CompareSlot = React.createContext<((held: React.RefObject<HeldCompare> | null, signature: string) => void) | null>(null);
+/** Around the row's filter place: a `FilterMenu` there draws the comparison while `held` is set. */
+const SheetCompare = React.createContext<{ held: React.RefObject<HeldCompare> | null; differs: boolean } | null>(null);
+
+// On the server too, so by class: below 768, in a row that has a Filter which takes the comparison in.
+const IN_SHEET = "max-md:[.curv-row:has([data-row-sheet])_&]:hidden";
+const EMPTIED = "max-md:[.curv-row:has([data-row-sheet])_&:has(>[data-row-compare]:only-child)]:hidden";
+
 /** The last step: the filters that have a button of their own go into Filter. */
 const FiltersFolded = React.createContext(false);
 
@@ -239,10 +254,29 @@ export function ControlRow({ title, lead, search, period, filter, compare, more,
   // The server does not know the screen. It draws both, each shown by width, so a phone has its final row from the first paint.
   const hydrated = useHydrated();
   const pending = mayCrowd && !hydrated;
+  // The comparison in the compare place, once its `CompareMenu` has said so. `known` is set after the first look.
+  const narrow = useBelowTablet();
+  const held = React.useRef<React.RefObject<HeldCompare> | null>(null);
+  const [signature, setSignature] = React.useState<string | null>(null);
+  const [known, setKnown] = React.useState(false);
+  // What the page opens on, where it does not say: the first value seen.
+  const opened = React.useRef<string | null>(null);
+  const report = React.useCallback((next: React.RefObject<HeldCompare> | null, sig: string) => {
+    held.current = next;
+    if (next) opened.current ??= next.current.value;
+    setSignature(next ? sig : null);
+  }, []);
+  React.useLayoutEffect(() => setKnown(true), []);
+  const inSheet = narrow && signature !== null ? held.current : null;
+  const differs = !!inSheet && inSheet.current.value !== (inSheet.current.defaultValue ?? opened.current);
+  const sheet = React.useMemo(() => ({ held: inSheet, differs }), [inSheet, differs, signature]);
+  const ownSquare = !filter && !!compare && (!hydrated || !!inSheet);
   const offPhone = pending && "max-sm:hidden";
   const foldDisplay = !!display && (crowded || level >= 1);
   const foldIcons = !!icons.length && (crowded || level >= 2);
-  const foldCompare = !!(compare || more) && (crowded || level >= 3);
+  // A phone that holds the comparison in Filter never also puts it behind "…".
+  const foldCompare = !!compare && !inSheet && ((crowded && known) || level >= 3);
+  const foldMore = !!more && (crowded || level >= 3);
   const last = black[black.length - 1];
   // Once the screen is known to be a laptop's, the button is left exactly as the page wrote it.
   const square = phone || !hydrated ? plusSquare(React.isValidElement<{ children?: React.ReactNode }>(last) && last.type === React.Fragment ? last.props.children : last) : null;
@@ -253,20 +287,20 @@ export function ControlRow({ title, lead, search, period, filter, compare, more,
   // On a phone each control fills its place, and the one with a label takes what is left.
   const fill = "max-sm:*:w-full";
   // The period with one or two square buttons is a whole line, so what follows starts a new one.
-  const folded = foldDisplay || foldIcons || foldCompare;
+  const folded = foldDisplay || foldIcons || foldCompare || foldMore;
   // Only a phone reads it. A crowded one has the black button, if any, and "…".
-  const beside = ((search ? 1 : 0) + (filter ? 1 : 0) + ((mayCrowd ? black.length : actions) ? 1 : 0) + (mayCrowd || folded ? 1 : 0)) * 52;
+  const beside = ((search ? 1 : 0) + (filter || ownSquare ? 1 : 0) + ((mayCrowd ? black.length : actions) ? 1 : 0) + (mayCrowd || folded ? 1 : 0)) * 52;
   const menu = (folded || pending) && (
     <FoldMenu>
       {foldCompare && compare}
-      {foldCompare && more}
+      {foldMore && more}
       {foldDisplay && display}
       {foldIcons && <div className="flex flex-wrap items-center gap-2">{icons}</div>}
     </FoldMenu>
   );
   return (
     <RowElement.Provider value={row}>
-    <div ref={row} className={cn("flex w-full min-w-0 min-h-9 flex-wrap items-center gap-2", className)}>
+    <div ref={row} className={cn("curv-row flex w-full min-w-0 min-h-9 flex-wrap items-center gap-2", className)}>
       {title != null && title !== "" && <h1 className="sr-only">{title}</h1>}
       {lead && <div className={cn("min-w-0 max-w-full max-sm:order-first max-sm:w-full", fill)}>{lead}</div>}
       {search && <div className="flex shrink-0 max-sm:order-1 max-sm:has-[:focus]:w-full max-sm:has-[[data-filled]]:w-full">{search}</div>}
@@ -276,12 +310,26 @@ export function ControlRow({ title, lead, search, period, filter, compare, more,
         </div>
       )}
       {filter && (
-        <FiltersFolded.Provider value={level >= 4}>
-          <div className="shrink-0">{filter}</div>
-        </FiltersFolded.Provider>
+        <SheetCompare.Provider value={sheet}>
+          <FiltersFolded.Provider value={level >= 4}>
+            <div className="shrink-0">{filter}</div>
+          </FiltersFolded.Provider>
+        </SheetCompare.Provider>
       )}
-      {compare && !foldCompare && <div className={cn("min-w-0 max-sm:order-3 max-sm:grow", fill, offPhone)}>{compare}</div>}
-      {more && !foldCompare && <div className={cn("min-w-0 max-sm:order-3 max-sm:grow", fill, offPhone)}>{more}</div>}
+      {ownSquare && (
+        // A comparison and no filters: below 768 the square is there for it alone.
+        <SheetCompare.Provider value={sheet}>
+          <div className="hidden shrink-0 max-md:[.curv-row:has([data-row-compare])_&]:block">
+            <FilterMenu groups={[]} value={{}} onValueChange={() => {}} />
+          </div>
+        </SheetCompare.Provider>
+      )}
+      {compare && !foldCompare && (
+        <CompareSlot.Provider value={report}>
+          <div className={cn("min-w-0 max-sm:order-3 max-sm:grow empty:hidden", fill, offPhone, EMPTIED)}>{compare}</div>
+        </CompareSlot.Provider>
+      )}
+      {more && !foldMore && <div className={cn("min-w-0 max-sm:order-3 max-sm:grow", fill, offPhone)}>{more}</div>}
       {tags && <div data-row-tags="" className="flex min-w-0 max-w-full flex-wrap items-center gap-2 empty:hidden max-sm:order-4 max-sm:w-full">{tags}</div>}
       {(status || view || (display && !foldDisplay) || actions || menu) && (
         // One group, so all of it folds at once. On a phone it is none: each control has its own place there.
@@ -487,12 +535,21 @@ function Count({ n, className }: { n: number; className?: string }) {
  * groups stand at the left and the list at the right. A choice counts right away.
  */
 export function FilterMenu({ groups, value, onValueChange, toggles, label = "Filter", phoneCount }: FilterMenuProps & { /** For `RowFilters`: what the square counts on a phone drawn by the server. */ phoneCount?: number }) {
-  const [open, setOpen] = React.useState(false);
+  const [open, setShown] = React.useState(false);
+  const row = React.useContext(SheetCompare);
+  const compare = row?.held?.current;
+  const setOpen = (next: boolean) => {
+    setShown(next);
+    // A comparison half picked ("Custom" without a day) is given up with the sheet, as in its own menu.
+    if (!next) compare?.onOpenChange?.(false);
+  };
   const [tab, setTab] = React.useState(groups[0]?.key);
   const phone = usePhone();
   const hydrated = useHydrated();
   const group = groups.find((g) => g.key === tab) ?? groups[0];
   const count = pickedIn(groups, value);
+  // The square counts the comparison too, while it is not what the page opens on. "Clear all" is the filters' alone.
+  const shownCount = count + (row?.differs ? 1 : 0);
   const side = groups.length > 4 && !phone;
   const search = React.useRef<HTMLInputElement>(null);
   // Picked with the mouse, a tab with a search is ready to type in. The arrow keys stay on the tabs, and a finger opens no keyboard.
@@ -517,14 +574,15 @@ export function FilterMenu({ groups, value, onValueChange, toggles, label = "Fil
       initialFocus={search}
       className={cn("p-1.5", side ? "w-115 max-w-[var(--available-width)]" : groups.length > 3 ? "w-84" : "w-72")}
       trigger={
-        <Button variant="outline" aria-label={count ? `${label}, ${count} on` : label} data-row-filter="" className={cn(TRIGGER, "max-sm:w-11 max-sm:justify-center max-sm:px-0")}>
+        <Button variant="outline" aria-label={shownCount ? `${label}, ${shownCount} on` : label} data-row-filter="" data-row-sheet={row ? "" : undefined} className={cn(TRIGGER, "max-sm:w-11 max-sm:justify-center max-sm:px-0")}>
           <Glyph name="filter" size={16} className="text-muted-foreground" />
           <span className="max-sm:hidden">{label}</span>
-          {count > 0 && <Count n={count} className={cn("max-sm:absolute max-sm:-right-1 max-sm:-top-1", !hydrated && phoneCount !== undefined && "max-sm:hidden")} />}
+          {shownCount > 0 && <Count n={shownCount} className={cn("max-sm:absolute max-sm:-right-1 max-sm:-top-1", !hydrated && phoneCount !== undefined && "max-sm:hidden")} />}
           {!hydrated && !!phoneCount && <Count n={phoneCount} className="absolute -right-1 -top-1 sm:hidden" />}
         </Button>
       }
     >
+      {compare && <SheetSection held={compare} alone={!groups.length && !toggles?.length} close={() => setOpen(false)} />}
       {side ? (
         <div className="-m-1.5 flex min-h-70">
           <div role="group" aria-label="Filter by" className="flex max-h-96 w-44 shrink-0 flex-col overflow-y-auto border-r border-border p-1.5">
@@ -747,6 +805,8 @@ export function RowFilters({ groups, value, onValueChange, toggles, label, butto
   const phone = usePhone();
   const folded = React.useContext(FiltersFolded);
   const hydrated = useHydrated();
+  // Below 768 the comparison is drawn in Filter, so there is one, also where every filter has its own button.
+  const compared = !!React.useContext(SheetCompare)?.held;
   const keys = (buttons ?? groups.slice(0, groups.length > 3 || (groups.length === 3 && toggles?.length) ? 2 : 3).map((g) => g.key)).slice(0, 3);
   const own = groups.filter((g) => keys.includes(g.key));
   const rest = groups.filter((g) => !keys.includes(g.key));
@@ -764,8 +824,8 @@ export function RowFilters({ groups, value, onValueChange, toggles, label, butto
           ))}
         </div>
       )}
-      {(groups.length > 0 || toggles?.length) && (!hydrated || menu || all) ? (
-        <div className={menu || all ? "contents" : "contents sm:hidden"}>
+      {compared || ((groups.length > 0 || toggles?.length) && (!hydrated || menu || all)) ? (
+        <div className={menu || all || compared ? "contents" : "contents sm:hidden sm:max-md:[.curv-row:has([data-row-compare])_&]:contents"}>
           <FilterMenu groups={all || !menu ? groups : rest} phoneCount={pickedIn(groups, value)} value={value} onValueChange={onValueChange} toggles={toggles} label={label} />
         </div>
       ) : null}
@@ -829,42 +889,15 @@ export interface CompareMenuProps {
   /** Beside the options while `value` is this one: a calendar for "Custom". A function gets `close`. */
   custom?: { value: string; children: React.ReactNode | ((close: () => void) => React.ReactNode) };
   onOpenChange?: (open: boolean) => void;
+  /** What the page opens on. Below 768, Filter counts the comparison only while it is another. Default: what it first showed. */
+  defaultValue?: string;
 }
 
-/** CompareMenu: "vs Plan ⌄". What the figures are held against, one at a time. */
-export function CompareMenu({ options, value, onValueChange, none = "none", custom, onOpenChange }: CompareMenuProps) {
-  const [open, setShown] = React.useState(false);
-  const setOpen = (next: boolean) => {
-    setShown(next);
-    onOpenChange?.(next);
-  };
+/** The options, one of them picked. In its own menu, and inside Filter on a phone. */
+function CompareList({ options, value, onValueChange, none, custom, close }: HeldCompare & { close: () => void }) {
   const beside = custom && value === custom.value;
-  const current = options.find((o) => o.value === value);
-  const off = !current || value === none;
   return (
-    <RowPanel
-      open={open}
-      onOpenChange={setOpen}
-      align="start"
-      title="Compare with"
-      className="w-auto max-w-[var(--available-width)] p-1.5"
-      trigger={
-        <Button variant="outline" aria-label={off ? "Compare" : `Compare with ${current.label}`} className={cn(TRIGGER, "max-sm:*:w-full max-sm:*:justify-between")}>
-          <span className="min-w-0 truncate">
-            {off ? (
-              "Compare"
-            ) : (
-              <>
-                <span className="mr-1.5 font-normal text-muted-foreground">vs</span>
-                {current.short ?? current.label}
-              </>
-            )}
-          </span>
-          <Glyph name="down" size={12} className="text-muted-foreground" />
-        </Button>
-      }
-    >
-      <div className="sm:flex">
+    <div className="sm:flex">
       <RadioGroup
         className="flex min-w-50 flex-col"
         aria-label="Compare with"
@@ -879,12 +912,12 @@ export function CompareMenu({ options, value, onValueChange, none = "none", cust
             nativeButton
             render={<button type="button" />}
             // The arrows walk through the options and pick as they go; Enter, Space or a click is the choice.
-            onClick={() => o.value !== custom?.value && setOpen(false)}
+            onClick={() => o.value !== custom?.value && close()}
             // A radio takes no Enter of its own, so the option in focus is chosen here: with nothing picked yet, it is not the picked one.
             onKeyDown={(e) => {
               if (e.key !== "Enter") return;
               if (o.value !== value) onValueChange(o.value);
-              if (o.value !== custom?.value) setOpen(false);
+              if (o.value !== custom?.value) close();
             }}
             className={cn(ROW, o.value === value && "bg-accent", o.value === none && options.length > 1 && "relative mt-3 before:absolute before:-inset-x-1.5 before:-top-1.5 before:h-px before:bg-border")}
           >
@@ -896,10 +929,83 @@ export function CompareMenu({ options, value, onValueChange, none = "none", cust
       </RadioGroup>
       {beside && (
         <div className="max-sm:mt-2 max-sm:border-t max-sm:border-border max-sm:pt-2 sm:-my-1.5 sm:ml-1.5 sm:border-l sm:border-border sm:px-4 sm:py-3">
-          {typeof custom.children === "function" ? custom.children(() => setOpen(false)) : custom.children}
+          {typeof custom.children === "function" ? custom.children(close) : custom.children}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * The comparison as the first thing inside Filter on a phone: one line that says it and opens the choices in place.
+ * Alone in the sheet, the choices are simply there.
+ */
+function SheetSection({ held, alone, close }: { held: HeldCompare; alone: boolean; close: () => void }) {
+  const [open, setOpen] = React.useState(false);
+  const id = React.useId();
+  const current = held.options.find((o) => o.value === held.value);
+  const custom = held.custom && held.value === held.custom.value;
+  // A day picked in the calendar of your own is the choice made: the sheet closes. Any other option folds the list back.
+  const list = <CompareList {...held} close={() => (custom ? close() : setOpen(false))} />;
+  if (alone) return <div role="group" aria-label="Compare with">{list}</div>;
+  return (
+    <div className="-mx-1.5 mb-1.5 border-b border-border px-1.5 pb-1.5">
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((was) => !was)} className={cn(ROW, "justify-between")}>
+        <span className="shrink-0">Compare with</span>
+        <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+          <span className="truncate">{held.value === held.none ? (current?.label ?? "Nothing") : (current?.short ?? current?.label)}</span>
+          <Glyph name="down" size={12} className={cn(open && "rotate-180")} />
+        </span>
+      </button>
+      <div id={id} hidden={!open}>
+        {open && list}
       </div>
+    </div>
+  );
+}
+
+/** CompareMenu: "vs Plan ⌄". What the figures are held against, one at a time. */
+export function CompareMenu({ options, value, onValueChange, none = "none", custom, onOpenChange, defaultValue }: CompareMenuProps) {
+  const [open, setShown] = React.useState(false);
+  const setOpen = (next: boolean) => {
+    setShown(next);
+    onOpenChange?.(next);
+  };
+  const current = options.find((o) => o.value === value);
+  const off = !current || value === none;
+  // In a control row's compare place, the row is told what there is to choose.
+  const report = React.useContext(CompareSlot);
+  const latest = React.useRef<HeldCompare>(null!);
+  latest.current = { options, value, onValueChange, none, custom, onOpenChange, defaultValue };
+  const signature = JSON.stringify([value, defaultValue, none, custom?.value, options.map((o) => [o.value, o.label, o.short, !!o.disabled, typeof o.hint === "string" ? o.hint : null])]);
+  React.useLayoutEffect(() => {
+    report?.(latest, signature);
+    return () => report?.(null, "");
+  }, [report, signature]);
+  return (
+    <RowPanel
+      open={open}
+      onOpenChange={setOpen}
+      align="start"
+      title="Compare with"
+      className="w-auto max-w-[var(--available-width)] p-1.5"
+      trigger={
+        <Button variant="outline" aria-label={off ? "Compare" : `Compare with ${current.label}`} data-row-compare={report ? "" : undefined} className={cn(TRIGGER, "max-sm:*:w-full max-sm:*:justify-between", report && IN_SHEET)}>
+          <span className="min-w-0 truncate">
+            {off ? (
+              "Compare"
+            ) : (
+              <>
+                <span className="mr-1.5 font-normal text-muted-foreground">vs</span>
+                {current.short ?? current.label}
+              </>
+            )}
+          </span>
+          <Glyph name="down" size={12} className="text-muted-foreground" />
+        </Button>
+      }
+    >
+      <CompareList options={options} value={value} onValueChange={onValueChange} none={none} custom={custom} close={() => setOpen(false)} />
     </RowPanel>
   );
 }
