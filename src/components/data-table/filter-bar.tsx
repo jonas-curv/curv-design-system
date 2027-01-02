@@ -26,10 +26,10 @@ function IconCaret({ className }: { className?: string }) {
     </svg>
   );
 }
-function IconFunnel({ className }: { className?: string }) {
+function IconFilter({ className }: { className?: string }) {
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.14" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
-      <path d="M3 4h18l-7 8v6l-4 2v-8z" />
+      <path d="M3 6h18M7 12h10M10 18h4" />
     </svg>
   );
 }
@@ -341,7 +341,7 @@ function AddFilterMenu<Row>({
             : "h-7 border-transparent px-1.5 hover:border-border",
         )}
       >
-        {mode === "filter" ? <IconFunnel className="size-4" /> : <IconPlus className="size-3.5" />}
+        {mode === "filter" ? <IconFilter className="size-4" /> : <IconPlus className="size-3.5" />}
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="start" sideOffset={6} className="z-50 transition-none">
