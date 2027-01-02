@@ -293,6 +293,8 @@ be 300px wide.
 - Words with counts in the `view` place of a `ControlRow` (`SegmentedControl` with a `count` on an item), and the view tabs of a `DataTable`, have a line under the open one in place of white on gray. Everything else stays white on gray.
 - In a filter list with a search, in `MultiSelect`, and in a `DataTable` filter of more than eight, what was picked when the list opened stands first, above a thin line.
 - A card, tile or row that opens or picks something gets a little smaller while it is pressed: `KanbanCard`, `ListRow`, `StatCard`, `SelectorTiles`, `SummaryTiles`, `QuickActions`, `InboxRow`, a `TableRow` with `onClick`, a `DataTable` row, and the phone's flat, count and key rows and board cards. Nothing with reduced motion.
+- The totals row of a `DataTable` of more than 15 rows stands right under the headings. Same figure. With `rowCap` it stays at the bottom.
+- A click in a menu of a `DataTable` row no longer opens the row as well.
 
 **Each app has to**
 
@@ -302,8 +304,18 @@ be 300px wide.
 - Pass `photo` (`null` without one) on every person and `logo` with `color` on every brand in `FilterMenu`, `RowFilters`, `MultiSelect`, `Select` and a `DataTable` filter. Without them an option is its name, as today.
 - Pass `chosenFirst={false}` (on the group of a `FilterMenu`) where the order of a long list says something: months, sizes. Pass `chosenFirst` to a `Select` with many names.
 - Take the count out of a label written by hand ("Open (12)") and pass it as `count`.
+- Put `showOnHover` on the `DataTable` column, or the `TableCell`, with a row's buttons. Give the column a `width`. Not on a status, an amount or anything to read.
+- Pass `totalsAt="top"` on a list that loads as it scrolls, with the total of every row from the server. A sum of the rows loaded so far is wrong there.
+- Pass `totalsAt="bottom"` on a statement drawn with `DataTable`.
+- On a phone: no circles around the icons in the black bar, the first card of Home dark, its figures before what needs the person, round corners under the bar.
 
-**New:** `BrandMark`.
+**New:** `BrandMark`, `showOnHover`, `totalsAt`.
+
+## Upgrading to 0.33.0
+
+No page has to change.
+
+**New:** `NeedsYouList`, `NeedsYouRow` and `NeedsYouMeta`, the rows of everything a person approves. In the bell, give a `needsYou` item a `kind` (with `body`, `amount`, `since`, and `actions` where a decision in the row already exists) and it is drawn as one. `needsNotices` names a queue that did not load or needs a sign-in; `partial` makes an empty inbox "Nothing new". `InboxRowButton`, and `stack` on `InboxRow`.
 
 ## Upgrading to 0.32.0
 

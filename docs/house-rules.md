@@ -36,6 +36,25 @@ in any app. Each one is a yes or a no when you check your own work.
 | Color | Tokens from `theme.css`. Never a hex or a Tailwind palette class. |
 | Main button | `bg-primary` (black) in every app. No brand or department color on a filled button. Delete stays red. |
 
+### Asked and settled
+
+Picked by the owner on 2027-01-02. Do not change them, and do not ask again.
+
+| Thing | Stays |
+| --- | --- |
+| The picked choice in a menu | A check at the right |
+| A filter that is on | A count on its button, and a gray tag |
+| The date button | Says only the period |
+| The name of a field | On top of it |
+| Cards | A soft shadow |
+| Dark mode | Black |
+| A page's main figures | Medium (500) |
+| The heading of a table | Gray |
+| Behind a chart | Thin lines |
+| The bar at the bottom of a phone | A word under the open one only |
+| The title of a page | Small |
+| A switch on a chart | White on gray |
+
 ## Space and size
 
 | Thing | Rule |
@@ -86,6 +105,8 @@ board. `ControlRow` puts everything in this order, so a page only fills the plac
 | A page without dates, or without a comparison | Leaves the place out. It never shows a control that does nothing there. |
 | The comparison below 768 | The first thing inside Filter, never a button in the row. The Filter square counts it only while it is not what the page opens on (`defaultValue`). A page with a comparison and no filters has the square too. `ControlRow` does this for any `CompareMenu` passed as `compare`. |
 | The black bar on a phone | A page's tabs open from its title (`switcher` on `MobileHeader`), with no tab strip under it. The icons have no circle and keep a 44px target. |
+| Under the black bar | The page begins with round corners, in every app. |
+| The first card of Home on a phone | Dark, in every app. The figures first, then what needs the person. |
 | On a phone | One line: the dates first and wide, then Filter, then search, each an icon. Anything else goes into "…". Every menu opens from the bottom. |
 | A long filter list on a phone | Past twelve groups, the groups are a list, opened one at a time (`FilterMenu` does it). |
 | Pressing a card, a tile or a row | It gets a little smaller while it is pressed, as a button does, and only where a press opens or picks something. A control inside keeps its own press. Nothing moves with reduced motion. The parts do it; a card of your own takes `curv-press` (`theme.css`). |
@@ -182,6 +203,8 @@ One page, five widths. Look at each of them before a page ships: a page that is 
 | Channel and platform rows | Carry their logo: `NameCell` with `ChannelMark`. |
 | Product rows | Carry their photo: `NameCell` with `photo`. |
 | A table of channels or products | Ends in a Total. Tables that stand under each other line their columns up. |
+| Where the total stands | At the bottom. On top, right under the headings, once the list is long: more than 15 rows before any search or filter, or a list that loads as it scrolls. It says the same figure in both places, and stays in sight while the rows scroll. A statement and a preview of a few rows keep it at the bottom. `DataTable` decides by itself; a list that loads on scroll passes `totalsAt="top"` with the total of every row from the server, never of the rows loaded so far. |
+| A row's buttons | Shown while the row is pointed at, holds the keyboard's focus, or has their menu open (`showOnHover` on a `DataTable` column or a `TableCell`). Their place is kept, so nothing in the row moves. Only what the row can already do. Money still opens its own last screen. A status, an amount and a warning are always there, and on a touch screen the buttons are too. |
 | What a figure means | `meaning` on the tile: shown on hover, on focus and on a tap of the name. No "i" icon. |
 | The view switch | In the chart's card, right above the plot, never up in the page's control row. It reads line, columns, by channel. It remembers each person's last pick on that page. Until they pick, the page opens on the line, unless the page has a view of its own (Profit Hub: by channel). A chart without a switch names its view itself (`view="columns"` or `view="line"`), so a release never turns it. |
 | The line | Blue, with a soft blue fill. A second figure is a gray line, no fill. |
@@ -288,6 +311,7 @@ Ask and Curv Chat open from the top bar.
 | Buttons, menus, navigation | The thin line icons, no color |
 | The quick actions on a person's own page | `QuickActions`: the one place a button wears its topic's color |
 | The bell | The shared `NotificationBell`, the same in every OS: Needs you, FYI, Done, and the four links. The red number is only what needs the viewer. Never a bell of your own. |
+| Approvals | One list, "Needs you", in the bell and on a phone under the figures of Home (`NeedsYouList`). Each row says what, how much and since when. Money opens its own last screen; nothing about money is approved in the row. A queue that did not load is named, never shown as empty. |
 
 ## Figures and words
 

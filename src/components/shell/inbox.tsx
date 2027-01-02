@@ -151,10 +151,12 @@ export interface InboxRowProps extends Omit<React.ComponentProps<"li">, "title">
   openProps?: Record<string, string | undefined>;
   /** Under the row, in line with its text: a form, an error. */
   children?: React.ReactNode;
+  /** More than one button: on a phone they take a line of their own under the text. */
+  stack?: boolean;
 }
 
 /** One row: icon, title over detail, then its age or its one button. */
-export function InboxRow({ icon, title, meta, unread, time, actions, action, href, linkAs: Link = "a", onOpen, openProps, children, className, ...rest }: InboxRowProps) {
+export function InboxRow({ icon, title, meta, unread, time, actions, action, href, linkAs: Link = "a", onOpen, openProps, children, stack, className, ...rest }: InboxRowProps) {
   const text = (
     <>
       {unread ? <span className="sr-only">Unread: </span> : null}
@@ -166,7 +168,7 @@ export function InboxRow({ icon, title, meta, unread, time, actions, action, hre
   const body = "curv-press-target min-w-0 flex-1 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring";
   return (
     <li {...rest} data-press={opens ? "row" : undefined} className={cn(opens && "curv-press-host", "group relative px-4 py-2 transition-colors hover:bg-accent/50 focus-within:bg-accent/50", className)}>
-      <div className="flex items-center gap-3">
+      <div className={cn("flex items-center gap-3", stack && "max-sm:flex-wrap max-sm:gap-y-2")}>
         {icon}
         {href ? (
           <Link {...openProps} href={href} onClick={onOpen} className={body}>{text}</Link>
@@ -182,11 +184,41 @@ export function InboxRow({ icon, title, meta, unread, time, actions, action, hre
           </span>
         ) : null}
         {actions ? <div className="hidden shrink-0 items-center gap-1.5 group-focus-within:flex group-hover:flex [@media(hover:none)]:flex">{actions}</div> : null}
-        {action}
+        {stack && action ? <div className="flex shrink-0 items-center gap-1.5 max-sm:basis-full max-sm:pl-12">{action}</div> : action}
       </div>
       {children ? <div className="pl-12 empty:hidden">{children}</div> : null}
     </li>
   );
+}
+
+export interface InboxRowButtonProps {
+  href?: string;
+  /** Opens in a new tab: a page of another OS. */
+  newTab?: boolean;
+  /** What the button is for, said after its word. */
+  about: string;
+  /** The black one. One a row at most. */
+  primary?: boolean;
+  /** Its decision is being saved: still in place and still focused, but pressing it does nothing. */
+  busy?: boolean;
+  /** Sends the form it stands in. */
+  submit?: boolean;
+  linkAs?: React.ElementType;
+  onClick?: () => void;
+  children: React.ReactNode;
+}
+
+/** The button of a row that needs the viewer: Review, Approve, Decline. */
+export function InboxRowButton({ href, newTab, about, primary, busy, submit, linkAs: Link = "a", onClick, children }: InboxRowButtonProps) {
+  const look = cn(
+    TOUCH_AREA,
+    "flex h-7 shrink-0 items-center rounded-sm border px-2.5 text-caption font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring aria-disabled:opacity-50 [@media(hover:none)]:h-9",
+    primary ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90" : "border-input bg-card text-foreground hover:bg-accent",
+  );
+  const said = <>{children}<span className="sr-only">: {about}</span></>;
+  if (href && newTab) return <a href={href} target="_blank" rel="noopener" onClick={onClick} className={look}>{said}</a>;
+  if (href) return <Link href={href} onClick={onClick} className={look}>{said}</Link>;
+  return <button type={submit ? "submit" : "button"} aria-disabled={busy || undefined} onClick={busy ? undefined : onClick} className={look}>{said}</button>;
 }
 
 /** Nothing left: the green check and two words. */
