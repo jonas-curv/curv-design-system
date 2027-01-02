@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import * as ds from '../dist/index.js';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 const h = React.createElement;
 const { act } = React;
@@ -112,4 +113,152 @@ test('a board passes drag handlers on, and ViewSwitch keeps one order', async ()
   await act(async () => { column.dispatchEvent(new Event('drop', { bubbles: true })); });
   assert.deepEqual(seen, ['calendar', 'drop']);
   assert.equal(root.querySelector('a[href="/x"]').getAttribute('draggable'), 'true');
+});
+
+const text = (el) => el.textContent.replace(/\s+/g, ' ').trim();
+
+test('a ListRow without the new options is drawn as before', () => {
+  const html = renderToStaticMarkup(h(ds.ListRow, { href: '/a', title: 'A', meta: 'm', aside: 'Jan 8' }));
+  assert.equal(html, '<div class="relative flex min-h-11 items-center gap-3 border-b border-border/60 px-3 py-2 transition-colors last:border-b-0 sm:py-0 hover:bg-accent">'
+    + '<span class="flex min-w-0 flex-1 gap-x-2 max-sm:flex-col sm:items-baseline">'
+    + '<a href="/a" class="min-w-0 truncate text-left font-medium text-foreground outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">A</a>'
+    + '<span class="min-w-0 truncate text-muted-foreground max-sm:text-caption">m</span></span>'
+    + '<span class="flex shrink-0 items-center gap-3 tabular-nums text-muted-foreground [&amp;_a]:relative [&amp;_a]:z-[1] [&amp;_button]:relative [&amp;_button]:z-[1]">Jan 8</span></div>');
+});
+
+test('a ListRow checkbox stands beside the row control, with a name of its own', async () => {
+  screen(false);
+  const log = [];
+  const root = await mount(h(ds.GroupedList, null,
+    h(ds.ListRow, { title: 'Order 1', meta: 'Price changed', value: '$4,300', valueMeta: 'Alex', current: true, onClick: () => log.push('open'), 'data-row': '1', checkbox: { label: 'Select order 1', checked: false, onCheckedChange: (on) => log.push(on) } }),
+    h(ds.ListRow, { title: 'Order 2', href: '/2', dimmed: true, checkbox: { label: 'Select order 2', checked: true, disabled: true, onCheckedChange() {} } })));
+  const [first, second] = root.firstChild.children;
+  const box = first.querySelector('[role=checkbox]');
+  const open = buttons(first).find((b) => b !== box);
+  assert.equal(box.getAttribute('aria-label'), 'Select order 1');
+  assert.equal(box.getAttribute('aria-checked'), 'false');
+  assert.ok(!box.contains(open) && !open.contains(box));
+  assert.equal(second.querySelector('a').contains(second.querySelector('[role=checkbox]')), false);
+  assert.equal(second.querySelector('[role=checkbox]').disabled, true);
+  await click(box);
+  assert.deepEqual(log, [true], 'ticking does not open the row');
+  await click(open);
+  assert.deepEqual(log, [true, 'open']);
+  assert.equal(first.getAttribute('data-row'), '1');
+  assert.equal(open.getAttribute('aria-current'), 'true');
+  assert.match(first.className, /shadow-\[inset_3px/);
+  assert.match(text(first), /\$4,300Alex$/);
+  assert.match(second.querySelector('a').className, /text-muted-foreground/);
+  assert.equal(second.querySelector('[aria-current]'), null);
+});
+
+test('a ListRow may wrap: two lines each, the fact under the name', () => {
+  const html = renderToStaticMarkup(h(ds.ListRow, { wrap: true, title: 'A long name', meta: 'A long reason', onClick() {} }));
+  assert.match(html, /<button[^>]*><span class="line-clamp-2">A long name<\/span><\/button>/);
+  assert.match(html, /<span class="min-w-0 line-clamp-2 break-words text-muted-foreground max-sm:text-caption">A long reason<\/span>/);
+  assert.match(html, /flex min-w-0 flex-1 gap-x-2 flex-col/);
+  assert.doesNotMatch(html, /truncate/);
+});
+
+test('a ListRow draws its link with the app’s own component', async () => {
+  screen(false);
+  const got = [];
+  const Link = ({ prefetch, ...props }) => h('a', { ...props, 'data-prefetch': String(prefetch) });
+  const root = await mount(h(ds.ListRow, { href: '/a', title: 'A', current: true, 'data-deal': '7', onClick: (e) => { e.preventDefault(); got.push('click'); }, renderLink: (p) => h(Link, { ...p, prefetch: false }) }));
+  const link = root.querySelector('a');
+  assert.deepEqual([link.getAttribute('href'), link.getAttribute('data-prefetch'), link.getAttribute('aria-current'), link.textContent], ['/a', 'false', 'true', 'A']);
+  assert.match(link.className, /after:inset-0/);
+  assert.equal(root.firstChild.getAttribute('data-deal'), '7');
+  await click(link);
+  assert.deepEqual(got, ['click']);
+});
+
+test('ViewSwitch has a timeline and a table, each with its name on hover', async () => {
+  screen(false);
+  const got = [];
+  const root = await mount(h(ds.ViewSwitch, { views: ['table', 'timeline', 'list'], value: 'list', onValueChange: (v) => got.push(v) }));
+  const radios = [...root.querySelectorAll('[role=radio]')];
+  assert.deepEqual(radios.map((r) => r.getAttribute('title')), ['List', 'Timeline', 'Table']);
+  assert.doesNotMatch(root.firstChild.className, /font-size:0/, 'three keep their names on a phone');
+  const all = await mount(h(ds.ViewSwitch, { views: ['list', 'board', 'calendar', 'timeline', 'table'], value: 'list', onValueChange() {} }));
+  assert.match(all.firstChild.className, /max-sm:\*:\[font-size:0\]/);
+  assert.deepEqual([...all.querySelectorAll('[role=radio]')].map((r) => r.textContent), ['List', 'Board', 'Calendar', 'Timeline', 'Table']);
+  await click(radios[2]);
+  assert.deepEqual(got, ['table']);
+});
+
+test('ViewSwitch with addresses is links: the current page is marked, and a cmd-click is left to the browser', async () => {
+  screen(false);
+  const got = [];
+  const root = await mount(h(ds.ViewSwitch, { value: 'board', hrefs: { board: '/board', list: '/list', table: '/table' }, onClick: (view, e) => { got.push([view, e.metaKey, e.defaultPrevented]); e.preventDefault(); }, onValueChange: () => got.push('value') }));
+  assert.equal(root.querySelector('nav').getAttribute('aria-label'), 'View');
+  assert.equal(root.querySelector('[role=radio], [role=radiogroup]'), null);
+  const links = [...root.querySelectorAll('a')];
+  assert.deepEqual(links.map((a) => [a.getAttribute('href'), a.getAttribute('title'), a.getAttribute('aria-current')]), [['/list', 'List', null], ['/board', 'Board', 'page'], ['/table', 'Table', null]]);
+  await act(async () => { links[0].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true })); });
+  assert.deepEqual(got, [['list', true, false]]);
+});
+
+test('ViewSwitch draws its links with the app’s own component, and only the views asked for', async () => {
+  screen(false);
+  const seen = [];
+  const root = await mount(h(ds.ViewSwitch, { views: ['list', 'calendar'], value: 'list', hrefs: { list: '/l', board: '/b' }, renderLink: (p) => { seen.push(p.title); return h('a', { ...p, 'data-own': '' }); } }));
+  assert.deepEqual([...root.querySelectorAll('a[data-own]')].map((a) => a.getAttribute('href')), ['/l']);
+  assert.ok(seen.includes('List'));
+});
+
+test('a KanbanColumn in a grid has no width of its own and never cuts its name', async () => {
+  screen(false);
+  const root = await mount(h('div', null,
+    h(ds.KanbanColumn, { label: 'Waiting on the client', count: 3, dotClassName: 'border-data-1', inGrid: true }),
+    h(ds.KanbanColumn, { label: 'Plain', count: 3 }),
+    h(ds.KanbanColumn, { label: 'Held', inGrid: true, minWidth: 120 })));
+  const [grid, plain, held] = root.querySelectorAll('section');
+  assert.equal(grid.style.minWidth, '0');
+  assert.match(grid.className, /max-w-none/);
+  assert.match(grid.className, /max-sm:w-auto/);
+  assert.doesNotMatch(grid.className, /84vw|360px/);
+  const name = grid.querySelector('h3');
+  assert.doesNotMatch(name.className, /truncate/);
+  assert.match(name.parentElement.parentElement.className, /flex-wrap/);
+  assert.equal(name.parentElement.querySelectorAll('[aria-hidden]').length, 1, 'the dot stays with its name');
+  assert.equal(plain.style.minWidth, '240px');
+  assert.match(plain.querySelector('h3').className, /truncate/);
+  assert.equal(held.style.minWidth, '120px');
+});
+
+const PERIODS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+const SALES = { label: 'Sales', values: [1, 4, 2, 5, 3] };
+const faded = (root) => [...root.querySelectorAll('[aria-hidden] > .flex > .relative')].map((n) => n.hasAttribute('data-faded'));
+
+test('NumberChart highlight: columns and stacks outside the range are lighter, the figures stay', async () => {
+  screen(false);
+  for (const view of ['columns', 'stacked']) {
+    const metric = { ...SALES, parts: [{ key: 'a', label: 'A', values: SALES.values }] };
+    const root = await mount(h(ds.NumberChart, { label: view, periods: PERIODS, view, metric, highlight: { from: 1, to: 2 } }));
+    assert.deepEqual(faded(root), [true, false, false, true, true], view);
+    const plain = await mount(h(ds.NumberChart, { label: view, periods: PERIODS, view, metric }));
+    assert.deepEqual(faded(plain), [false, false, false, false, false]);
+    assert.equal(root.querySelector('table').innerHTML, plain.querySelector('table').innerHTML);
+  }
+});
+
+test('NumberChart highlight: lines are lighter outside the range, and so are their points', async () => {
+  screen(false);
+  const root = await mount(h(ds.NumberChart, { label: 'x', periods: PERIODS, view: 'line', points: true, metric: SALES, second: { label: 'Units', values: SALES.values, unit: 'number' }, highlight: { from: 3, to: 9 } }));
+  const masks = [...root.querySelectorAll('mask')];
+  assert.equal(masks.length, 2, 'this figure and the second one');
+  assert.equal(new Set(masks.map((m) => m.id)).size, 2);
+  assert.deepEqual(masks.map((m) => [m.querySelector('[data-lit]').getAttribute('x'), m.querySelector('[data-lit]').getAttribute('width')]), [['60', '40'], ['60', '40']]);
+  assert.equal(root.querySelectorAll('g[mask] path').length >= 2, true);
+  const many = await mount(h(ds.NumberChart, { label: 'y', periods: PERIODS, view: 'line', metric: SALES, more: [{ label: 'B', values: SALES.values }], highlight: { from: 0, to: 1 } }));
+  assert.equal(many.querySelectorAll('mask').length, 1);
+});
+
+test('NumberChart highlight: a range that is not there changes nothing', async () => {
+  screen(false);
+  for (const highlight of [null, { from: -1, to: 2 }, { from: 5, to: 6 }, { from: 3, to: 1 }]) {
+    const root = await mount(h(ds.NumberChart, { label: 'x', periods: PERIODS, view: 'line', metric: SALES, highlight }));
+    assert.equal(root.querySelector('mask'), null);
+  }
 });

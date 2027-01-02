@@ -131,3 +131,20 @@ export function ListControls() {
     />
   );
 }
+
+const WORD_FILTERS: FilterMenuGroup[] = [
+  { key: "word", label: "Keyword", freeText: true, options: [] },
+  { key: "level", label: "Level", options: named("Bronze, Silver, Gold") },
+];
+
+/** Words of one's own beside a list to tick. */
+export function WordFilter() {
+  const [filter, setFilter] = React.useState<Record<string, string[]>>({ word: ["gift box", "rush"] });
+  return (
+    <ControlRow
+      title="Orders"
+      filter={<FilterMenu groups={WORD_FILTERS} value={filter} onValueChange={setFilter} />}
+      tags={<FilterTags groups={WORD_FILTERS} value={filter} onValueChange={setFilter} />}
+    />
+  );
+}

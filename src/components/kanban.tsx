@@ -57,24 +57,36 @@ export interface KanbanColumnProps extends Omit<React.HTMLAttributes<HTMLElement
   emptyLabel?: string;
   /** Narrowest width; the columns share what is left. */
   minWidth?: number;
+  /**
+   * For a board that sits inside a grid: the column takes its cell's width, with no least or most
+   * of its own, and its name is never cut. The count drops under a name that fills the line.
+   */
+  inGrid?: boolean;
 }
 
-export function KanbanColumn({ label, count, value, action, dotClassName, dotFilled, over, children, emptyLabel = "No items", minWidth = 240, className, style, ...rest }: KanbanColumnProps) {
+export function KanbanColumn({ label, count, value, action, dotClassName, dotFilled, over, children, emptyLabel = "No items", inGrid, minWidth = inGrid ? 0 : 240, className, style, ...rest }: KanbanColumnProps) {
   const isEmpty = React.Children.toArray(children).length === 0;
+  const heading = (
+    <>
+      {dotClassName && <span aria-hidden className={cn("size-2 shrink-0 rounded-full", dotFilled ? dotClassName : cn("border-[1.5px] bg-transparent", dotClassName))} />}
+      <h3 className={cn("m-0 min-w-0", inGrid ? "break-words" : "truncate", "text-body font-semibold text-foreground")}>{label}</h3>
+    </>
+  );
   return (
     <section
       aria-label={typeof label === "string" ? label : undefined}
       className={cn(
         "flex max-w-[360px] flex-1 flex-col rounded-lg bg-muted p-2 transition-colors max-sm:w-[84vw] max-sm:flex-none max-sm:snap-start",
         over && "bg-data-soft ring-1 ring-inset ring-data-1",
+        inGrid && "max-w-none max-sm:w-auto",
         className,
       )}
       style={{ minWidth, ...style }}
       {...rest}
     >
-      <div className="flex min-h-9 items-center gap-2 px-1 pb-1 text-body">
-        {dotClassName && <span aria-hidden className={cn("size-2 shrink-0 rounded-full", dotFilled ? dotClassName : cn("border-[1.5px] bg-transparent", dotClassName))} />}
-        <h3 className="m-0 min-w-0 truncate text-body font-semibold text-foreground">{label}</h3>
+      <div className={cn("flex min-h-9 items-center gap-2 px-1 pb-1 text-body", inGrid && "flex-wrap gap-y-0")}>
+        {/* Wrapping, the dot stays with its name. */}
+        {inGrid ? <span className="flex min-w-0 max-w-full items-center gap-2">{heading}</span> : heading}
         {count != null && <span className="shrink-0 tabular-nums text-muted-foreground">{count.toLocaleString("en-US")}</span>}
         {(value || action) && (
           <span className="ml-auto flex shrink-0 items-center gap-1 tabular-nums text-muted-foreground">

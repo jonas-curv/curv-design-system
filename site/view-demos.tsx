@@ -129,3 +129,65 @@ export function ViewsDemo({ start }: { start: ViewKind }) {
     </div>
   );
 }
+
+const QUEUE = [
+  { id: "q1", name: "Wingtip Toys", reason: "Price changed after the quote was sent", amount: 4300, owner: "Alex Morgan" },
+  { id: "q2", name: "Wide World Importers", reason: "Two sizes on the order do not match the artwork the client approved last week", amount: 12850, owner: "Sam Rivera" },
+  { id: "q3", name: "Proseware", reason: "Address is missing", amount: 960, owner: "Jordan Lee" },
+];
+
+export function RowsDemo() {
+  const [ticked, setTicked] = React.useState<string[]>(["q1"]);
+  const [open, setOpen] = React.useState("q2");
+  const box = (id: string, name: string) => ({
+    label: `Select ${name}`,
+    checked: ticked.includes(id),
+    onCheckedChange: (on: boolean) => setTicked((t) => (on ? [...t, id] : t.filter((x) => x !== id))),
+  });
+  return (
+    <div className="flex w-full flex-col gap-3 rounded-lg bg-background p-4">
+      <GroupedList>
+        <ListGroup label="To review" count={QUEUE.length}>
+          {QUEUE.map((q, i) => (
+            <ListRow key={q.id} wrap checkbox={box(q.id, q.name)} title={q.name} meta={q.reason} value={usd(q.amount)} valueMeta={q.owner} current={open === q.id} selected={open === q.id} dimmed={i === 2} onClick={() => setOpen(q.id)} />
+          ))}
+        </ListGroup>
+        <ListGroup label="Needs your yes" count={1}>
+          <ListRow wrap title="Extra week for Litware" meta="The factory can only ship after the holiday, so the client asked to keep the price and move the date by one week." aside={<Button variant="outline" size="sm">Approve</Button>} />
+        </ListGroup>
+        <ListGroup label="Drafts" count={1}>
+          <ListRow wrap href="#/kanban" renderLink={(props) => <a {...props} />} checkbox={box("d1", "the draft to Fourth Coffee")} title="Fourth Coffee: your proof is ready" meta="Hi Robin, the proof for the two sizes is attached. Tell us by Thursday and we keep the ship date." value="2:14 PM" valueMeta="Draft" />
+        </ListGroup>
+      </GroupedList>
+    </div>
+  );
+}
+
+export function ViewLinksDemo() {
+  const [view, setView] = React.useState<ViewKind>("timeline");
+  return (
+    <div className="flex w-full flex-col items-start gap-3 rounded-lg bg-background p-4">
+      <ViewSwitch views={["list", "board", "calendar", "timeline", "table"]} value={view} onValueChange={setView} />
+      {/* Links: the showcase stays on its page. */}
+      <ViewSwitch value={view} hrefs={{ list: "#/kanban?view=list", timeline: "#/kanban?view=timeline", table: "#/kanban?view=table" }} onClick={(next, event) => { event.preventDefault(); setView(next); }} />
+    </div>
+  );
+}
+
+export function GridBoardDemo() {
+  const columns = [
+    { label: "Waiting on the client", count: 12, value: "$48,200" },
+    { label: "In production", count: 7, value: "$31,900" },
+    { label: "Quality check", count: 3 },
+    { label: "Ready to ship", count: 1 },
+  ];
+  return (
+    <div className="grid w-full grid-cols-2 gap-3 rounded-lg bg-background p-4 lg:grid-cols-4">
+      {columns.map((c) => (
+        <KanbanColumn key={c.label} inGrid label={c.label} count={c.count} value={c.value}>
+          <KanbanCard title="Adventure Works" meta="SO-1042" value="$4,300" aside="2d" />
+        </KanbanColumn>
+      ))}
+    </div>
+  );
+}
