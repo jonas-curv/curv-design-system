@@ -271,6 +271,7 @@
    form reaches icons inside the same figure and blows them up to full width. */
 .curv-mobile-chart { margin: 0; color: var(--curv-chart-ink, var(--chart, var(--foreground, #1b1b1b))); }
 .curv-mobile-chart > svg { display: block; width: 100%; overflow: visible; }
+.curv-mobile-chart-axis, .curv-mobile-chart-ref-label { fill: var(--curv-mobile-chart-label, currentColor); fill-opacity: var(--curv-mobile-chart-label-opacity, 0.6); }
 .curv-mobile-chart-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .curv-mobile-chart-value { font-size: 28px; font-weight: 600; letter-spacing: -.035em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .curv-mobile-chart-delta { font-size: 12.5px; font-weight: 500; color: var(--muted-foreground, #6b7280); font-variant-numeric: tabular-nums; }
@@ -368,10 +369,10 @@
 .curv-mobile-viewtoggle-option svg { display: block; width: 22px; height: 22px; }
 .curv-mobile-viewtoggle-option:is([aria-pressed="true"], [aria-current="page"]) { background: #ffffff; color: #1b1b1b; }
 .curv-mobile-viewtoggle-option:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
-.curv-mobile-viewtoggle[data-tone="light"] { background: rgba(0, 0, 0, .06); }
-.curv-mobile-viewtoggle[data-tone="light"] .curv-mobile-viewtoggle-option { color: #3a3a3d; }
-.curv-mobile-viewtoggle[data-tone="light"] .curv-mobile-viewtoggle-option:is([aria-pressed="true"], [aria-current="page"]) { background: #1b1b1b; color: #ffffff; }
-.curv-mobile-viewtoggle[data-tone="light"] .curv-mobile-viewtoggle-option:focus-visible { outline-color: #111113; }
+.curv-mobile-viewtoggle[data-tone="light"] { background: var(--curv-mobile-shade, rgba(0, 0, 0, .06)); }
+.curv-mobile-viewtoggle[data-tone="light"] .curv-mobile-viewtoggle-option { color: var(--curv-mobile-ink-2, #3a3a3d); }
+.curv-mobile-viewtoggle[data-tone="light"] .curv-mobile-viewtoggle-option:is([aria-pressed="true"], [aria-current="page"]) { background: var(--curv-mobile-ink, #1b1b1b); color: var(--curv-mobile-on-ink, #ffffff); }
+.curv-mobile-viewtoggle[data-tone="light"] .curv-mobile-viewtoggle-option:focus-visible { outline-color: var(--curv-mobile-ink, #111113); }
 
 /* ── MobileTabBar: the one glass bar ───────────────────────────────────────
    64px tall, 12px from the left, right and bottom edges plus the safe area, 6px of
@@ -427,7 +428,7 @@
 .curv-mobile-tabbar[data-tight] .curv-mobile-tabbar-item[aria-current="page"] { flex: 1 1 0; min-width: 44px; display: grid; padding: 0; }
 .curv-mobile-tabbar[data-tight]:not([data-collapsed]) .curv-mobile-tabbar-label { position: absolute; visibility: hidden; pointer-events: none; }
 .curv-mobile-tabbar-item[aria-current="page"] .curv-mobile-tabbar-icon { flex: none; }
-.curv-mobile-tabbar-badge { position: absolute; top: -7px; right: -6px; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; background: var(--curv-mobile-critical, var(--curv-critical, #b5352f)); color: #ffffff; font-size: 10px; line-height: 17px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; box-shadow: 0 0 0 2px var(--curv-mobile-glass-solid, #fafafb); }
+.curv-mobile-tabbar-badge { position: absolute; top: -7px; right: -6px; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px; background: var(--curv-mobile-critical-solid, var(--curv-mobile-critical, var(--curv-critical, #b5352f))); color: #ffffff; font-size: 10px; line-height: 17px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; box-shadow: 0 0 0 2px var(--curv-mobile-glass-solid, #fafafb); }
 .curv-mobile-tabbar :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 
 /* Opt-in (`collapseOnScroll`): scrolled down, only the current destination and the legacy search circle remain. */
@@ -479,7 +480,7 @@
 .curv-mobile-menu-icon svg { display: block; width: 24px; height: 24px; }
 .curv-mobile-menu-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .curv-mobile-menu-chevron { flex: none; opacity: .6; }
-.curv-mobile-menu-badge { flex: none; min-width: 24px; height: 24px; padding: 0 8px; border-radius: 12px; background: var(--curv-mobile-critical, var(--curv-critical, #b5352f)); color: #ffffff; font-size: 13px; line-height: 24px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+.curv-mobile-menu-badge { flex: none; min-width: 24px; height: 24px; padding: 0 8px; border-radius: 12px; background: var(--curv-mobile-critical-solid, var(--curv-mobile-critical, var(--curv-critical, #b5352f))); color: #ffffff; font-size: 13px; line-height: 24px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
 .curv-mobile-menu-row[aria-expanded="true"] { background: #2a2a2d; }
 .curv-mobile-menu-row[aria-current="page"] { background: #1d1d20; }
 .curv-mobile-menu-children { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; }
@@ -512,9 +513,9 @@
 /* Content components (docs/mobile.md rules 7-11).
 
    Colours are custom properties with hex fallbacks, scoped under --curv-mobile-*. The values below are the
-   Shopify-neutral phone palette, deliberately independent of the desktop theme tokens so a phone screen
-   reads the same in every OS (including under the dark theme: these surfaces stay light and carry their own
-   ink). Override a property on :root to re-tune one colour everywhere. Both sections of this file share these
+   Shopify-neutral phone palette, the same in every OS. Under the dark theme they come from the theme's own
+   tokens (see "Dark", below); inside a MobileSurface on a phone they stay light, with their own ink.
+   Override a property on :root to re-tune one colour everywhere. Both sections of this file share these
    names. The older names still work where they used to apply: --curv-critical behind every critical colour, and
    --curv-mobile-surface-plain / --curv-mobile-surface-grouped behind the two MobileSurface tones.
 
@@ -539,6 +540,71 @@
    which also sets how far their headings pad in. Prefer the `gutter` prop ("none" for a parent that already pads its
    content) of MobileKeyValueList, MobileChartCard, MobileGallery, MobileCard, MobileListSection and MobileFlatList to writing
    it by hand. By hand, give it a length with a unit (0px, not 0): the headings subtract it inside calc(). */
+
+/* ── Dark ────────────────────────────────────────────────────────────────
+   Every colour above has its dark value here, from theme.css. :where() keeps it at no weight, so a value an app sets wins.
+   A *-solid is a ground under white text: it keeps its light value, because the ink of the same name is light in dark.
+   tests/mobile-dark.test.mjs fails when a colour is used without a dark value. */
+:where(.dark, [data-theme="dark"]) {
+  --curv-mobile-scheme: dark;
+  --curv-mobile-surface: var(--card);
+  --curv-mobile-ground: var(--background);
+  --curv-mobile-fill: var(--secondary);
+  --curv-mobile-thumb: var(--muted);
+  --curv-mobile-shade: var(--accent);
+  --curv-mobile-hairline: var(--border);
+  --curv-mobile-field-border: var(--text-3);
+  --curv-mobile-ink: var(--foreground);
+  --curv-mobile-ink-2: color-mix(in srgb, var(--foreground) 80%, var(--card));
+  --curv-mobile-ink-3: var(--muted-foreground);
+  --curv-mobile-sub: var(--muted-foreground);
+  --curv-mobile-on-ink: var(--primary-foreground);
+  --curv-mobile-on-ink-2: color-mix(in srgb, var(--primary-foreground) 78%, transparent);
+  --curv-mobile-chevron: var(--text-3);
+  --curv-mobile-thumb-icon: var(--text-3);
+  --curv-mobile-chip-fill: var(--secondary);
+  --curv-mobile-chip-count: var(--muted-foreground);
+  --curv-mobile-accent: var(--verdict-blue);
+  --curv-mobile-accent-solid: #1764c0;
+  --curv-mobile-critical: var(--verdict-red);
+  --curv-mobile-critical-solid: #b5352f;
+  --curv-mobile-critical-fg: var(--verdict-red);
+  --curv-mobile-critical-bg: var(--verdict-red-soft);
+  --curv-mobile-board-critical-bg: var(--verdict-red-soft);
+  --curv-mobile-board-warning-fg: var(--verdict-amber);
+  --curv-mobile-board-warning-bg: var(--verdict-amber-soft);
+  --curv-mobile-positive-fg: var(--verdict-green);
+  --curv-mobile-positive-bg: var(--verdict-green-soft);
+  --curv-mobile-info-fg: var(--verdict-blue);
+  --curv-mobile-info-bg: var(--verdict-blue-soft);
+  --curv-mobile-special-fg: var(--chart-compare);
+  --curv-mobile-special-bg: color-mix(in srgb, var(--chart-compare) 13%, transparent);
+  --curv-mobile-neutral-fg: var(--foreground);
+  --curv-mobile-neutral-bg: var(--secondary);
+  --curv-mobile-neutral-solid: #6b6b6f;
+  --curv-mobile-dot-warn: var(--verdict-amber);
+  --curv-mobile-dot-info: var(--verdict-blue);
+  --curv-mobile-chart-bar: var(--chart-2);
+  --curv-mobile-chart-bar-muted: var(--chart-4);
+  --curv-mobile-chart-current: var(--verdict-green);
+  --curv-mobile-chart-negative: var(--verdict-red);
+  --curv-mobile-chart-plan: var(--muted-foreground);
+  --curv-mobile-chart-compare: var(--muted-foreground);
+  --curv-mobile-chart-label: var(--muted-foreground); --curv-mobile-chart-label-opacity: 1;
+  --curv-mobile-share-a: var(--verdict-green);
+  --curv-mobile-share-b: var(--chart-3);
+  --curv-button-primary-bg: var(--foreground); --curv-button-primary-ink: var(--primary-foreground);
+  --curv-button-secondary-bg: color-mix(in srgb, var(--foreground) 12%, transparent); --curv-button-secondary-ink: var(--foreground);
+  --curv-button-secondary-edge: color-mix(in srgb, var(--foreground) 46%, transparent);
+}
+/* A sheet is a card itself, so a card or a field in it is one step lighter. */
+:where(.dark, [data-theme="dark"]) :where(.curv-mobile-sheet) { --curv-mobile-surface: var(--muted); }
+/* A MobileSurface on a phone is light in both themes, and so is a phone screen an app marks data-phone-light. Unset is light. */
+@media (max-width: 767px) {
+  :where(.dark, [data-theme="dark"]) :where(.curv-mobile-surface:not([data-bare]), [data-phone-light]) {
+    --curv-mobile-scheme: initial; --curv-mobile-surface: initial; --curv-mobile-ground: initial; --curv-mobile-fill: initial; --curv-mobile-thumb: initial; --curv-mobile-shade: initial; --curv-mobile-hairline: initial; --curv-mobile-field-border: initial; --curv-mobile-ink: initial; --curv-mobile-ink-2: initial; --curv-mobile-ink-3: initial; --curv-mobile-sub: initial; --curv-mobile-on-ink: initial; --curv-mobile-on-ink-2: initial; --curv-mobile-chevron: initial; --curv-mobile-thumb-icon: initial; --curv-mobile-chip-fill: initial; --curv-mobile-chip-count: initial; --curv-mobile-accent: initial; --curv-mobile-accent-solid: initial; --curv-mobile-critical: initial; --curv-mobile-critical-solid: initial; --curv-mobile-critical-fg: initial; --curv-mobile-critical-bg: initial; --curv-mobile-board-critical-bg: initial; --curv-mobile-board-warning-fg: initial; --curv-mobile-board-warning-bg: initial; --curv-mobile-positive-fg: initial; --curv-mobile-positive-bg: initial; --curv-mobile-info-fg: initial; --curv-mobile-info-bg: initial; --curv-mobile-special-fg: initial; --curv-mobile-special-bg: initial; --curv-mobile-neutral-fg: initial; --curv-mobile-neutral-bg: initial; --curv-mobile-neutral-solid: initial; --curv-mobile-dot-warn: initial; --curv-mobile-dot-info: initial; --curv-mobile-chart-bar: initial; --curv-mobile-chart-bar-muted: initial; --curv-mobile-chart-current: initial; --curv-mobile-chart-negative: initial; --curv-mobile-chart-plan: initial; --curv-mobile-chart-compare: initial; --curv-mobile-chart-label: initial; --curv-mobile-chart-label-opacity: initial; --curv-mobile-share-a: initial; --curv-mobile-share-b: initial; --curv-button-primary-bg: initial; --curv-button-primary-ink: initial; --curv-button-secondary-bg: initial; --curv-button-secondary-ink: initial; --curv-button-secondary-edge: initial;
+  }
+}
 
 /* ── Shared ──────────────────────────────────────────────────────────────── */
 .curv-mobile-content-vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
@@ -572,8 +638,8 @@
 .curv-mobile-flat-link::after { content: ""; position: absolute; inset: 0; }
 .curv-mobile-flat-link:focus-visible { outline: none; }
 .curv-mobile-flat-link:focus-visible::after { outline: 2px solid var(--curv-mobile-accent, #1764c0); outline-offset: -2px; }
-.curv-mobile-flat-link:active::after { background: rgb(0 0 0 / 0.045); }
-@media (hover: hover) { .curv-mobile-flat-link:hover::after { background: rgb(0 0 0 / 0.03); } .curv-mobile-flat-link:active::after { background: rgb(0 0 0 / 0.06); } }
+.curv-mobile-flat-link:active::after { background: var(--curv-mobile-shade, rgb(0 0 0 / 0.045)); }
+@media (hover: hover) { .curv-mobile-flat-link:hover::after { background: var(--curv-mobile-shade, rgb(0 0 0 / 0.03)); } .curv-mobile-flat-link:active::after { background: var(--curv-mobile-shade, rgb(0 0 0 / 0.06)); } }
 
 .curv-mobile-flat-thumb { position: relative; flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 10px; overflow: hidden; background: var(--curv-mobile-thumb, #f4f4f5); color: var(--curv-mobile-thumb-icon, #8a8a90); }
 .curv-mobile-flat-thumb::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08); pointer-events: none; }
@@ -612,7 +678,7 @@
 .curv-mobile-toolbar-action > :is(button, a):focus-visible, .curv-mobile-chips-trailing > :is(button, a):focus-visible { outline: 2px solid var(--curv-mobile-accent, #1764c0); outline-offset: 2px; }
 .curv-mobile-toolbar-button { position: relative; flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: var(--curv-mobile-fill, #efeff1); color: var(--curv-mobile-ink, #1b1b1b); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .curv-mobile-toolbar-button:focus-visible { outline: 2px solid var(--curv-mobile-accent, #1764c0); outline-offset: 2px; }
-.curv-mobile-toolbar-badge { position: absolute; top: -2px; right: -2px; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 10px; background: var(--curv-mobile-accent, #1764c0); color: #fff; font-size: 12px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--curv-mobile-surface, #fff); }
+.curv-mobile-toolbar-badge { position: absolute; top: -2px; right: -2px; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 10px; background: var(--curv-mobile-accent-solid, var(--curv-mobile-accent, #1764c0)); color: #fff; font-size: 12px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--curv-mobile-surface, #fff); }
 
 .curv-mobile-view-chips { position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 16px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; background: var(--curv-mobile-surface, #fff); color: var(--curv-mobile-ink, #1b1b1b); font-family: inherit; }
 .curv-mobile-view-chips::-webkit-scrollbar { display: none; }
@@ -624,8 +690,8 @@
    .curv-mobile-chip on the chip itself, so the two cannot drift apart. The focus ring is drawn inside: the row clips. */
 .curv-mobile-chip { position: relative; flex: none; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 44px; min-width: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--curv-mobile-chip-fill, #e8e8ec); color: var(--curv-mobile-chip, var(--curv-mobile-ink-2, #3a3a3d)); font: inherit; font-size: 15px; line-height: 1; font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .curv-mobile-chip :is(.curv-mobile-view-chip-count, .curv-mobile-board-chip-count) { font-size: 15px; font-weight: 400; color: var(--curv-mobile-chip-count, var(--curv-mobile-chip, #5f5f64)); opacity: 1; font-variant-numeric: tabular-nums; }
-.curv-mobile-chip:is([aria-pressed="true"], [aria-current], :has(> [data-active="true"])) { background: var(--curv-mobile-ink, #1b1b1b); color: #fff; }
-.curv-mobile-chip:is([aria-pressed="true"], [aria-current], :has(> [data-active="true"])) :is(.curv-mobile-view-chip-count, .curv-mobile-board-chip-count) { color: rgb(255 255 255 / 0.78); }
+.curv-mobile-chip:is([aria-pressed="true"], [aria-current], :has(> [data-active="true"])) { background: var(--curv-mobile-ink, #1b1b1b); color: var(--curv-mobile-on-ink, #fff); }
+.curv-mobile-chip:is([aria-pressed="true"], [aria-current], :has(> [data-active="true"])) :is(.curv-mobile-view-chip-count, .curv-mobile-board-chip-count) { color: var(--curv-mobile-on-ink-2, rgb(255 255 255 / 0.78)); }
 .curv-mobile-chip:focus-visible { outline: 2px solid var(--curv-mobile-accent, #1764c0); outline-offset: -2px; }
 
 /* ── Chip row with a trailing slot ───────────────────────────────────────
@@ -653,15 +719,15 @@
 .curv-mobile-swipe-actions { position: absolute; z-index: 0; top: 0; right: 0; bottom: 0; width: var(--curv-swipe-width); display: flex; visibility: hidden; transition: visibility 0s linear 260ms; }
 .curv-mobile-swipe:is([data-open="true"], [data-dragging="true"]) .curv-mobile-swipe-actions { visibility: visible; transition-delay: 0s; }
 .curv-mobile-swipe-action { flex: 0 0 72px; width: 72px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0 4px; border: 0; border-radius: 0; color: #fff; font: inherit; font-size: 12px; line-height: 1.2; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.curv-mobile-swipe-action-primary { background: var(--curv-mobile-accent, #1764c0); }
+.curv-mobile-swipe-action-primary { background: var(--curv-mobile-accent-solid, var(--curv-mobile-accent, #1764c0)); }
 .curv-mobile-swipe-action-positive { background: var(--curv-mobile-positive-solid, #1f7a33); }
-.curv-mobile-swipe-action-neutral { background: var(--curv-mobile-ink-3, #6b6b6f); }
+.curv-mobile-swipe-action-neutral { background: var(--curv-mobile-neutral-solid, var(--curv-mobile-ink-3, #6b6b6f)); }
 .curv-mobile-swipe-action:active { filter: brightness(0.92); }
 .curv-mobile-swipe-action:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
 .curv-mobile-swipe-action-icon { display: grid; place-items: center; width: 22px; height: 22px; }
 .curv-mobile-swipe-action-icon > svg { width: 22px; height: 22px; }
 /* The keyboard route to the same actions: invisible (but present) until focused. */
-.curv-mobile-swipe-trigger { position: absolute; z-index: 3; right: 10px; top: 50%; width: 44px; height: 44px; margin-top: -22px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 22px; background: var(--curv-mobile-ink, #1b1b1b); color: #fff; opacity: 0; pointer-events: none; cursor: pointer; }
+.curv-mobile-swipe-trigger { position: absolute; z-index: 3; right: 10px; top: 50%; width: 44px; height: 44px; margin-top: -22px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 22px; background: var(--curv-mobile-ink, #1b1b1b); color: var(--curv-mobile-on-ink, #fff); opacity: 0; pointer-events: none; cursor: pointer; }
 .curv-mobile-swipe-trigger:focus-visible { opacity: 1; pointer-events: auto; outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--curv-mobile-accent, #1764c0); }
 
 /* ── Activity cards ──────────────────────────────────────────────────────── */
@@ -769,7 +835,7 @@
 .curv-mobile-board-card[data-movable] .curv-mobile-board-card-body { min-height: 48px; padding-right: 40px; }
 .curv-mobile-board-card-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; font-size: 15px; line-height: 1.3; font-weight: 600; color: var(--curv-mobile-ink, #1b1b1b); }
 .curv-mobile-board-card-meta { display: flex; align-items: center; gap: 8px; margin-top: 8px; min-height: 22px; }
-.curv-mobile-board-avatar { flex: none; box-sizing: border-box; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--curv-mobile-ink-3, #6b6b6f); color: #fff; font-size: 10px; line-height: 1; font-weight: 600; letter-spacing: 0.02em; }
+.curv-mobile-board-avatar { flex: none; box-sizing: border-box; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--curv-mobile-neutral-solid, var(--curv-mobile-ink-3, #6b6b6f)); color: #fff; font-size: 10px; line-height: 1; font-weight: 600; letter-spacing: 0.02em; }
 .curv-mobile-board-date { font-size: 13px; line-height: 1.3; color: var(--curv-mobile-ink-3, #6b6b6f); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .curv-mobile-board-date[data-late="true"] { color: var(--curv-mobile-critical, var(--curv-critical, #b5352f)); font-weight: 500; }
 .curv-mobile-board-badge { margin-left: auto; flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 11px; font-size: 12px; line-height: 1; font-weight: 500; white-space: nowrap; }
@@ -778,9 +844,9 @@
 .curv-mobile-board-move { position: absolute; z-index: 1; right: 7px; bottom: 7px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 15px; background: transparent; color: var(--curv-mobile-ink-3, #6b6b6f); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 /* 30px to look at, 44px to hit. */
 .curv-mobile-board-move::before { content: ""; position: absolute; inset: -7px; }
-.curv-mobile-board-move:active { background: rgb(0 0 0 / 0.06); }
+.curv-mobile-board-move:active { background: var(--curv-mobile-shade, rgb(0 0 0 / 0.06)); }
 .curv-mobile-board-move:focus-visible { outline: 2px solid var(--curv-mobile-accent, #1764c0); outline-offset: 0; }
-.curv-mobile-board-drop-label { position: absolute; z-index: 2; left: 10px; top: 10px; box-sizing: border-box; display: inline-flex; align-items: center; max-width: calc(100% - 20px); height: 24px; padding: 0 10px; overflow: hidden; border-radius: 12px; background: var(--curv-mobile-accent, #1764c0); color: #fff; font-size: 12px; line-height: 1; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
+.curv-mobile-board-drop-label { position: absolute; z-index: 2; left: 10px; top: 10px; box-sizing: border-box; display: inline-flex; align-items: center; max-width: calc(100% - 20px); height: 24px; padding: 0 10px; overflow: hidden; border-radius: 12px; background: var(--curv-mobile-accent-solid, var(--curv-mobile-accent, #1764c0)); color: #fff; font-size: 12px; line-height: 1; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
 
 .curv-mobile-board-sheet-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .curv-mobile-board-sheet-card { overflow: hidden; font-size: 14px; line-height: 1.3; font-weight: 400; color: var(--muted-foreground, #6b6b6f); white-space: nowrap; text-overflow: ellipsis; }
@@ -830,7 +896,7 @@
 .curv-mobile-kv-row + .curv-mobile-kv-row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: 0.5px; background: var(--curv-mobile-hairline, #e3e3e6); pointer-events: none; }
 .curv-mobile-kv-line { box-sizing: border-box; display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 10px 16px; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
 .curv-mobile-kv-link { cursor: pointer; }
-.curv-mobile-kv-link:active { background: rgb(0 0 0 / 0.045); }
+.curv-mobile-kv-link:active { background: var(--curv-mobile-shade, rgb(0 0 0 / 0.045)); }
 .curv-mobile-kv-link:focus-visible { outline: 2px solid var(--curv-mobile-accent, #1764c0); outline-offset: -2px; }
 .curv-mobile-kv-label { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 16px; line-height: 1.3; color: var(--curv-mobile-ink-2, #3a3a3d); }
 .curv-mobile-kv-value { flex: none; max-width: 55%; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; text-align: right; font-size: 16px; line-height: 1.3; font-weight: 600; color: var(--curv-mobile-ink, #1b1b1b); font-variant-numeric: tabular-nums; }
@@ -871,7 +937,7 @@
 .curv-mobile-chart-card, .curv-mobile-panel { margin-inline: var(--curv-mobile-gutter, 16px); color: var(--curv-mobile-ink, #1b1b1b); font-family: inherit; }
 /* The card stays light under the dark theme, so the desktop tokens a light chart reads are pinned to light values inside it.
    MobileCard (.curv-mobile-panel) is this same card for any content, with the same heading above it: same rules, not a copy. */
-.curv-mobile-chart-card-body, .curv-mobile-panel-body { box-sizing: border-box; padding: 16px; --card: var(--curv-mobile-surface, #fff); --foreground: var(--curv-mobile-ink, #1b1b1b); --muted-foreground: var(--curv-mobile-ink-3, #6b6b6f); --positive: var(--curv-mobile-positive-fg, #1f6b30); --negative: var(--curv-mobile-critical, var(--curv-critical, #b5352f)); --border: var(--curv-mobile-hairline, #e3e3e6); --curv-ink-critical: var(--curv-mobile-critical, var(--curv-critical, #b5352f)); --curv-ink-accent: var(--curv-mobile-accent, #1764c0); --curv-button-primary-bg: initial; --curv-button-primary-ink: initial; --curv-button-secondary-bg: initial; --curv-button-secondary-ink: initial; --curv-button-secondary-edge: initial; }
+.curv-mobile-chart-card-body, .curv-mobile-panel-body { box-sizing: border-box; padding: 16px; --card: var(--curv-mobile-surface, #fff); --foreground: var(--curv-mobile-ink, #1b1b1b); --muted-foreground: var(--curv-mobile-ink-3, #6b6b6f); --positive: var(--curv-mobile-positive-fg, #1f6b30); --negative: var(--curv-mobile-critical, var(--curv-critical, #b5352f)); --border: var(--curv-mobile-hairline, #e3e3e6); --curv-ink-critical: var(--curv-mobile-critical, var(--curv-critical, #b5352f)); --curv-ink-accent: var(--curv-mobile-accent, #1764c0); }
 
 /* ── Text and buttons on a sheet ─────────────────────────────────────────
    MobileSheet follows the theme (--card is #161618 in the dark one), so what is drawn for the white of a page does not carry over:
@@ -880,8 +946,7 @@
    - The primary button's near-black fill is the sheet's own colour (1.1:1), so it is inverted: near-white with near-black text (17:1,
      and the fill 16:1 against the sheet). The secondary button's grey fill cannot reach 3:1 against it as a fill, so it is a faint light fill with light
      text (11:1) and a 1px edge that does (4.1:1).
-   A card inside the sheet is white again and puts the light values back (see .curv-mobile-panel-body). Everywhere else these variables
-   are unset, and the fallbacks in the rules that read them are the light values: the light phone surfaces and the tab bar are untouched. */
+   Outside a sheet the buttons take theirs from the dark palette (see "Dark", above); in light they are all unset. */
 :is(.dark, [data-theme="dark"]) .curv-mobile-sheet { --curv-ink-critical: var(--destructive, #f2545b); --curv-ink-accent: var(--curv-mobile-accent-on-dark, #6aa6f0); --curv-button-primary-bg: #f4f4f5; --curv-button-primary-ink: #111113; --curv-button-secondary-bg: rgb(255 255 255 / 0.12); --curv-button-secondary-ink: #f2f2f2; --curv-button-secondary-edge: rgb(255 255 255 / 0.42); }
 
 /* ── Filter sheet ────────────────────────────────────────────────────────── */
@@ -904,7 +969,7 @@
 .curv-mobile-field-clear { position: relative; flex: none; margin: 0 -10px 0 0; padding: 0 10px; height: 28px; border: 0; background: transparent; color: var(--curv-ink-accent, var(--curv-mobile-accent, #1764c0)); font: inherit; font-size: 15px; line-height: 1; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .curv-mobile-field-clear::before { content: ""; position: absolute; inset: -8px -2px; }
 .curv-mobile-field-clear:focus-visible { outline: 2px solid var(--curv-mobile-accent, #1764c0); outline-offset: 0; border-radius: 6px; }
-.curv-mobile-field-control { box-sizing: border-box; display: block; width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 12px 14px; border: 1px solid var(--curv-mobile-field-border, #8a8a90); border-radius: 12px; background: var(--curv-mobile-surface, #fff); color: var(--curv-mobile-ink, #1b1b1b); color-scheme: light; font: inherit; font-size: 17px; line-height: 1.3; text-align: left; box-shadow: none; appearance: none; -webkit-appearance: none; }
+.curv-mobile-field-control { box-sizing: border-box; display: block; width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 12px 14px; border: 1px solid var(--curv-mobile-field-border, #8a8a90); border-radius: 12px; background: var(--curv-mobile-surface, #fff); color: var(--curv-mobile-ink, #1b1b1b); color-scheme: var(--curv-mobile-scheme, light); font: inherit; font-size: 17px; line-height: 1.3; text-align: left; box-shadow: none; appearance: none; -webkit-appearance: none; }
 .curv-mobile-field-control::placeholder { color: var(--curv-mobile-ink-3, #6b6b6f); opacity: 1; }
 .curv-mobile-field-control:focus-visible { outline: 2px solid var(--curv-mobile-accent, #1764c0); outline-offset: 1px; border-color: var(--curv-mobile-accent, #1764c0); }
 .curv-mobile-field-control:disabled { cursor: not-allowed; opacity: 0.45; background: var(--curv-mobile-fill, #efeff1); }
@@ -1053,7 +1118,7 @@
 
 .curv-mobile-count-row { box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin: 0; padding: 11px 14px 11px 16px; border: 0; background: transparent; color: var(--curv-mobile-ink, #1b1b1b); font: inherit; text-align: left; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 div.curv-mobile-count-row { cursor: default; }
-.curv-mobile-count-row:is(a, button):active { background: rgb(0 0 0 / 0.045); }
+.curv-mobile-count-row:is(a, button):active { background: var(--curv-mobile-shade, rgb(0 0 0 / 0.045)); }
 .curv-mobile-count-row:focus-visible { outline: 2px solid var(--curv-mobile-accent, #1764c0); outline-offset: -2px; }
 .curv-mobile-count-tile { flex: none; display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 6px; border-radius: 11px; background: var(--curv-mobile-fill, #efeff1); color: var(--curv-mobile-ink, #1b1b1b); font-size: 16px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
 .curv-mobile-count-tile[data-tone="bad"] { background: var(--curv-mobile-critical-bg, #fde4e2); color: var(--curv-mobile-critical-fg, #a9302a); }
@@ -1170,6 +1235,7 @@ div.curv-mobile-count-row { cursor: default; }
 @media (prefers-contrast: more) {
   :root { --curv-mobile-contrast-edge: #6b6b70; --curv-mobile-hairline: #8a8a90; --curv-mobile-field-border: #55555a; }
   :is(.dark, [data-theme="dark"]) { --curv-mobile-contrast-edge: #a1a1a6; --curv-mobile-hairline: #7c7c82; --curv-mobile-field-border: #c4c4ca; }
+  @media (max-width: 767px) { :is(.dark, [data-theme="dark"]) :is(.curv-mobile-surface:not([data-bare]), [data-phone-light]) { --curv-mobile-contrast-edge: #6b6b70; --curv-mobile-hairline: #8a8a90; --curv-mobile-field-border: #55555a; } }
   .curv-mobile-dock, .curv-mobile-tabbar-glass { border-color: var(--curv-mobile-contrast-edge); }
   .curv-mobile-flat-row::after, .curv-mobile-kv-row + .curv-mobile-kv-row::before { height: 1px; }
   .curv-mobile-activity-card, .curv-mobile-board-card, .curv-mobile-kv-card, .curv-mobile-chart-card-body, .curv-mobile-panel-body,

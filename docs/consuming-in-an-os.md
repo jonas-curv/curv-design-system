@@ -286,6 +286,19 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.32.1
+
+**Changes by itself**
+
+- In dark, every phone part takes its colors from the theme: rows, counts, pills, chips, cards, the board, fields, buttons and charts. Nothing changes in light.
+- `MobileSurface` on a phone stays light in both themes. From 768px wide its parts follow the theme.
+- A value an app sets for a `--curv-mobile-*` color still wins. Inside a `MobileSurface` on a dark phone, set it on the surface or nearer: a value from `:root` is reset there.
+
+**Check in the app**
+
+- A phone area the app keeps light in dark without `MobileSurface` (its own search page or menu) needs `data-phone-light` on its outer element, or it gets the dark colors.
+- White text on `--curv-mobile-critical`, `-accent`, `-ink` or `-ink-3`: these are light in dark. Use `--curv-mobile-critical-solid`, `-accent-solid` or `-neutral-solid` as the ground, and `--curv-mobile-on-ink` as the text on `-ink`.
+
 ## Upgrading to 0.32.0
 
 No page has to change.

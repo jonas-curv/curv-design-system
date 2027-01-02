@@ -588,7 +588,7 @@ test('saved-view chips and board stage chips are one chip: the same class, 44px,
   const chosen = read('mobile.css').match(/\n\.curv-mobile-chip:is\(\[aria-pressed="true"\], \[aria-current\], :has\(> \[data-active="true"\]\)\) \{([^}]*)\}/);
   assert.ok(chosen, 'a rule for the chosen chip');
   assert.match(chosen[1], /background: var\(--curv-mobile-ink, #1b1b1b\)/);
-  assert.match(chosen[1], /color: #fff/);
+  assert.match(chosen[1], /color: var\(--curv-mobile-on-ink, #fff\)/);
   // Neither component styles its own chip any more: no second size, font or fill to drift.
   const css = read('mobile.css');
   assert.doesNotMatch(css, /\.curv-mobile-(view|board)-chip \{/);
@@ -1242,7 +1242,7 @@ test('a field is 17px (16px and up, so iOS does not zoom), 44px or taller, full 
   const size = Number(lastDeclaration(control, 'font-size').replace('px', ''));
   assert.ok(size >= 16, `font-size ${size}px zooms on iOS below 16px`);
   assert.equal(size, 17);
-  for (const pinned of [/min-height: 44px/, /width: 100%/, /box-sizing: border-box/, /border: 1px solid var\(--curv-mobile-field-border, #8a8a90\)/, /border-radius: 12px/, /color-scheme: light/, /background: var\(--curv-mobile-surface, #fff\)/, /color: var\(--curv-mobile-ink, #1b1b1b\)/]) assert.match(control, pinned);
+  for (const pinned of [/min-height: 44px/, /width: 100%/, /box-sizing: border-box/, /border: 1px solid var\(--curv-mobile-field-border, #8a8a90\)/, /border-radius: 12px/, /color-scheme: var\(--curv-mobile-scheme, light\)/, /background: var\(--curv-mobile-surface, #fff\)/, /color: var\(--curv-mobile-ink, #1b1b1b\)/]) assert.match(control, pinned);
   // The edge is a control's: 3:1 against the white it sits on.
   assert.ok(whiteContrast(hslToRgb(0, 0, 55.1)) < 5, 'sanity');
   assert.ok(whiteContrast([0x8a, 0x8a, 0x90]) >= 3, '#8a8a90 on white');
@@ -1422,7 +1422,7 @@ const over = (top, under) => {
   return `#${hexRgb(under).map((value, index) => Math.round(value + ([r, g, b][index] - value) * a).toString(16).padStart(2, '0')).join('')}`;
 };
 
-test('in a dark sheet the primary button is inverted and the secondary button has an edge, so both read against the sheet; light surfaces and the tab bar are untouched', () => {
+test('in a dark sheet the primary button is inverted and the secondary button has an edge, so both read against the sheet; light buttons and the tab bar are untouched', () => {
   const theme = read('theme.css');
   const darkTheme = theme.slice(theme.indexOf('\n.dark {'));
   const token = name => darkTheme.match(new RegExp(`${name}: (#[0-9A-Fa-f]{6})`))[1];
@@ -1446,13 +1446,12 @@ test('in a dark sheet the primary button is inverted and the secondary button ha
   // The rules read the variables with the light values as fallbacks, and the edge draws without changing the button's size.
   assert.match(cssRule('.curv-mobile-button-secondary')[3], /color: var\(--curv-button-secondary-ink, var\(--curv-mobile-ink, #1b1b1b\)\)/);
   assert.match(cssRule('.curv-mobile-button-secondary')[3], /box-shadow: inset 0 0 0 1px var\(--curv-button-secondary-edge, transparent\)/);
-  // Scoped to a sheet only: the tab bar's action keeps its literal fill, and nothing but a sheet or a card sets these variables.
+  // The tab bar's action keeps its literal fill, and only the dark palette and a dark sheet set these variables: a light button never does.
   assert.match(css, /\.curv-mobile-tabbar-primary \{[^}]*background: #111113; color: #ffffff/);
-  const setters = [...css.matchAll(/(^|\n)([^\n{}@/][^\n{]*) \{[^}]*--curv-button-primary-bg:/g)].map(match => match[2]);
-  assert.deepEqual(setters.sort(), ['.curv-mobile-chart-card-body, .curv-mobile-panel-body', ':is(.dark, [data-theme="dark"]) .curv-mobile-sheet']);
-  // A card inside the sheet is white again: all five variables go back to the light defaults there.
-  const panel = cssRule('.curv-mobile-panel-body')[3];
-  for (const name of ['primary-bg', 'primary-ink', 'secondary-bg', 'secondary-ink', 'secondary-edge']) assert.match(panel, new RegExp(`--curv-button-${name}: initial;`), name);
+  const setters = [...css.matchAll(/(^|\n)([^\n{}@/][^\n{]*) \{[^}]*--curv-button-primary-bg: (?!initial)/g)].map(match => match[2]);
+  assert.deepEqual(setters.sort(), [':is(.dark, [data-theme="dark"]) .curv-mobile-sheet', ':where(.dark, [data-theme="dark"])']);
+  // A card inside a dark sheet is dark too, so it keeps the sheet's buttons.
+  assert.doesNotMatch(cssRule('.curv-mobile-panel-body')[3], /--curv-button-/);
 });
 
 test('in a dark sheet the rows read: label, count and check clear their contrast on the sheet', () => {
@@ -1685,12 +1684,12 @@ test('a text area does not resize: iOS draws no grip and a desktop one looked wr
 
 // ── 0.3.4: version and docs ─────────────────────────────────────────────────
 
-test('the package is 0.32.0 in package.json and in the lockfile, twice there', () => {
+test('the package is 0.32.1 in package.json and in the lockfile, twice there', () => {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version, '0.32.0');
-  assert.equal(lock.version, '0.32.0');
-  assert.equal(lock.packages[''].version, '0.32.0');
+  assert.equal(pkg.version, '0.32.1');
+  assert.equal(lock.version, '0.32.1');
+  assert.equal(lock.packages[''].version, '0.32.1');
 });
 
 test('the docs and the skill say what 0.3.4 changed: one gutter, type sizes, touch scrubbing, the board, the switcher and the search field', () => {
