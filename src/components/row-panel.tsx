@@ -22,6 +22,13 @@ export function RowPanel({ trigger, title, open, onOpenChange, action, children,
   const phone = usePhone();
   const [hostRef, host] = useDialogHost(popover.container);
   const popup = React.useRef<HTMLDivElement>(null);
+  // Across the phone width (a phone turned round) the button moves, and may be a different one: the panel closes.
+  const was = React.useRef(phone);
+  React.useEffect(() => {
+    if (was.current === phone) return;
+    was.current = phone;
+    if (open) onOpenChange(false);
+  }, [phone, open, onOpenChange]);
   if (!phone) {
     return (
       <Popover trigger={trigger} aria-label={title} open={open} onOpenChange={onOpenChange} initialFocus={initialFocus} className={className} {...popover}>
