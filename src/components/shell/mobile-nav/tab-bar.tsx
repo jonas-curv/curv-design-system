@@ -7,6 +7,7 @@ import { CloseIcon, MenuIcon, SearchIcon } from "./icons";
 import { idPart } from "./id-part";
 import { useIsomorphicLayoutEffect } from "../mobile-content/shared";
 import type { MobileBreakpoint, MobileNavLinkProps, MobileNavRenderLink } from "./types";
+import { useAppLink } from "../../../lib/app-link";
 
 export interface MobileTabBarItem {
   id: string;
@@ -89,6 +90,7 @@ const CAP = 5;
  * `tabs` mode and rides above it in the two modes that hold a field. Reserve its room with `--curv-mobile-dock-height`.
  */
 export function MobileTabBar({ items = [], renderLink, onSearch, searchLabel = "Search", onMenu, menuOpen = false, menuLabel = "Menu", mode: requestedMode = "tabs", leading, action, search, collapseOnScroll = false, onRefresh, hidden = false, breakpoint = "md", className }: MobileTabBarProps) {
+  const appLink = useAppLink();
   const uid = React.useId();
   const keyboard = useSoftwareKeyboard();
   const keyboardInset = useKeyboardInset();
@@ -141,7 +143,7 @@ export function MobileTabBar({ items = [], renderLink, onSearch, searchLabel = "
     if (droppedKey && isDevelopment()) console.warn(`MobileTabBar shows at most ${CAP} items including the menu button. Dropped: ${droppedKey.split("\u0000").map(label => `"${label}"`).join(", ")}.`);
   }, [droppedKey]);
 
-  const link = (item: MobileTabBarItem, props: MobileNavLinkProps) => renderLink ? renderLink(item, props) : <a {...props} />;
+  const link = (item: MobileTabBarItem, props: MobileNavLinkProps) => renderLink ? renderLink(item, props) : appLink ? appLink(props) : <a {...props} />;
   const renderItem = (item: MobileTabBarItem) => {
     const badge = badgeText(item.badge);
     const badgeId = badge ? `${uid}-badge-${idPart(item.id)}` : undefined;

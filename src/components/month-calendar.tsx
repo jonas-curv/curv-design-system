@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { AppLink } from "../lib/app-link";
 import { cn } from "../lib/cn";
 import { monthGrid, placeWeek, type DayKey } from "../lib/month-grid";
 import { usePhone } from "../lib/use-phone";
@@ -77,7 +78,7 @@ function Item({ item, onOpen, bar, row, before, after }: { item: CalendarItem; o
     </>
   );
   const title = item.hint ?? item.label;
-  if (item.href) return <a title={title} href={item.href} onClick={onOpen && ((e) => onOpen(item, e))} className={cls} style={style}>{body}</a>;
+  if (item.href) return <AppLink title={title} href={item.href} onClick={onOpen && ((e) => onOpen(item, e))} className={cls} style={style}>{body}</AppLink>;
   if (onOpen) return <button type="button" title={title} onClick={(e) => onOpen(item, e)} className={cls} style={style}>{body}</button>;
   return <span title={title} className={cls} style={style}>{body}</span>;
 }

@@ -4,7 +4,7 @@ import * as React from "react";
 import { Dialog as D } from "@base-ui/react/dialog";
 import { cn } from "../lib/cn";
 import { useDialogHost } from "../lib/dialog-host";
-import { usePhone } from "../lib/use-phone";
+import { isPhone, usePhone } from "../lib/use-phone";
 import { Popover, type PopoverProps } from "./popover";
 
 export interface RowPanelProps extends Omit<PopoverProps, "trigger" | "aria-label" | "open" | "onOpenChange"> {
@@ -15,6 +15,36 @@ export interface RowPanelProps extends Omit<PopoverProps, "trigger" | "aria-labe
   onOpenChange: (open: boolean) => void;
   /** At the right of the heading on a phone: "Clear all". */
   action?: React.ReactNode;
+}
+
+/** The control row a panel's button stands in. */
+export const RowElement = React.createContext<React.RefObject<HTMLElement | null> | null>(null);
+
+/**
+ * A button is drawn anew, hidden or folded away on the other side of the phone width. Focus that fell to the page goes
+ * back to the one that was opened if it is still there, else to the one in the same place among those of that name.
+ * Only a control row has something else to offer: Filter, a filter's own button, "…". Never a button of another name
+ * from elsewhere on the page.
+ */
+function refocus(row: HTMLElement | null, own: string, title: string, place: number) {
+  // Nothing is laid out in a test's document.
+  const flat = document.body.getClientRects().length === 0;
+  const seen = (el: Element) => el.isConnected && (flat || el.getClientRects().length > 0);
+  const at = document.activeElement;
+  if (at && at !== document.body && seen(at)) return;
+  const all = [...(row ?? document).querySelectorAll<HTMLElement>("[data-row-panel]")];
+  const named = all.filter((el) => el.dataset.rowPanel === title);
+  let to = named.find((el) => el.dataset.rowOf === own && seen(el)) ?? (named[place] && seen(named[place]) ? named[place] : undefined);
+  if (!to && row) {
+    const list = all.filter(seen);
+    to =
+      named.find(seen) ??
+      list.find((el) => el.hasAttribute("data-row-filter")) ??
+      list.find((el) => el.closest("[data-row-own]")) ??
+      list.find((el) => el.hasAttribute("data-row-more")) ??
+      list[0];
+  }
+  to?.focus({ preventScroll: true });
 }
 
 /** What a button in the control row opens: under the button, and from the bottom on a phone. Internal to the row's parts. */
@@ -32,16 +62,30 @@ export function RowPanel({ trigger, title, open, onOpenChange, action, children,
   // The popover and the sheet are two parts. The one taking over starts closed: one swapped in while open and closed
   // at once never finishes closing, and its backdrop would stay over the page.
   const shown = open && was === phone;
+  // Closed, or taken away with its button, by a crossing: the keyboard keeps its place.
+  const own = React.useId();
+  const row = React.useContext(RowElement);
+  React.useEffect(() => {
+    if (!open) return;
+    const narrow = isPhone();
+    // Two of a name, two date pickers, are told apart by the panel's own mark on its button.
+    const named = [...(row?.current ?? document).querySelectorAll<HTMLElement>("[data-row-panel]")].filter((el) => el.dataset.rowPanel === title);
+    const place = Math.max(0, named.findIndex((el) => el.dataset.rowOf === own));
+    return () => {
+      if (isPhone() !== narrow) requestAnimationFrame(() => refocus(row?.current ?? null, own, title, place));
+    };
+  }, [open, row, title, own]);
+  const named = React.cloneElement(trigger, { "data-row-panel": title, "data-row-of": own } as object);
   if (!phone) {
     return (
-      <Popover trigger={trigger} aria-label={title} open={shown} onOpenChange={onOpenChange} initialFocus={initialFocus} className={className} {...popover}>
+      <Popover trigger={named} aria-label={title} open={shown} onOpenChange={onOpenChange} initialFocus={initialFocus} className={className} {...popover}>
         {children}
       </Popover>
     );
   }
   return (
     <D.Root open={shown} onOpenChange={onOpenChange}>
-      <D.Trigger ref={hostRef} render={trigger} />
+      <D.Trigger ref={hostRef} render={named} />
       <D.Portal container={host}>
         <D.Backdrop className="fixed inset-0 z-50 bg-black/40 transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
         <D.Popup

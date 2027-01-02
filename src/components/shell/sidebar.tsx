@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../../lib/cn";
 import { Tooltip, TooltipProvider } from "../tooltip";
+import { useAppLink } from "../../lib/app-link";
 
 /**
  * The left nav sidebar: recessed gray, sticky under the top bar, rounding its
@@ -321,7 +322,8 @@ export function SidebarItem({
   );
   const [open, setOpen] = useOpenState(openProp, defaultOpen, active || childActive, onOpenChange);
   const indented = !collapsed && (indent || depth > 0);
-  const link = renderLink ?? sidebarRenderLink;
+  const appLink = useAppLink();
+  const link = renderLink ?? sidebarRenderLink ?? appLink;
 
   const withTooltip = (row: React.ReactNode, content: string) =>
     collapsed && React.isValidElement(row) ? (

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { AppLink } from "../lib/app-link";
 import { cn } from "../lib/cn";
 import { HScroll } from "./h-scroll";
 
@@ -149,7 +150,7 @@ export function KanbanCard({ href, onClick, title, meta, value, aside, note, not
         {note && <span className={cn("mt-2 block text-caption font-medium", noteTone === "red" ? "text-verdict-red" : "text-verdict-amber")}>{note}</span>}
       </>
     );
-  if (href) return <a href={href} onClick={onClick} className={cls} {...rest}>{body}</a>;
+  if (href) return <AppLink href={href} onClick={onClick} className={cls} {...rest}>{body}</AppLink>;
   if (onClick) return <button type="button" onClick={onClick} className={cn(cls, "w-full")} {...rest}>{body}</button>;
   return <div className={cls} {...rest}>{body}</div>;
 }

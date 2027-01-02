@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { AppLink } from "../lib/app-link";
 import { Drawer as Sheet } from "@base-ui/react/drawer";
 import { Popover as P } from "@base-ui/react/popover";
 import { CHANGE_TONE_CLASS, changeTone, type ChangeTone, type MetricDirection } from "../lib/change";
@@ -286,9 +287,9 @@ function MoveLine({ move, largest, unit, muted, className }: { move: FigureMove;
   return (
     <div className={className}>
       {move.href ? (
-        <a href={move.href} className="truncate rounded-xs outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+        <AppLink href={move.href} className="truncate rounded-xs outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
           {move.label}
-        </a>
+        </AppLink>
       ) : (
         <span className={cn("truncate", muted && "text-muted-foreground")}>{move.label}</span>
       )}

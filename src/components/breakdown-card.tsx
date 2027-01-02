@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { AppLink } from "../lib/app-link";
 import { cn } from "../lib/cn";
 import type { FigureChange, MetricDirection } from "../lib/change";
 import { formatCompact, formatFigure, type FigureUnit } from "../lib/figure-format";
@@ -169,7 +170,7 @@ const Ring = ({ pulse }: { pulse?: boolean }) => (
 function Name({ item, className }: { item: BreakdownCardItem; className?: string }) {
   const text = cn("min-w-0 truncate text-left", className);
   const press = "rounded-xs underline-offset-[3px] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring";
-  if (item.href) return <a href={item.href} className={cn(text, press)}>{item.label}</a>;
+  if (item.href) return <AppLink href={item.href} className={cn(text, press)}>{item.label}</AppLink>;
   if (item.onOpen) return <button type="button" onClick={item.onOpen} className={cn(text, press)}>{item.label}</button>;
   return <span className={text}>{item.label}</span>;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { AppLink } from "../lib/app-link";
 import { cn } from "../lib/cn";
 import { useFitTiles } from "../lib/fit-tiles";
 import { Card } from "./card";
@@ -246,7 +247,7 @@ export function StatCard({
         />
       )}
       {link && (
-        <a
+        <AppLink
           href={link}
           aria-label={typeof label === "string" ? `Open ${label}` : "Open report"}
           className="absolute inset-0 z-[1] rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"

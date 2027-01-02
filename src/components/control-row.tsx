@@ -11,10 +11,11 @@ import { downloadCsv, downloadPdf } from "./data-table/export";
 import { Glyph } from "./glyphs";
 import { Input } from "./input";
 import { Menu, MenuItem, MenuRadioGroup, MenuRadioItem } from "./menu";
-import { RowPanel } from "./row-panel";
+import { RowElement, RowPanel } from "./row-panel";
 import { SegmentedControl } from "./segmented-control";
 import { Tooltip } from "./tooltip";
 import { useHydrated, usePhone } from "../lib/use-phone";
+import { useAppLink } from "../lib/app-link";
 
 export interface ControlRowProps {
   /** The page name, for screen readers only (a visually hidden <h1>). Leave it out where the bar above already has one. */
@@ -235,6 +236,7 @@ export function ControlRow({ title, lead, search, period, filter, compare, more,
     </FoldMenu>
   );
   return (
+    <RowElement.Provider value={row}>
     <div ref={row} className={cn("flex w-full min-w-0 min-h-9 flex-wrap items-center gap-2", className)}>
       {title != null && title !== "" && <h1 className="sr-only">{title}</h1>}
       {lead && <div className={cn("min-w-0 max-w-full max-sm:order-first max-sm:w-full", fill)}>{lead}</div>}
@@ -264,6 +266,7 @@ export function ControlRow({ title, lead, search, period, filter, compare, more,
         </div>
       )}
     </div>
+    </RowElement.Provider>
   );
 }
 
@@ -391,6 +394,12 @@ export interface FilterMenuGroup {
    * Does nothing with `freeText`, where the options are only suggestions.
    */
   allIsNone?: boolean;
+  /**
+   * What is on before anyone has chosen, for a page that does not open on everything: "Open". Pass it in `value` too.
+   * While the picks are exactly these they are ticked, but not counted and have no tag. Clear all, Clear and a tag's
+   * × go back to them.
+   */
+  defaultValue?: string[];
 }
 
 export interface FilterMenuToggle {
@@ -414,8 +423,17 @@ export interface FilterMenuProps {
 /** How many are on in one group. A range is one, however many of its ends are set. */
 const countOf = (group: FilterMenuGroup, value: Record<string, string[]>) => {
   const picked = value[group.key] ?? [];
+  const usual = group.defaultValue;
+  // A range is its two ends in order; a list is the same in any order.
+  if (usual) {
+    const same = usual.length === picked.length && usual.every((v, i) => (group.range ? picked[i] === v : picked.includes(v)));
+    // Anything else counts, everything shown (nothing picked) too: otherwise there is no way back.
+    return same ? 0 : group.range ? 1 : Math.max(1, picked.length);
+  }
   return group.range ? (picked.some(Boolean) ? 1 : 0) : picked.length;
 };
+/** What a group goes back to. */
+const cleared = (group: FilterMenuGroup) => group.defaultValue ?? [];
 const pickedIn = (groups: FilterMenuGroup[], value: Record<string, string[]>) => groups.reduce((sum, g) => sum + countOf(g, value), 0);
 
 const rangeEnd = (kind: "date" | "number", end: string) => {
@@ -426,8 +444,8 @@ const rangeEnd = (kind: "date" | "number", end: string) => {
 const rangeText = (kind: "date" | "number", [from = "", to = ""]: string[]) =>
   from && to ? `${rangeEnd(kind, from)} to ${rangeEnd(kind, to)}` : from ? `from ${rangeEnd(kind, from)}` : `to ${rangeEnd(kind, to)}`;
 
-/** Without these groups' picks. The others stay. */
-const without = (value: Record<string, string[]>, groups: FilterMenuGroup[]) => ({ ...value, ...Object.fromEntries(groups.map((g) => [g.key, []])) });
+/** These groups as they were before anyone chose. The others stay. */
+const without = (value: Record<string, string[]>, groups: FilterMenuGroup[]) => ({ ...value, ...Object.fromEntries(groups.map((g) => [g.key, cleared(g)])) });
 
 function Count({ n, className }: { n: number; className?: string }) {
   return <span className={cn("inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-micro font-semibold leading-none tabular-nums text-background", className)}>{n}</span>;
@@ -657,6 +675,7 @@ function FilterOptions({ group, picked, onPick, search }: { group: FilterMenuGro
 function FilterSelect({ group, picked, onPick }: { group: FilterMenuGroup; picked: string[]; onPick: (next: string[]) => void }) {
   const [open, setOpen] = React.useState(false);
   const search = React.useRef<HTMLInputElement>(null);
+  const on = countOf(group, { [group.key]: picked });
   return (
     <RowPanel
       open={open}
@@ -666,16 +685,16 @@ function FilterSelect({ group, picked, onPick }: { group: FilterMenuGroup; picke
       initialFocus={search}
       className="w-60 p-1.5"
       trigger={
-        <Button variant="outline" aria-label={picked.length ? `${group.label}, ${picked.length} on` : group.label} className={TRIGGER}>
+        <Button variant="outline" aria-label={on ? `${group.label}, ${on} on` : group.label} className={TRIGGER}>
           {group.label}
           <Glyph name="down" size={12} className="text-muted-foreground" />
         </Button>
       }
     >
       {group.range ? <FilterRange group={{ ...group, range: group.range }} picked={picked} onPick={onPick} /> : <FilterOptions group={group} picked={picked} onPick={onPick} search={search} />}
-      {picked.length > 0 && (
+      {on > 0 && (
         <div className="-mx-1.5 mt-1.5 flex justify-end border-t border-border px-1.5 pt-1.5">
-          <Button variant="outline" size="sm" onClick={() => onPick([])}>
+          <Button variant="outline" size="sm" onClick={() => onPick(cleared(group))}>
             Clear
           </Button>
         </div>
@@ -737,20 +756,23 @@ export function FilterTags({ groups, value, onValueChange }: FilterTagsProps) {
   return (
     <>
       {on.map((g) => {
-        const names = value[g.key].map((v) => g.options.find((o) => o.value === v)?.label ?? v);
-        const text = g.range ? rangeText(g.range, value[g.key]) : names.length > 2 ? `${names.slice(0, 2).join(", ")} +${names.length - 2}` : names.join(", ");
+        const picked = value[g.key] ?? [];
+        const names = picked.map((v) => g.options.find((o) => o.value === v)?.label ?? v);
+        // Nothing picked where the page opens on a choice: everything shows.
+        const text = !picked.some(Boolean) ? "All" : g.range ? rangeText(g.range, picked) : names.length > 2 ? `${names.slice(0, 2).join(", ")} +${names.length - 2}` : names.join(", ");
         return (
           <span key={g.key} title={!g.range && names.length > 2 ? names.join(", ") : undefined} className="inline-flex h-11 max-w-full items-center rounded-md bg-muted pl-3 text-body sm:h-9 sm:max-w-80">
             <span className="mr-1.5 shrink-0 text-muted-foreground">{g.label}</span>
             <span className="min-w-0 truncate font-medium">{text}</span>
-            <button type="button" aria-label={`Remove ${g.label} filter`} onClick={() => onValueChange({ ...value, [g.key]: [] })} className="grid h-full w-9 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:w-8">
+            <button type="button" aria-label={`Remove ${g.label} filter`} onClick={() => onValueChange({ ...value, [g.key]: cleared(g) })} className="grid h-full w-9 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:w-8">
               <Glyph name="close" />
             </button>
           </span>
         );
       })}
       {on.length > 1 && (
-        <Button variant="ghost" className="px-2 text-muted-foreground" onClick={() => onValueChange(without(value, groups))}>
+        // A phone has "Clear all" in the Filter menu, and this alone would take its own line.
+        <Button variant="ghost" className="px-2 text-muted-foreground max-sm:hidden" onClick={() => onValueChange(without(value, groups))}>
           Clear
         </Button>
       )}
@@ -915,6 +937,8 @@ export interface SegmentedNavItem {
  * browser's back button works. Pass the app's own link with `renderLink`.
  */
 export function SegmentedNav({ items, "aria-label": ariaLabel, renderLink, className }: { items: SegmentedNavItem[]; "aria-label": string; renderLink?: (props: { href: string; className: string; children: React.ReactNode; "aria-current"?: "page"; title?: string; onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void }) => React.ReactElement; className?: string }) {
+  const appLink = useAppLink();
+  const draw = renderLink ?? appLink;
   return (
     <nav aria-label={ariaLabel} className={cn("inline-flex h-11 max-w-full items-stretch gap-0.5 overflow-x-auto rounded-md border border-input bg-muted p-0.5 [scrollbar-width:none] sm:h-9", className)}>
       {items.map(({ href, label, active, title, onClick }) => {
@@ -929,7 +953,7 @@ export function SegmentedNav({ items, "aria-label": ariaLabel, renderLink, class
           ),
           children: label,
         };
-        return <React.Fragment key={href}>{renderLink ? renderLink(props) : <a {...props} />}</React.Fragment>;
+        return <React.Fragment key={href}>{draw ? draw(props) : <a {...props} />}</React.Fragment>;
       })}
     </nav>
   );

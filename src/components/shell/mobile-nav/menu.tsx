@@ -4,6 +4,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { ChevronIcon, CloseIcon } from "./icons";
 import { idPart } from "./id-part";
 import type { MobileNavLinkProps, MobileNavRenderLink } from "./types";
+import { useAppLink } from "../../../lib/app-link";
 
 export interface MobileMenuChild {
   id: string;
@@ -71,10 +72,11 @@ const badgeText = (badge: MobileMenuGroup["badge"]) => {
  * another container (a showcase page, a test).
  */
 export function MobileMenuBody({ groups, renderLink, account, label = "Menu", closeLabel = "Close menu", disabledLabel = "desktop only", onClose }: MobileMenuBodyProps) {
+  const appLink = useAppLink();
   const uid = React.useId();
   const [toggled, setToggled] = React.useState<Record<string, boolean>>({});
   const isExpanded = (group: MobileMenuGroup) => toggled[group.id] ?? group.defaultExpanded ?? Boolean(group.children?.some(child => child.current));
-  const link = (item: MobileMenuLink, props: MobileNavLinkProps) => renderLink ? renderLink(item, props) : <a {...props} />;
+  const link = (item: MobileMenuLink, props: MobileNavLinkProps) => renderLink ? renderLink(item, props) : appLink ? appLink(props) : <a {...props} />;
   const navigate = onClose ? () => onClose() : undefined;
   const badge = (value: MobileMenuGroup["badge"]) => { const text = badgeText(value); return text ? <span className="curv-mobile-menu-badge">{text}</span> : null; };
   /** A desktop-only row cannot be focused or followed, but it is still announced: a link that is unavailable, with the reason. */

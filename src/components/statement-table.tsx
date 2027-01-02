@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { AppLink } from "../lib/app-link";
 import { cn } from "../lib/cn";
 import { CHANGE_TONE_CLASS, type ChangeTone, type MetricDirection } from "../lib/change";
 import { formatDifference, formatFigure, type FigureUnit } from "../lib/figure-format";
@@ -569,9 +570,9 @@ export function StatementTable({
         {body}
       </button>
     ) : cell?.href ? (
-      <a href={cell.href} aria-label={name} className={cn(box, press)}>
+      <AppLink href={cell.href} aria-label={name} className={cn(box, press)}>
         {body}
-      </a>
+      </AppLink>
     ) : (
       <span className={box}>{body}</span>
     );

@@ -6,6 +6,7 @@ import { cn } from "../../lib/cn";
 import { CheckIcon, DotsIcon, SearchIcon } from "./mobile-content/shared";
 import type { MobileNavLinkProps } from "./mobile-nav/types";
 import { useTitleSwitcher } from "./mobile-nav/switcher";
+import { useAppLink } from "../../lib/app-link";
 
 type Breakpoint = "md" | "lg";
 const Chevron = ({ back = false }: { back?: boolean }) => <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7"><path d={back ? "m14 5-7 7 7 7" : "m9 5 7 7-7 7"} /></svg>;
@@ -52,6 +53,7 @@ export type MobileHeaderProps = MobileHeaderBase & (
  * search circle, the Ask orb and, on records, a ⋯ button. Nothing else. App adapters own history and permissions.
  */
 export function MobileHeader({ title, context, action, onBack, backLabel = "Back", onTitleClick, switcher, switcherLabel = "Pages", renderLink, recordId, onSearch, searchLabel = "Search", ask, onMore, moreLabel = "More actions", breakpoint = "md" }: MobileHeaderProps) {
+  const appLink = useAppLink();
   const pages = switcher && switcher.length > 0 ? switcher : undefined;
   const { open, setOpen, listId, root, trigger, choose, pending, isCurrent } = useTitleSwitcher(pages);
   const text = recordId ?? title ?? "";
@@ -72,7 +74,7 @@ export function MobileHeader({ title, context, action, onBack, backLabel = "Back
         {pages.map(item => {
           const current = isCurrent(item);
           const props: MobileNavLinkProps = { href: item.href, className: "curv-mobile-header-page", "aria-current": current ? "page" : undefined, onClick: () => setOpen(false), children: <><span>{item.label}</span>{current && <CheckIcon />}</> };
-          return <li key={item.id} data-page={item.id} data-pending={item.id === pending ? "true" : undefined}>{renderLink ? renderLink(item, props) : <a {...props} />}</li>;
+          return <li key={item.id} data-page={item.id} data-pending={item.id === pending ? "true" : undefined}>{renderLink ? renderLink(item, props) : appLink ? appLink(props) : <a {...props} />}</li>;
         })}
       </ul>
     </nav>}
@@ -127,6 +129,8 @@ export interface MobileRecordRowProps {
 }
 /** A single record target. Secondary entity links belong in the opened record. */
 export function MobileRecordRow({ title, subtitle, value, layout = "default", status, statusTone, meta, exception, exceptionLabel, href, onClick, renderLink }: MobileRecordRowProps) {
+  const appLink = useAppLink();
+  const draw = renderLink ?? appLink;
   let children: React.ReactNode;
   if (layout === "amount") {
     const line = meta ?? subtitle;
@@ -146,7 +150,7 @@ export function MobileRecordRow({ title, subtitle, value, layout = "default", st
   // The layout is in the class as well as `data-layout`: a link adapter that forwards only `className` (the old contract) keeps the layout.
   const className = layout === "amount" ? "curv-mobile-record curv-mobile-record-layout-amount" : layout === "oneLine" ? "curv-mobile-record curv-mobile-record-layout-one-line" : "curv-mobile-record";
   const layoutAttr = layout === "default" ? undefined : layout;
-  if (href) return <>{renderLink ? renderLink({ href, className, children, ...(layoutAttr ? { "data-layout": layoutAttr } : {}) }) : <a href={href} className={className} data-layout={layoutAttr}>{children}</a>}</>;
+  if (href) return <>{draw ? draw({ href, className, children, ...(layoutAttr ? { "data-layout": layoutAttr } : {}) }) : <a href={href} className={className} data-layout={layoutAttr}>{children}</a>}</>;
   if (onClick) return <button type="button" className={className} data-layout={layoutAttr} onClick={onClick}>{children}</button>;
   return <div className={className} data-layout={layoutAttr}>{children}</div>;
 }

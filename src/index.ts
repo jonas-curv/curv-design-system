@@ -306,3 +306,5 @@ export { useMobileViewportStyle } from "./components/shell/mobile-command";
 // functions with no React, in files with no directive: import them from here when a server component needs them.
 export { mobileButtonClassName, type MobileButtonStyle, type MobileButtonVariant } from "./components/shell/mobile-content/button-class";
 export { mobileAvatarColor } from "./components/shell/mobile-content/avatar";
+
+export { LinkProvider, useAppLink, type AppLinkProps, type AppRenderLink } from "./lib/app-link";
