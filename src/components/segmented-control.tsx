@@ -76,7 +76,8 @@ export function SegmentedControl({
           aria-label={it["aria-label"]}
           title={it.title ?? it["aria-label"]}
           className={cn(
-            "group inline-flex select-none items-center justify-center gap-1.5 rounded-sm px-3 font-medium outline-none transition-colors",
+            // A switch that fills a phone's row gives each option its share of it.
+            "group inline-flex select-none items-center justify-center gap-1.5 rounded-sm px-3 font-medium outline-none transition-colors max-sm:grow",
             "text-muted-foreground hover:text-foreground",
             "data-[checked]:bg-card data-[checked]:text-foreground data-[checked]:shadow-sm",
             "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0",
