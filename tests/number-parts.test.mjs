@@ -1536,3 +1536,45 @@ test('a chart without a height of its own grows on a wide screen, one with a hei
     assert.equal((await mount(h(part, { series, xLabels: ['a', 'b'], height: 120 }))).querySelector('[data-plot-probe]'), null);
   }
 });
+
+test('a second line under a tile is part of its button and is read out', async () => {
+  const items = [
+    { key: 'r', label: 'Revenue', value: 100, under: { label: 'Expected', value: 4200, change: ds.changeOf(-2) } },
+    { key: 'o', label: 'Orders', value: 5, unit: 'number' },
+  ];
+  const c = await mount(h(ds.SelectorTiles, { items, selected: ['r'], onSelectedChange() {}, max: 1 }));
+  const [first, second] = c.querySelectorAll('button');
+  assert.match(text(first), /Expected \$4,200 ?Down 2\.0%/);
+  assert.match(first.className, /justify-start/);
+  assert.match(second.className, /justify-start/, 'the tile without one stays level');
+  assert.equal(second.querySelector('[data-under]'), null);
+  const plain = renderToString(h(ds.SelectorTiles, { items: [items[1]], selected: ['o'], onSelectedChange() {} }));
+  assert.doesNotMatch(plain, /justify-start|data-under/);
+});
+
+test('an expected part of a line is round dots with one solid dot where the actual line ends', async () => {
+  const props = { label: 'x', periods: ['a', 'b', 'c', 'd'], open: [2, 3], metric: { label: 'x', values: [1, 2, null, null], previous: [1, 1, 1, 1], expected: [null, null, 3, 4] } };
+  const c = await mount(h(ds.NumberChart, props));
+  assert.equal(c.querySelectorAll('path[stroke-dasharray="0.1 5.5"]').length, 1);
+  assert.equal(c.querySelectorAll('path[stroke-dasharray="3 5"]').length, 1, 'the earlier period stays dashed');
+  assert.equal(c.querySelectorAll('[data-reached]').length, 1);
+  assert.equal(c.querySelectorAll('span[style*="solid"]').length, 0, 'no circle on the periods to come');
+  const toDate = await mount(h(ds.NumberChart, { label: 'x', periods: ['a', 'b'], open: 1, metric: { label: 'x', values: [1, 2] } }));
+  assert.equal(toDate.querySelector('[data-reached]'), null);
+  assert.ok(toDate.querySelector('span[style*="solid"]'), 'an open period with nothing expected keeps its hollow dot');
+});
+
+test('a channel has one decorative mark, and a product row its photo or a package', async () => {
+  for (const channel of ['shopify', 'amazon', 'tiktok', 'meta', 'google-ads', 'giddyup', 'shop', 'other']) {
+    assert.match(renderToString(h(ds.ChannelMark, { channel })), new RegExp(`aria-hidden="true" data-channel="${channel}"`));
+  }
+  const c = await mount(h('div', null,
+    h(ds.NameCell, { name: 'Shopify', mark: h(ds.ChannelMark, { channel: 'shopify' }) }),
+    h(ds.NameCell, { name: 'Desk lamp', photo: '/lamp.png' }),
+    h(ds.NameCell, { name: 'Chair', photo: null }),
+  ));
+  assert.equal(c.querySelector('img').getAttribute('alt'), '');
+  assert.equal(c.querySelectorAll('[data-photo="none"] svg').length, 1);
+  await act(async () => { c.querySelector('img').dispatchEvent(new Event('error')); });
+  assert.equal(c.querySelectorAll('[data-photo="none"] svg').length, 2);
+});

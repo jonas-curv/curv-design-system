@@ -4,6 +4,8 @@ export { cn, curvTailwindMergeConfig } from "./lib/cn";
 export { Card, type CardProps } from "./components/card";
 export { Button, buttonClasses, type ButtonProps } from "./components/button";
 export { Avatar, AvatarGroup, type AvatarProps, type AvatarGroupProps } from "./components/avatar";
+export { ChannelMark, type ChannelMarkProps, type Channel } from "./components/channel-mark";
+export { NameCell, type NameCellProps } from "./components/name-cell";
 export { TopicIcon, TopicPerson, type TopicIconProps, type TopicPersonProps } from "./components/topic-icon";
 export { TOPICS, topicLook, type Topic, type TopicState, type TopicTone } from "./lib/topics";
 export { Badge, type BadgeProps } from "./components/badge";
@@ -57,6 +59,7 @@ export {
   useSeriesColors,
   type SelectorTilesProps,
   type SelectorTile,
+  type SelectorTileUnder,
   type SummaryTilesProps,
   type SummaryTile,
   type SummaryTileNote,

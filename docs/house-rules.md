@@ -161,6 +161,11 @@ One page, five widths. Look at each of them before a page ships: a page that is 
 | The open month | Named with its days ("Dec 1–29") and compared over the same days. A late source is named with the days it really covers. Missing is a gap or "Unavailable", never 0. |
 | Line, columns or by channel | Each is that kind of chart and nothing else. A line chart has only lines. Columns and by channel have only columns: a second figure is a slimmer gray column beside the first, never a line across it. |
 | Two figures in one chart | Two in dollars share one scale, so their sizes compare. Anything else keeps its own. |
+| What a day is expected to end at | A second line in its tile (`under` on a `SelectorTiles` item), never a tile of its own. |
+| The expected part of a line | Dotted in the line's color, no point on each period, one solid dot where what is there ends (`NumberChart`, `expected` with `open`). |
+| Channel and platform rows | Carry their logo: `NameCell` with `ChannelMark`. |
+| Product rows | Carry their photo: `NameCell` with `photo`. |
+| A table of channels or products | Ends in a Total. Tables that stand under each other line their columns up. |
 | What a figure means | `meaning` on the tile: shown on hover, on focus and on a tap of the name. No "i" icon. |
 | The view switch | In the chart's card, right above the plot, never up in the page's control row. It reads line, columns, by channel. It remembers each person's last pick on that page. Until they pick, the page opens on the line, unless the page has a view of its own (Profit Hub: by channel). |
 | The line | Blue, with a soft blue fill. A second figure is a gray line, no fill. |

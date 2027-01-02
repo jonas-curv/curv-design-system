@@ -824,3 +824,7 @@ The house rules, the tools to apply them and nothing renamed or removed.
 **New:** `docs/house-rules.md`; `PageContainer align="start"` (default
 unchanged); `scripts/consistency-codemod.mjs` and `scripts/install-skills.mjs`;
 rules for statuses and screen sizes. Then follow *Bring an app up to date* above.
+
+## Upgrading to 0.31.0
+
+Added, nothing to change for pages that do not ask: `under` on a `SelectorTiles` item, `ChannelMark` and `NameCell`. One change in the line view: where an open period has an `expected` figure, that part is drawn in round dots without a point on each period, the fill ends where what is there ends, and a solid dot marks that place.

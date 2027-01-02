@@ -44,7 +44,10 @@ export interface NumberChartMetric {
   previous?: ChartValues | null;
   /** The plan: a mark across each column, a thin ink line in the line view. */
   plan?: ChartValues | null;
-  /** Where a period that is still open will land. Drawn hatched, up from what is there so far. */
+  /**
+   * Where a period that is still open will land. Columns: hatched, up from what is there so far. Line view: a dotted
+   * line in the figure's color with no point on each period, and one solid dot where the line of what is there ends.
+   */
   expected?: ChartValues | null;
   /** What the figure is made of, bottom to top in `view="stacked"`, and in that order on the card. */
   parts?: NumberChartPart[];
@@ -1040,6 +1043,12 @@ export function NumberChart({
     const last = lastIndex(values);
     // At rest the line is plain, unless the page asked for its points or its last value.
     const dotAt = active ?? ((points || ends.length > 0) && last >= 0 ? last : null);
+    // Periods with an expected figure are dotted and have no points of their own. The line of what is there ends in one dot.
+    const landing = (i: number) => isOpen(i) && known(at(metric.expected, i));
+    const ahead = [...openAt].some(landing);
+    const reached = ahead ? lastIndex(metric.values.map((v, i) => (isOpen(i) ? null : v))) : -1;
+    // The fill is under what is there, not under what is still expected.
+    const areas = ahead ? lineRuns(values.map((v, i) => (landing(i) ? null : v)), x, y) : main;
     return (
       <>
         <svg className={SVG_CLASS} viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -1053,7 +1062,7 @@ export function NumberChart({
                 </linearGradient>
               </defs>
               {/* One run at a time, so a gap in the line is a gap in the fill. */}
-              {main.map((run, i) => run.length > 1 && <path key={i} data-area d={`${roundedPath(run)}L${run[run.length - 1].x} ${base}L${run[0].x} ${base}Z`} fill={`url(#${fillId})`} />)}
+              {areas.map((run, i) => run.length > 1 && <path key={i} data-area d={`${roundedPath(run)}L${run[run.length - 1].x} ${base}L${run[0].x} ${base}Z`} fill={`url(#${fillId})`} />)}
             </>
           )}
           {metric.previous && lineRuns(metric.previous, x, y).map((run, i) => <path key={i} d={roundedPath(run)} {...LINE} stroke={PREVIOUS_LINE} strokeWidth={1.75} strokeDasharray="3 5" />)}
@@ -1063,7 +1072,8 @@ export function NumberChart({
             return (
               <React.Fragment key={i}>
                 {solid.length > 0 && <path d={roundedPath(solid)} {...LINE} stroke={tint} strokeWidth={2.25} />}
-                {dashed.length > 1 && <path d={roundedPath(dashed)} {...LINE} stroke={tint} strokeWidth={2.25} strokeDasharray="1 5" />}
+                {/* Round dots, so it never reads as the dashed gray line of the earlier period. */}
+                {dashed.length > 1 && <path d={roundedPath(dashed)} {...LINE} stroke={tint} strokeWidth={ahead ? 2.5 : 2.25} strokeDasharray={ahead ? "0.1 5.5" : "1 5"} />}
               </React.Fragment>
             );
           })}
@@ -1078,7 +1088,8 @@ export function NumberChart({
         )}
         {active != null && known(at(metric.previous, active)) && <Dot x={x(active)} y={y(at(metric.previous, active)!)} color={PREVIOUS_LINE} />}
         {active != null && known(at(metric.plan, active)) && <Dot x={x(active)} y={y(at(metric.plan, active)!)} color={INK} />}
-        {[...openAt].map((i) => i !== dotAt && known(at(values, i)) && <Dot key={i} x={x(i)} y={y(at(values, i)!)} color={tint} hollow faded={faded(i)} />)}
+        {[...openAt].map((i) => i !== dotAt && !landing(i) && known(at(values, i)) && <Dot key={i} x={x(i)} y={y(at(values, i)!)} color={tint} hollow faded={faded(i)} />)}
+        {reached >= 0 && reached !== dotAt && <span data-reached="" className="contents"><Dot x={x(reached)} y={y(at(values, reached)!)} color={tint} faded={faded(reached)} /></span>}
         {/* The dot under the pointer is at full strength, as its card reads it. */}
         {dotAt != null && known(at(values, dotAt)) && <Dot x={x(dotAt)} y={y(at(values, dotAt)!)} color={tint} hollow={isOpen(dotAt)} faded={dotAt !== active && faded(dotAt)} />}
       </>

@@ -34,6 +34,16 @@ const INK: SeriesColor = "var(--foreground)";
 const FIGURE = "text-section font-semibold leading-[26px] tracking-tight tabular-nums @min-[356px]:text-lg @min-[356px]:leading-[26px] @min-[540px]:text-title @min-[540px]:leading-[26px]";
 const FIGURE_LINE = "flex flex-wrap items-baseline gap-x-1.5 @min-[540px]:gap-x-2";
 
+export interface SelectorTileUnder {
+  label: string;
+  /** In full. Null prints a dash. */
+  value: number | null;
+  /** Default `"money"`. */
+  unit?: FigureUnit;
+  digits?: number;
+  change?: FigureChange | null;
+}
+
 export interface SelectorTile {
   key: string;
   label: string;
@@ -59,6 +69,8 @@ export interface SelectorTile {
   changeUnit?: ChangeUnit;
   /** A change that is already worked out, in place of `previous`. */
   change?: FigureChange | null;
+  /** A small second line under the figure, part of the same button: "Expected $4,200 ▼ 2.0%". */
+  under?: SelectorTileUnder;
   /** Why there is no figure, in a word or two: "Month still open". */
   reason?: string;
   /** The reason in full, on hover. */
@@ -166,6 +178,8 @@ export function SelectorTiles({ items, selected: given, onSelectedChange, max = 
               className={cn(
                 "relative flex min-w-0 flex-col items-stretch overflow-hidden whitespace-nowrap rounded-sm pb-2 pl-3 pr-1 pt-2 text-left @min-[540px]:pr-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
                 dense && "@min-[1200px]:pl-2 @min-[1200px]:pr-1",
+                // A button centers what it holds: beside a taller tile every figure stays level.
+                items.some((i) => i.under) && "justify-start",
                 on ? "bg-muted" : !item.disabled && !spent && "hover:bg-muted/50",
                 spent && !item.disabled && "aria-disabled:cursor-default aria-disabled:opacity-100",
               )}
@@ -214,6 +228,7 @@ export function SelectorTiles({ items, selected: given, onSelectedChange, max = 
                 )}
               </span>
               {busy ? <NotesLoading count={item.notes?.length ?? 0} /> : !missing && <Notes notes={item.notes} />}
+              {item.under && (busy ? <NotesLoading count={1} /> : <Under under={item.under} />)}
               {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5" style={{ background: color }} />}
             </button>
           );
@@ -257,6 +272,17 @@ export function SelectorTiles({ items, selected: given, onSelectedChange, max = 
         })}
       </div>
     </div>
+  );
+}
+
+/** The tile's second line. The change drops under a figure that leaves it no room; nothing is cut. */
+function Under({ under }: { under: SelectorTileUnder }) {
+  const missing = under.value == null || !Number.isFinite(under.value);
+  return (
+    <span data-under="" className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-caption tabular-nums text-muted-foreground">
+      <span data-fit="">{`${under.label} ${missing ? EMPTY : formatFigure(under.value, under.unit, under.digits)} `}</span>
+      {!missing && under.change && <ChangeFigure change={under.change} look="text" />}
+    </span>
   );
 }
 
