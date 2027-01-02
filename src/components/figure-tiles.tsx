@@ -182,6 +182,7 @@ export function SelectorTiles({ items, selected: given, onSelectedChange, max = 
                 items.some((i) => i.under) && "justify-start",
                 on ? "bg-muted" : !item.disabled && !spent && "hover:bg-muted/50",
                 spent && !item.disabled && "aria-disabled:cursor-default aria-disabled:opacity-100",
+                !item.disabled && !spent && (item.mark == null && !item.meaning ? "curv-press" : "curv-press-target"),
               )}
             >
               <span className={cn("flex items-center gap-2 text-body leading-[18px]", on ? "font-medium text-foreground" : "text-muted-foreground")}>
@@ -247,7 +248,7 @@ export function SelectorTiles({ items, selected: given, onSelectedChange, max = 
           if (item.mark == null && !item.meaning) return whole;
           // Also while it loads, or the button would be a new one and lose the focus. The same lines again, unseen and out of the way, so the mark lands in the gap the button leaves for it.
           return (
-            <div key={item.key} className="relative grid min-w-0">
+            <div key={item.key} className={cn("relative grid min-w-0", !item.disabled && !spent && "curv-press-host")}>
               {whole}
               {item.meaning && (
                 // The name again, over the tile's own: a button cannot stand inside a button.
@@ -423,7 +424,7 @@ export function SummaryTiles({ items, selected, onSelect, loading, className, "a
               aria-pressed={on}
               disabled={item.disabled}
               onClick={() => onSelect(item.key)}
-              className={cn(shared, on && "bg-muted", "outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none")}
+              className={cn(shared, on && "bg-muted", item.mark == null && !item.meaning ? "curv-press" : "curv-press-target", "outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none")}
             >
               {body}
             </button>
@@ -443,7 +444,7 @@ export function SummaryTiles({ items, selected, onSelect, loading, className, "a
           if (item.mark == null && !item.meaning) return whole;
           // As in SelectorTiles: the same line again, unseen, so the mark lands in the gap the tile leaves for it.
           return (
-            <div key={item.key} className="relative grid min-w-0">
+            <div key={item.key} className={cn("relative grid min-w-0", onSelect && !item.disabled && "curv-press-host")}>
               {whole}
               {item.meaning && (
                 // eslint-disable-next-line curv/no-odd-spacing -- the tile's own insets, so the name lies on the name

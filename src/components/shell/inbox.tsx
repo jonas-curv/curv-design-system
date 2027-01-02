@@ -164,9 +164,10 @@ export function InboxRow({ icon, title, meta, unread, time, actions, action, hre
       {meta ? <span className="block truncate text-caption text-muted-foreground">{meta}</span> : null}
     </>
   );
-  const body = "min-w-0 flex-1 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const opens = !!(href || onOpen);
+  const body = "curv-press-target min-w-0 flex-1 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring";
   return (
-    <li {...rest} className={cn("group relative px-4 py-2 transition-colors hover:bg-accent/50 focus-within:bg-accent/50", className)}>
+    <li {...rest} data-press={opens ? "row" : undefined} className={cn(opens && "curv-press-host", "group relative px-4 py-2 transition-colors hover:bg-accent/50 focus-within:bg-accent/50", className)}>
       <div className={cn("flex items-center gap-3", stack && "max-sm:flex-wrap max-sm:gap-y-2")}>
         {icon}
         {href ? (
@@ -174,7 +175,7 @@ export function InboxRow({ icon, title, meta, unread, time, actions, action, hre
         ) : onOpen ? (
           <button {...openProps} type="button" onClick={onOpen} className={body}>{text}</button>
         ) : (
-          <div className={body}>{text}</div>
+          <div className="min-w-0 flex-1">{text}</div>
         )}
         {time ? (
           <span className={cn("flex shrink-0 items-center gap-1.5 text-caption text-muted-foreground", actions ? "group-focus-within:hidden group-hover:hidden [@media(hover:none)]:hidden" : undefined)}>

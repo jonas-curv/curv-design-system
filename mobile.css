@@ -935,6 +935,9 @@
 @media (prefers-reduced-motion: no-preference) {
   .curv-mobile-activity-card, .curv-mobile-hero-action, .curv-mobile-toolbar-button, .curv-mobile-toolbar-action > :is(button, a), .curv-mobile-chips-trailing > :is(button, a), .curv-mobile-button { transition: transform 120ms ease-out; }
   .curv-mobile-activity-card:active, .curv-mobile-hero-action:active, .curv-mobile-toolbar-button:active, .curv-mobile-toolbar-action > :is(button, a):active, .curv-mobile-chips-trailing > :is(button, a):active, .curv-mobile-button:not(:disabled, [aria-busy="true"]):active { transform: scale(0.97); }
+  /* A row or a card that opens something, as its buttons do. One that is lifted or carries a control being pressed stays. */
+  .curv-mobile-flat-row, .curv-mobile-kv-link, .curv-mobile-count-row:is(a, button) { transition: scale 120ms ease-out; }
+  .curv-mobile-flat-row:has(.curv-mobile-flat-link:active), .curv-mobile-kv-link:active, .curv-mobile-count-row:is(a, button):active, .curv-mobile-board-card:not([data-lifted="true"]):has(.curv-mobile-board-card-link:active) { scale: 0.98; }
   .curv-mobile-button[aria-busy="true"]::after { animation: curv-mobile-spin 0.8s linear infinite; }
   .curv-mobile-switch, .curv-mobile-switch-thumb { transition: background-color 160ms ease-out, transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
   @keyframes curv-mobile-spin { to { transform: rotate(360deg); } }

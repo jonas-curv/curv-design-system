@@ -119,9 +119,9 @@ const text = (el) => el.textContent.replace(/\s+/g, ' ').trim();
 
 test('a ListRow without the new options is drawn as before', () => {
   const html = renderToStaticMarkup(h(ds.ListRow, { href: '/a', title: 'A', meta: 'm', aside: 'Jan 8' }));
-  assert.equal(html, '<div class="relative flex min-h-11 items-center gap-3 border-b border-border/60 px-3 py-2 transition-colors last:border-b-0 sm:py-0 hover:bg-accent">'
+  assert.equal(html, '<div class="relative flex min-h-11 items-center gap-3 border-b border-border/60 px-3 py-2 transition-colors last:border-b-0 sm:py-0 hover:bg-accent curv-press-host" data-press="row">'
     + '<span class="flex min-w-0 flex-1 gap-x-2 max-sm:flex-col sm:items-baseline">'
-    + '<a href="/a" class="min-w-0 truncate text-left font-medium text-foreground outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">A</a>'
+    + '<a href="/a" class="min-w-0 truncate curv-press-target text-left font-medium text-foreground outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">A</a>'
     + '<span class="min-w-0 truncate text-muted-foreground max-sm:text-caption">m</span></span>'
     + '<span class="flex shrink-0 items-center gap-3 tabular-nums text-muted-foreground [&amp;_a:not(.fixed,.absolute)]:relative [&amp;_a:not(.fixed)]:z-[1] [&amp;_button:not(.fixed,.absolute)]:relative [&amp;_button:not(.fixed)]:z-[1]">Jan 8</span></div>');
 });

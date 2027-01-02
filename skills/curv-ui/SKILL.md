@@ -125,7 +125,7 @@ off-colour, or with a hand-rolled `bg-neutral-100` shell.*
      page/entity header sits *below* it, inner width per tab follows its level,
      see design-system.md → *Page tabs*. A table's **status/row filter is NOT a
      page tab** — it stays in the table toolbar via the `DataTable` `tabs` prop),
-     `SegmentedControl` (filter toggle *within* a view), `CommandPalette` (⌘K).
+     `SegmentedControl` (a switch *within* a view; words with counts over a list), `CommandPalette` (⌘K).
    - **Forms:** `Button` (has `loading`), `Input`, `Textarea`, `Select`,
      `MultiSelect`, `Checkbox`, `Radio`/`RadioGroup`, `Switch`, `Field`,
      `DateRangePicker`.

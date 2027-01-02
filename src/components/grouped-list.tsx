@@ -145,7 +145,7 @@ export function ListRow({ href, onClick, renderLink, checkbox, lead, title, meta
   // The title is the link and its area is the whole row, so a checkbox or a menu in the row stays its own control.
   const ink = dimmed ? "text-muted-foreground" : "text-foreground";
   const cut = wrap ? "break-words" : "truncate";
-  const stretch = cn("min-w-0", cut, "text-left font-medium", ink, "outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring");
+  const stretch = cn("min-w-0", cut, "curv-press-target text-left font-medium", ink, "outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring");
   const name = wrap ? <span className="line-clamp-2">{title}</span> : title;
   const marked = current ? ("true" as const) : undefined;
   // A row of two lines or more: everything lines up with the first one.
@@ -161,12 +161,14 @@ export function ListRow({ href, onClick, renderLink, checkbox, lead, title, meta
         tall && "items-start sm:py-2",
         wrap === "auto" && "sm:py-1",
         (href || onClick) && "hover:bg-accent",
+        (href || onClick) && !dragging && !rest.style?.transform && "curv-press-host",
         selected && "bg-accent",
         current && "shadow-[inset_3px_0_0_var(--foreground)]",
         dragging && "opacity-50",
         className,
       )}
       aria-current={href || onClick ? undefined : marked}
+      data-press={href || onClick ? "row" : undefined}
       {...rest}
     >
       {checkbox && (

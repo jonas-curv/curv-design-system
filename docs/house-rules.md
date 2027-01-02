@@ -36,6 +36,25 @@ in any app. Each one is a yes or a no when you check your own work.
 | Color | Tokens from `theme.css`. Never a hex or a Tailwind palette class. |
 | Main button | `bg-primary` (black) in every app. No brand or department color on a filled button. Delete stays red. |
 
+### Asked and settled
+
+Picked by the owner on 2027-01-02. Do not change them, and do not ask again.
+
+| Thing | Stays |
+| --- | --- |
+| The picked choice in a menu | A check at the right |
+| A filter that is on | A count on its button, and a gray tag |
+| The date button | Says only the period |
+| The name of a field | On top of it |
+| Cards | A soft shadow |
+| Dark mode | Black |
+| A page's main figures | Medium (500) |
+| The heading of a table | Gray |
+| Behind a chart | Thin lines |
+| The bar at the bottom of a phone | A word under the open one only |
+| The title of a page | Small |
+| A switch on a chart | White on gray |
+
 ## Space and size
 
 | Thing | Rule |
@@ -71,20 +90,26 @@ board. `ControlRow` puts everything in this order, so a page only fills the plac
 | 3 | Filters. Up to three have a button each; with more, the two or three used most do, and the rest is in Filter. | `RowFilters` |
 | 4 | "vs Previous 30 days": the period before, last year, two years ago, custom, nothing. | `PeriodCompareMenu`, `MonthCompareMenu` |
 | 5 | What is on, as tags. Clear once there are two. | `FilterTags` |
-| Right | Views with their counts (`SegmentedControl`), then less used buttons as icons, then the one black button. | `view`, `display`, `actions` |
+| Right | Words with counts that filter the list, or a switch ([which one](#words-or-a-switch)), then less used buttons as icons, then the one black button. | `view`, `display`, `actions` |
 
 | Thing | Rule |
 | --- | --- |
 | A choice | Counts right away. No Apply button. |
 | A flag to filter by (low stock, nothing coming, low rating) | Inside Filter, never a button of its own. Several can be on at once, a row matches all of them, and each has its tag. Old links that set one keep working. |
 | Inside a filter menu | A search once the list is long. Up to four filters are tabs, more stand at the left with their choices at the right. Checkboxes are black. |
+| The order in a long filter list | What is picked stands first, above a thin line, both parts in their own order. It is set when the list opens: a tick never moves a row. Lists with a search do it by themselves (`chosenFirst` says otherwise). Off where the order says something: months, sizes. |
+| Picking a person | Round photo and name, initials without a photo (`photo` on the option). |
+| Picking a brand | Its logo and name, its letter on its color without a logo (`logo` and `color`). `BrandMark` outside a list. |
 | Picked days | Blue, one band, in every calendar. |
 | A custom comparison | As long as the dates on the page: one press on its first day is enough. |
 | A page without dates, or without a comparison | Leaves the place out. It never shows a control that does nothing there. |
 | The comparison below 768 | The first thing inside Filter, never a button in the row. The Filter square counts it only while it is not what the page opens on (`defaultValue`). A page with a comparison and no filters has the square too. `ControlRow` does this for any `CompareMenu` passed as `compare`. |
 | The black bar on a phone | A page's tabs open from its title (`switcher` on `MobileHeader`), with no tab strip under it. The icons have no circle and keep a 44px target. |
+| Under the black bar | The page begins with round corners, in every app. |
+| The first card of Home on a phone | Dark, in every app. The figures first, then what needs the person. |
 | On a phone | One line: the dates first and wide, then Filter, then search, each an icon. Anything else goes into "…". Every menu opens from the bottom. |
 | A long filter list on a phone | Past twelve groups, the groups are a list, opened one at a time (`FilterMenu` does it). |
+| Pressing a card, a tile or a row | It gets a little smaller while it is pressed, as a button does, and only where a press opens or picks something. A control inside keeps its own press. Nothing moves with reduced motion. The parts do it; a card of your own takes `curv-press` (`theme.css`). |
 | Several rows chosen | The dark `SelectionBar` at the bottom of the screen. The table does not move. `DataTable` has it. |
 | A row opens | A panel from the right (`Drawer`), never a dialog. |
 | Saved | One short dark message at the bottom: "Saved". |
@@ -92,6 +117,17 @@ board. `ControlRow` puts everything in this order, so a page only fills the plac
 | First time a page opens | Gray shapes (`loading`). |
 | New dates or filters | The last figures stay, faded (`Refreshing`), until the new ones are there. Never back to gray shapes. |
 | Nothing there | Only words: "No orders". No picture. |
+
+### Words or a switch
+
+| What it does | Looks like | Part |
+| --- | --- | --- |
+| Filters the list under it, with counts: All 48, Open 12, Done 36 | Words, a short line under the open one | `SegmentedControl` or `SegmentedNav` in `view`, `DataTableViews` |
+| Changes how the same thing is shown: a chart, a unit, Summary or Monthly, List, Board, Calendar | White on gray | `SegmentedControl`, `ChartViewSwitch`, `ViewSwitch` |
+| Opens another page of the section | The white bar under the top bar | `Tabs` |
+
+The words never pass for the page's tabs: no white bar and no line across the page, the line close under its own word, and
+they stand at the right, in the control row. Tabs with nothing to count never go there.
 
 ## Every screen size
 
@@ -167,6 +203,8 @@ One page, five widths. Look at each of them before a page ships: a page that is 
 | Channel and platform rows | Carry their logo: `NameCell` with `ChannelMark`. |
 | Product rows | Carry their photo: `NameCell` with `photo`. |
 | A table of channels or products | Ends in a Total. Tables that stand under each other line their columns up. |
+| Where the total stands | At the bottom. On top, right under the headings, once the list is long: more than 15 rows before any search or filter, or a list that loads as it scrolls. It says the same figure in both places, and stays in sight while the rows scroll. A statement and a preview of a few rows keep it at the bottom. `DataTable` decides by itself; a list that loads on scroll passes `totalsAt="top"` with the total of every row from the server, never of the rows loaded so far. |
+| A row's buttons | Shown while the row is pointed at, holds the keyboard's focus, or has their menu open (`showOnHover` on a `DataTable` column or a `TableCell`). Their place is kept, so nothing in the row moves. Only what the row can already do. Money still opens its own last screen. A status, an amount and a warning are always there, and on a touch screen the buttons are too. |
 | What a figure means | `meaning` on the tile: shown on hover, on focus and on a tap of the name. No "i" icon. |
 | The view switch | In the chart's card, right above the plot, never up in the page's control row. It reads line, columns, by channel. It remembers each person's last pick on that page. Until they pick, the page opens on the line, unless the page has a view of its own (Profit Hub: by channel). A chart without a switch names its view itself (`view="columns"` or `view="line"`), so a release never turns it. |
 | The line | Blue, with a soft blue fill. A second figure is a gray line, no fill. |
@@ -319,7 +357,7 @@ One pill, [`StatusPill`](design-system.md#status-pill), five tones.
 | A judged figure (a margin ratio, days on hand) | A tinted pill is allowed |
 | Counts, categories, stages, product types, people, prices, dates | Not a pill |
 | A flagged row | No color of its own, only its pill |
-| Brand | A small colored dot. In a Customs OS table, its letters on its color, as on Quotes. |
+| Brand | A small colored dot, and in a list to pick from its logo. In a Customs OS table, its letters on its color, as on Quotes. |
 | One status on two pages | Same word, same tone. Map it once in shared code; never pick the tone in the page. |
 | Text inside | One phrase. Two spans inside a pill lose the space between them, and a second icon doubles the mark. |
 | Nearly every row would be the same red or amber | Plain text with a dot, not a column of pills. Due dates and lateness are plain text too. |

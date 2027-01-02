@@ -461,3 +461,41 @@
   [data-curv-frame] aside[data-curv-chrome="sidebar"]:is(:not([data-collapsed]), [data-rail="forced"]) [data-sidebar-header],
   [data-curv-frame] aside[data-curv-chrome="sidebar"] [data-sidebar-footer]:has(> [data-sidebar-toggle]:only-child) { display: none; }
 }
+
+/* ── Pressed ─────────────────────────────────────────────────────────────────
+ * A card, tile or row that opens or picks something gets a little smaller while
+ * it is pressed, as a button does. The parts set these classes themselves, and
+ * only where a press does something. Nothing moves with reduced motion.
+ *
+ * .curv-press       the card or tile is the button or the link itself
+ * .curv-press-host  its button or link (.curv-press-target) is stretched over it
+ * .curv-press-row   a row of a DataTable, placed by a transform
+ * data-press="row"  on either of the first two: a wide thing moves less
+ *
+ * A control inside keeps its own press and leaves the card alone. Unlayered, so
+ * the transition wins over a part's own `transition-colors`. */
+@property --curv-press { syntax: "<number>"; inherits: false; initial-value: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .curv-press, .curv-press-host {
+    transition: color 150ms, background-color 150ms, border-color 150ms, box-shadow 150ms, opacity 150ms, scale 150ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .curv-press:active:not(:disabled, [aria-disabled="true"], :has(:is(a, button, input, select, textarea, label, [role="button"], [role="checkbox"]):active)),
+  .curv-press-host:has(.curv-press-target:active) { scale: var(--curv-press-to, 0.98); }
+  [data-press="row"] { --curv-press-to: 0.99; }
+  @media (hover: hover) {
+    .curv-press-host:has([data-picks]:active) { scale: 0.98; }
+  }
+  /* In the row's own transform: `scale` would move a row that is placed by one. */
+  .curv-press-row { transition: --curv-press 150ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .curv-press-row:active:not(:has(:is(a, button, input, select, textarea, label, [role="button"], [role="checkbox"]):not(.curv-press-target):active)) { --curv-press: 0.99; }
+}
+
+/* ── A row's buttons ─────────────────────────────────────────────────────────
+ * With a mouse they show while the row is pointed at, holds the keyboard's focus,
+ * or has a menu of theirs open. They keep their place, so nothing else in the row
+ * moves. On a touch screen they are always there. */
+@media (hover: hover) and (pointer: fine) {
+  .curv-on-hover { opacity: 0; transition: opacity 120ms; }
+  :is([role="row"], tr):is(:hover, :has(:focus-visible)) > :is([role="cell"], td) > .curv-on-hover,
+  .curv-on-hover:has([aria-expanded="true"], [data-popup-open], [aria-busy="true"]) { opacity: 1; }
+}
