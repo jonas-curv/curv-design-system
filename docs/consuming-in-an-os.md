@@ -288,7 +288,7 @@ be 300px wide.
 
 ## Upgrading to 0.26.0
 
-- `ControlRow` folds by itself from 768 up (display, then quiet buttons and `ExportMenu`, then compare and `more`) into a "…" button, and last puts the filters into Filter. A page's own tablet-only "…" can go. A black button that is not a plain `Button` goes in `actions` or `primary`; either way it stays. `fold={false}` keeps the old wrapping.
+- `ControlRow` folds by itself from 768 up (display, then quiet buttons and `ExportMenu`, then compare and `more`) into a "…" button, and last puts the filters into Filter. It hides only what saves a line: a row that stays two lines either way shows everything. A page's own tablet-only "…" can go. A black button that is not a plain `Button` goes in `actions` or `primary`; either way it stays. `fold={false}` keeps the old wrapping.
 - A black `Button` that starts with a plus icon is a plus square on a phone; give it words, they are its name.
 - A first cell that is no name (a date, say) is best with `identityColumn={false}`: checkbox, radio, numeric and `w-*` cells already get no width of their own.
 - On a phone with a `view`, compare and `display` are behind "…".

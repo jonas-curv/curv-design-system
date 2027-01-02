@@ -158,9 +158,8 @@ test('a row still too wide puts the filter buttons into Filter', async () => {
   const matchMedia = window.matchMedia;
   window.matchMedia = wide;
   const was = Element.prototype.getBoundingClientRect;
-  let n = 0;
-  // Every box lower than the one before: the row never fits.
-  Element.prototype.getBoundingClientRect = function () { const top = (n++ % 8) * 60; return { top, bottom: top + 36, height: 36, width: 140, left: 0, right: 140, x: 0, y: top }; };
+  // The filters take a second line for as long as Brand has a button of its own.
+  Element.prototype.getBoundingClientRect = function () { const top = this.textContent.includes('Brand') ? 60 : 0; return { top, bottom: top + 36, height: 36, width: 140, left: 0, right: 140, x: 0, y: top }; };
   const groups = [{ key: 'brand', label: 'Brand', options: [{ value: 'a', label: 'A' }] }];
   const root = await mount(h(ds.ControlRow, { period: 'PERIOD', filter: h(ds.RowFilters, { groups, value: {}, onValueChange() {} }) }));
   assert.ok(root.querySelector('[aria-label="Filter"]'));
@@ -168,6 +167,53 @@ test('a row still too wide puts the filter buttons into Filter', async () => {
   Element.prototype.getBoundingClientRect = was;
   window.matchMedia = matchMedia;
 });
+
+// A row of PERIOD, COMPARE, DISPLAY and buttons; `linesOf(row)` is how many lines it takes: the buttons stand on the last, display on the one before.
+const onLines = async (linesOf, check) => {
+  const matchMedia = window.matchMedia;
+  window.matchMedia = wide;
+  const was = Element.prototype.getBoundingClientRect;
+  Element.prototype.getBoundingClientRect = function () {
+    const row = this.closest('[class*="min-h-9"]') ?? document.body;
+    const last = (linesOf(row) - 1) * 60;
+    const top = this.textContent.includes('New order') ? last : this.textContent === 'DISPLAY' ? Math.max(0, last - 60) : 0;
+    return { top, bottom: top + 36, height: 36, width: this.textContent.length * 10, left: 0, right: 140, x: 0, y: top };
+  };
+  try {
+    await check();
+  } finally {
+    Element.prototype.getBoundingClientRect = was;
+    window.matchMedia = matchMedia;
+  }
+};
+const fullRow = (compare = 'COMPARE') => h(ds.ControlRow, { period: 'PERIOD', compare, display: 'DISPLAY', actions: [icon, black] });
+
+test('a row that stays two lines however much is folded away keeps every control in sight', () => onLines(() => 2, async () => {
+  const root = await mount(fullRow());
+  assert.ok(!root.querySelector('[aria-label="More"]'));
+  assert.match(root.textContent, /COMPARE.*DISPLAY.*Export.*New order/);
+}));
+
+test('three lines that fold to two: no more is folded than that takes', () => onLines((row) => (row.textContent.includes('DISPLAY') ? 3 : 2), async () => {
+  const root = await mount(fullRow());
+  assert.ok(root.querySelector('[aria-label="More"]'));
+  assert.doesNotMatch(root.textContent, /DISPLAY/);
+  assert.match(root.textContent, /COMPARE.*Export.*New order/);
+}));
+
+test('a row left on two lines is measured again when its controls change', () => onLines((row) => (row.textContent.includes('LONG') || row.textContent.includes('DISPLAY') ? 2 : 1), async () => {
+  let setPeriod;
+  function Page() {
+    const [period, set] = React.useState('PERIOD LONG');
+    setPeriod = set;
+    return h(ds.ControlRow, { period, compare: 'COMPARE', display: 'DISPLAY', actions: [icon, black] });
+  }
+  const root = await mount(h(Page));
+  assert.match(root.textContent, /COMPARE.*DISPLAY/, 'folding saves no line');
+  await act(async () => { setPeriod('PERIOD'); });
+  assert.doesNotMatch(root.textContent, /DISPLAY/, 'now it does');
+  assert.match(root.textContent, /COMPARE/);
+}));
 
 const cols = [{ key: 'name', header: 'Name', value: (r) => r.name }];
 
@@ -380,8 +426,7 @@ test('a fold that takes the focused filter button hands the focus to Filter', as
   const was = Element.prototype.getBoundingClientRect;
   const rects = Element.prototype.getClientRects;
   let tight = false;
-  let n = 0;
-  Element.prototype.getBoundingClientRect = function () { const top = tight ? (n++ % 8) * 60 : 0; return { top, bottom: top + 36, height: 36, width: 140, left: 0, right: 140, x: 0, y: top }; };
+  Element.prototype.getBoundingClientRect = function () { const top = tight && this.textContent.includes('Brand') ? 60 : 0; return { top, bottom: top + 36, height: 36, width: 140, left: 0, right: 140, x: 0, y: top }; };
   Element.prototype.getClientRects = function () { return this.isConnected ? [{}] : []; };
   const groups = [{ key: 'brand', label: 'Brand', options: [{ value: 'a', label: 'Alpha' }] }];
   const row = (period) => h(ds.ControlRow, { period, filter: h(ds.RowFilters, { groups, value: {}, onValueChange() {} }) });
@@ -426,11 +471,11 @@ test('an unfold that takes the focused Filter hands the focus to the first filte
   const matchMedia = window.matchMedia;
   window.matchMedia = wide;
   Element.prototype.getClientRects = function () { return this.isConnected ? [{}] : []; };
-  // No room while a filter is on: the row folds as far as it goes.
+  // No room while a filter is on and the filters have buttons of their own: the row folds as far as it goes.
   Element.prototype.getBoundingClientRect = function () {
     const row = this.closest('div.flex-wrap');
     const on = row?.querySelector('[data-row-tags]')?.childElementCount ?? 0;
-    const top = on > 0 && this.textContent.includes('Summary') ? 60 : 0;
+    const top = on > 0 && row.querySelector('[data-row-own]') && this.textContent.includes('Summary') ? 60 : 0;
     return { top, bottom: top + 36, height: 36, width: 140, left: 0, right: 140, x: 0, y: top };
   };
   const groups = [{ key: 'brand', label: 'Brand', options: [{ value: 'a', label: 'Alpha' }] }];
