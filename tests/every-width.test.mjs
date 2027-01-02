@@ -66,11 +66,11 @@ test('a stat group whose figures do not fit becomes a grid', async () => {
   assert.equal(row.style.gridTemplateColumns, 'repeat(2, minmax(0, 1fr))');
 });
 
-test('the picked summary tile has its square and its line at the bottom', async () => {
+test('the picked summary tile is gray with its line at the bottom, and no checkbox', async () => {
   const root = await mount(h(ds.SummaryTiles, { items: FOUR, selected: 'a', onSelect() {} }));
   const [picked, other] = root.querySelectorAll('button');
   assert.match(picked.className, /\bbg-muted\b/);
-  assert.ok(picked.querySelector('.rounded-xs.bg-data-1'));
+  assert.equal(picked.querySelector('.rounded-xs'), null);
   assert.ok(picked.querySelector('.bottom-0.bg-data-1'));
   assert.equal(other.querySelector('.bg-data-1'), null);
 });

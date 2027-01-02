@@ -238,7 +238,7 @@ export function BreakdownCard({
   const shareText = (s: Slice) => (whole > 0 && s.value >= 0 ? formatFigure(s.share, "percent") : "");
   const figureClass = (v: number) => cn("text-right font-medium tabular-nums", v < 0 && "text-verdict-red");
 
-  const change = (s: Slice) => <ChangeFigure current={s.value} previous={s.previous} change={s.change} label={s.changeLabel} unit={unit === "percent" ? "points" : "percent"} good={good} />;
+  const change = (s: Slice) => <ChangeFigure current={s.value} previous={s.previous} change={s.change} label={s.changeLabel} unit={unit === "percent" ? "points" : "percent"} good={good} look="text" />;
   const extra = (c: BreakdownColumn, figures: BreakdownCardItem["figures"]) => {
     const value = figures?.[c.key];
     if (value === undefined) return "";
@@ -258,7 +258,7 @@ export function BreakdownCard({
   const totalShare = (t: BreakdownTotal) => (t.share === undefined ? "" : t.share === 100 ? "100%" : formatFigure(t.share, "percent"));
   const totalChange = (t: BreakdownTotal) =>
     (t.change !== undefined || t.previous !== undefined || t.changeLabel !== undefined) && (
-      <ChangeFigure current={t.value} previous={t.previous} change={t.change} label={t.changeLabel} unit={unit === "percent" ? "points" : "percent"} good={t.good ?? good} />
+      <ChangeFigure current={t.value} previous={t.previous} change={t.change} label={t.changeLabel} unit={unit === "percent" ? "points" : "percent"} good={t.good ?? good} look="text" />
     );
   const more = columns.length > 0 || totals.length > 0;
   const listed = view === "pie" && more;

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn";
+import { plotFloor } from "../lib/plot-height";
 
 /**
  * LineChart — the reporting trend primitive. One accent series, optional
@@ -25,7 +26,7 @@ export interface ChartSeries {
   partialFrom?: number;
   /**
    * Marks this as the comparison/baseline period (the prior window you measure
-   * against). By convention it renders muted + dashed in the `chart-prev` hue
+   * against). By convention it renders dashed and gray
    * (override with `variant`/`className`), and it becomes the baseline for the
    * tooltip's signed "% from comparison" delta. Flag exactly one series.
    */
@@ -126,6 +127,26 @@ function topRoundedRect(x: number, yTop: number, w: number, h: number, r: number
   return `M${x},${b} L${x},${(yTop + rr).toFixed(1)} Q${x},${yTop} ${x + rr},${yTop} L${(x + w - rr).toFixed(1)},${yTop} Q${x + w},${yTop} ${x + w},${(yTop + rr).toFixed(1)} L${x + w},${b} Z`;
 }
 
+/** The chart's usual height when a page sets none: it grows on a wide screen, as the probe measures. */
+const DEFAULT_HEIGHT = 240;
+
+function useGrown(own: number | undefined) {
+  const probe = React.useRef<HTMLSpanElement>(null);
+  const [grown, setGrown] = React.useState(DEFAULT_HEIGHT);
+  React.useEffect(() => {
+    const el = probe.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setGrown(entry.contentRect.height || DEFAULT_HEIGHT));
+    ro.observe(el);
+    setGrown(el.clientHeight || DEFAULT_HEIGHT);
+    return () => ro.disconnect();
+  }, [own]);
+  return [
+    own ?? grown,
+    own === undefined ? <span ref={probe} aria-hidden data-plot-probe="" className="pointer-events-none invisible absolute left-0 top-0 block w-px" style={{ height: plotFloor(DEFAULT_HEIGHT) }} /> : null,
+  ] as const;
+}
+
 function useWidth() {
   const ref = React.useRef<HTMLDivElement>(null);
   const [width, setWidth] = React.useState(0);
@@ -146,10 +167,10 @@ const DASH: Record<NonNullable<ChartSeries["variant"]>, string | undefined> = {
   dotted: "1 5",
 };
 
-// A comparison series styles itself — dashed, in the muted `chart-prev` hue —
+// A comparison series styles itself — dashed, in gray —
 // so a page only has to flag it, not restyle it on every chart. Explicit
 // variant/className still win.
-const seriesClass = (s: ChartSeries) => cn(s.className ?? (s.comparison ? "text-chart-prev" : "text-chart"));
+const seriesClass = (s: ChartSeries) => cn(s.className ?? (s.comparison ? "text-data-quiet" : "text-chart"));
 const seriesVariant = (s: ChartSeries): NonNullable<ChartSeries["variant"]> => s.variant ?? (s.comparison ? "dashed" : "solid");
 
 /** The Shopify-style "↑ 22.4% from comparison" line under a tooltip value. */
@@ -177,7 +198,7 @@ function TooltipDelta({ cur, base, tone }: { cur: number; base: number; tone: No
 export function LineChart({
   series,
   xLabels,
-  height = 240,
+  height: asked,
   area = false,
   formatY = (n) => String(n),
   formatTooltip,
@@ -189,6 +210,7 @@ export function LineChart({
   className,
 }: LineChartProps) {
   const [ref, width] = useWidth();
+  const [height, probe] = useGrown(asked);
   const [active, setActive] = React.useState<number | null>(null);
   const fmtTip = formatTooltip ?? formatY;
 
@@ -285,6 +307,7 @@ export function LineChart({
 
   return (
     <div ref={ref} className={cn("relative w-full", className)}>
+      {probe}
       {width > 0 && (
         <svg
           width={width}
@@ -473,7 +496,7 @@ export interface BarChartProps {
 export function BarChart({
   series,
   xLabels,
-  height = 240,
+  height: asked,
   formatY = (n) => String(n),
   formatTooltip,
   stacked = true,
@@ -482,6 +505,7 @@ export function BarChart({
   className,
 }: BarChartProps) {
   const [ref, width] = useWidth();
+  const [height, probe] = useGrown(asked);
   const [active, setActive] = React.useState<number | null>(null);
   const fmtTip = formatTooltip ?? formatY;
 
@@ -513,6 +537,7 @@ export function BarChart({
 
   return (
     <div ref={ref} className={cn("relative w-full", className)}>
+      {probe}
       {width > 0 && (
         <svg
           width={width}

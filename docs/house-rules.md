@@ -28,6 +28,7 @@ in any app. Each one is a yes or a no when you check your own work.
 | --- | --- |
 | Top bar and sidebar | Unchanged, in every app. |
 | Behavior | A look change never changes data, queries, permissions, numbers, sorting or wording. |
+| Hiding | Before hiding, moving or dropping anything, read the comments near it for who asked for it, and keep it on every screen size. |
 | Content | Never remove a control, column or value, or text about money, tax, payroll timing, privacy, policy, who gets notified, or how to undo. |
 | Customer-facing pages and documents | Out of scope: public pages, quotes, invoices, portals, emails, PDFs. |
 | Phones | Controls are 44 high. The layout is in [Every screen size](#every-screen-size) and [the phone guide](mobile.md). |
@@ -98,7 +99,7 @@ One page, five widths. Look at each of them before a page ships: a page that is 
 | 768 | Tablet upright | The control row stays one line: what does not fit goes into Filter or "…". A wide table scrolls inside its card, its name column pinned and readable. Six figures stand three and three, never five and one. |
 | 1024 | Small laptop, tablet on its side | Like a laptop with less room. Nothing wraps to a second line that one menu could hold. |
 | 1280 and 1440 | Laptop | The page as it was designed. Up to five figures on one line. |
-| 1920 and 2560 | Large screen | More room for names and columns, never bigger text. A chart and its table stand side by side only from 2160 of page. |
+| 1920 and 2560 | Large screen | Charts about 1.4 times as high, more room for names and columns, never bigger text. A chart and its table stand side by side only from 2160 of page. |
 
 | Thing | Rule |
 | --- | --- |
@@ -143,7 +144,7 @@ One page, five widths. Look at each of them before a page ships: a page that is 
 | Controls over a page's figures | One [`ControlRow`](#the-control-row). |
 | Financial statement or month grid | `StatementTable`. Only results carry a dollar sign, and only results are green or red. No tinted cells. |
 | Chart over a page's figures | `NumberChart` in a `ChartCard`, with `SelectorTiles` or `SummaryTiles` over it. No color key: the card on hover names everything. |
-| Two years in one chart | No key: solid is now, dashed is the year before. Hover names both (`ReportChart`, `years`). |
+| Two years in one chart | No key: solid is now, dashed gray is the year before. Hover names both (`ReportChart`, `years`). |
 | Reporting page | Start from the [recipe](design-system.md#reporting-page): `ControlRow`, `SelectorTiles`, `ReportChart`. |
 | A filter on a date ("Created", "Arriving") | `DateFilter`: "Any time", quick dates, calendar. Never two browser date fields, never Apply. |
 | Date and compare on a report | `DayPeriodStepper` and `PeriodCompareMenu`. A `DateRangePicker` left on a page reads YTD, QTD, MTD, WTD (`shortLabel`). |
@@ -151,7 +152,9 @@ One page, five widths. Look at each of them before a page ships: a page that is 
 | Actions on a report | Visible buttons at the right, nothing important in a More menu. The money figure that matters is a tile. |
 | The open month | Named with its days ("Dec 1–29") and compared over the same days. A late source is named with the days it really covers. Missing is a gap or "Unavailable", never 0. |
 | Line, columns or by channel | Each is that kind of chart and nothing else. A line chart has only lines. Columns and by channel have only columns: a second figure is a slimmer gray column beside the first, never a line across it. |
-| The view switch | In the chart's card, right above the plot, never up in the page's control row. It remembers each person's last pick on that page. Until they pick, the page opens on the line. |
+| Two figures in one chart | Two in dollars share one scale, so their sizes compare. Anything else keeps its own. |
+| What a figure means | `meaning` on the tile: shown on hover, on focus and on a tap of the name. No "i" icon. |
+| The view switch | In the chart's card, right above the plot, never up in the page's control row. It reads line, columns, by channel. It remembers each person's last pick on that page. Until they pick, the page opens on the line, unless the page has a view of its own (Profit Hub: by channel). |
 | The line | Blue, with a soft blue fill. A second figure is a gray line, no fill. |
 | The card on a chart | `NumberChart` opens it (`PeriodCard`); never build your own. White. The day, and "vs" the day it stands beside. Each picked figure large, its change under it. Then one row per channel or platform: name, small bar, amount. Nothing else. |
 | What "vs" means | The same day of whatever the page compares with: the period before, the month before, last year, or dates of your own. The card names that day. Compare with nothing and both "vs" and the changes are gone. |
@@ -174,13 +177,21 @@ color follows from that, in one function (`changeTone`), and is never chosen in 
 | Gray | It moved, but that is neither good nor bad by itself: ad spend, and costs that follow revenue |
 | Yellow | Needs a look. On a rating: it holds. |
 
+| A change | Looks like |
+| --- | --- |
+| Beside a page's main figures, on cards and in phone lists | A label: soft fill, colored text, small arrow. Gray where neither way is better. |
+| In dense tables and statements | Small colored text, no fill. |
+
+`ChangeFigure` does this by itself: it is a label, and text inside a table row (`tr`, `role="row"`). `look="text"` or `look="label"` says otherwise.
+
 | Chart color | Rule |
 | --- | --- |
 | Series | `--data-1` to `--data-5`, then `--data-other` in gray. Never verdict green or red. |
 | A channel | One color on every page, also inside a chart (`CHANNEL_COLOR`): Shopify blue, Amazon yellow, B2B teal, TikTok purple. |
-| The first figure picked | Blue. The second is gray, on the right axis: a line in the line view, a slimmer column in the others. |
-| Last year or the period before | The lighter blue column beside it, a dashed line in the line view |
-| Plan | An ink mark across the column, a thin ink line in the line view. On a page that is about the plan it is a thin gray line: [actual and estimate against a plan](#actual-and-estimate-against-a-plan). |
+| The first figure picked | Blue. The second is a line in the line view, a slimmer gray column in the others. |
+| The second line | Purple where the page has a Compare control (`canCompare`), because dashed gray is last year there, and gray where it has none. The color never changes when Compare is switched on or off. |
+| Last year or the period before | The lighter blue column after it, a dashed gray line in the line view |
+| Plan | A gray column beside the actual one, never a mark on it; a thin ink line in the line view. On a page that is about the plan it is a thin gray line: [actual and estimate against a plan](#actual-and-estimate-against-a-plan). |
 | One figure split by anything else | Shades of blue (`SERIES_SHADES`), each part its own shade on every page. |
 | A, B and C players | Green, yellow, red (`GRADE_COLOR`), in the chart, the tiles and the dots. |
 | A month that is not over | Hatched, up to where it is expected to land. On a reporting page a month labelled with its days and compared over the same days stays solid; one without that label, or with an expected landing, is hatched. |
@@ -212,7 +223,7 @@ Ask and Curv Chat open from the top bar.
 | Inside a card | Dividers in `border-border`. No boxed card inside a card: use a divider or a `bg-muted` tile. |
 | Floating surfaces | Elevation unchanged |
 | The card on a figure (`FigureCard`) | 10 (`rounded-md`), smaller than a menu because it only shows and is never pressed |
-| A picked number tile (it draws a chart line or filters a list) | `SelectorTiles` over a `NumberChart`, or `StatCard` with `onSelectedChange` elsewhere: `bg-muted`, a 2px line in the series color along the bottom, no border or ring |
+| A picked number tile (it draws a chart line or filters a list) | `SelectorTiles` over a `NumberChart`, or `StatCard` with `onSelectedChange` elsewhere: `bg-muted`, a 2px line in the series color (blue) along the bottom, no border or ring. A checkbox only where several can be picked. |
 | A selected row | Neutral (`bg-accent`), never tinted in a status or brand color |
 
 ## Text and icons
@@ -302,14 +313,17 @@ Measure every changed page at these widths: 1280, 1366, 1440, 1470, 1512, 1728, 
 
 | Page | On a laptop | On 27 inch |
 | --- | --- | --- |
-| Statements: P&L, balance sheet, cash flow | One big chart on top, the table under it | The same, both at the full width, the chart 320 high |
+| Statements: P&L, balance sheet, cash flow | One big chart on top, the table under it | The same, both at the full width, the chart at least 320 high |
 | Profit Hub | The chart, the table under it | Side by side (`ChartWithTable`) |
 | Any other page with a chart over a table | The chart, the table under it | The same, until the owner asks for side by side |
 
 Text is one size on all of them, never zoomed.
 
-A chart in a `Drawer` or `Dialog` keeps its own height. In a panel of your own, or on a page
-that must stay as it is, put `[--number-plot:0px]` on the element around the chart.
+From 1920 wide a chart 176 or higher stands about 1.4 times as high, and from 2200 at least
+320. Text keeps its size. A chart in a `Drawer` or `Dialog` keeps its own height. In a panel of
+your own, or on a page that must stay as it is, put `[--number-plot:0px]` on the element around
+the chart: a `height` alone does not stop it growing. (`LineChart` and `BarChart` grow only
+without a `height`.)
 
 ### Actual and estimate against a plan
 
@@ -337,7 +351,7 @@ Checked at 375, 768, 1024, 1280, 1920 and 2560. A page does not fix these itself
 | --- | --- |
 | Figures in tiles | Never cut and never touching the next one. `SummaryTiles`, `SelectorTiles` and `StatGroup` measure their own box, not the screen, and go two or three across when the figures do not fit. |
 | A share | At the right of the label where there is room, otherwise beside the figure, or under it in every tile once one does not fit. |
-| The picked tile | A square in the series color before the label, `bg-muted`, and a 2px line along the bottom. |
+| The picked tile | `bg-muted` and a 2px blue line along the bottom. A checkbox before the label only where several can be picked. |
 | The name column | About 180 wide, 140 on a phone. It stays put while the rest scrolls sideways, and a long name takes two lines before it is cut. |
 | The control row | One row from 768 up. What does not fit goes behind "…" by itself: display first, then the icons, then compare, then the filters go into Filter. The black button never does. |
 | The control row on a phone | Two lines: the dates with their squares, then the view. A black button with a plus icon is a plus square. With a view, compare and $ or % are behind "…". |

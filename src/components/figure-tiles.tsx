@@ -2,13 +2,14 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn";
-import { CHANGE_TONE_CLASS, type ChangeTone, type ChangeUnit, type FigureChange, type MetricDirection } from "../lib/change";
+import { CHANGE_TONE_CLASS, signedChange, type ChangeTone, type ChangeUnit, type FigureChange, type MetricDirection } from "../lib/change";
 import { formatFigure, type FigureUnit } from "../lib/figure-format";
 import { useFitTiles } from "../lib/fit-tiles";
-import { keepColors, SECOND_COLOR, seriesColor, type SeriesColor } from "../lib/series";
+import { keepColors, SECOND_COLOR, SECOND_LINE_COMPARED, seriesColor, type SeriesColor } from "../lib/series";
 import { ChangeFigure } from "./change-figure";
 import { EMPTY } from "./data-table/format";
 import { FigureHover } from "./figure-hover";
+import { FigureName } from "./figure-meaning";
 import { Glyph } from "./glyphs";
 import { Skeleton } from "./skeleton";
 import { Tooltip } from "./tooltip";
@@ -36,6 +37,8 @@ const FIGURE_LINE = "flex flex-wrap items-baseline gap-x-1.5 @min-[540px]:gap-x-
 export interface SelectorTile {
   key: string;
   label: string;
+  /** What the figure means, on hover, focus and tap of its name. No icon. */
+  meaning?: string;
   /** At the right of the label: "51.7%". */
   share?: string;
   /** What the share is of or called: "margin". Left out on a phone. */
@@ -75,7 +78,7 @@ export interface SelectorTile {
 
 /**
  * SelectorTiles: the page's figures, and what the chart shows. Pick one or two:
- * the first in blue, the second in gray. Picking a third replaces the second, and
+ * the first in blue, the second in gray (purple with `canCompare`). Picking a third replaces the second, and
  * the last one picked cannot be taken away, so the chart is never empty.
  *
  * With `max` over two each picked tile has a color of its own, the one of its line
@@ -91,6 +94,12 @@ export interface SelectorTilesProps {
   onSelectedChange: (selected: string[], pressed: string) => void;
   /** Default 2. With 1, picking another replaces it. */
   max?: 1 | 2 | 3 | 4 | 5;
+  /**
+   * The page has a Compare control: the second figure is then purple, as its line
+   * is (`NumberChart`'s `canCompare`), whether the comparison is on or not. Only while
+   * the chart shows lines: its columns are gray, and purple is TikTok's by channel.
+   */
+  canCompare?: boolean;
   /** The most beside each other. Seven and eight tiles stand in one row; 4 gives long figures two rows. */
   perRow?: 4;
   loading?: boolean;
@@ -119,7 +128,7 @@ export function useSeriesColors(selected: readonly string[]): Record<string, Ser
   return same ? colors : next;
 }
 
-export function SelectorTiles({ items, selected: given, onSelectedChange, max = 2, perRow, loading, className, "aria-label": ariaLabel = "Figures" }: SelectorTilesProps) {
+export function SelectorTiles({ items, selected: given, onSelectedChange, max = 2, canCompare, perRow, loading, className, "aria-label": ariaLabel = "Figures" }: SelectorTilesProps) {
   const selected = given.filter((key) => !items.find((item) => item.key === key)?.onOpen);
   const dense = !perRow && items.length > 6;
   // One that has no tile any more takes no place.
@@ -133,21 +142,27 @@ export function SelectorTiles({ items, selected: given, onSelectedChange, max = 
         {items.map((item) => {
           const place = selected.indexOf(item.key);
           const on = place >= 0;
-          const color = item.color ?? (max > 2 ? seriesColor(place) : place === 1 ? SECOND_COLOR : "var(--data-1)");
+          const given = item.color ?? (max > 2 ? seriesColor(place) : place === 1 ? SECOND_COLOR : "var(--data-1)");
+          const color = canCompare && given === SECOND_COLOR ? SECOND_LINE_COMPARED : given;
+          // A checkbox only where several can be picked.
+          const checks = !item.onOpen && max > 1;
           // Every line is in use: another figure has to be put back first.
           const spent = full && !on && !item.onOpen;
           const missing = item.value == null || !Number.isFinite(item.value);
           const busy = loading || item.loading;
           const figure = <span data-fit={item.mark != null ? 26 : ""} className={cn(FIGURE, dense && DENSE, missing ? "text-muted-foreground/60" : "text-foreground")}>{missing ? EMPTY : formatFigure(item.value, item.unit, item.digits)}</span>;
+          const press = () => {
+            if (!item.disabled && !spent) item.onOpen ? item.onOpen() : onSelectedChange(nextSelected(shown, item.key, max), item.key);
+          };
           const tile = (
             <button
               key={item.key}
               type="button"
-              {...(item.onOpen ? { "aria-haspopup": "dialog" as const } : { role: "checkbox", "aria-checked": on })}
+              {...(item.onOpen ? { "aria-haspopup": "dialog" as const } : checks ? { role: "checkbox", "aria-checked": on } : { "aria-pressed": on })}
               aria-busy={item.loading || undefined}
               // Not `disabled`: the reason has to open on it.
               aria-disabled={item.disabled || spent || undefined}
-              onClick={() => !item.disabled && !spent && (item.onOpen ? item.onOpen() : onSelectedChange(nextSelected(shown, item.key, max), item.key))}
+              onClick={press}
               className={cn(
                 "relative flex min-w-0 flex-col items-stretch overflow-hidden whitespace-nowrap rounded-sm pb-2 pl-3 pr-1 pt-2 text-left @min-[540px]:pr-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
                 dense && "@min-[1200px]:pl-2 @min-[1200px]:pr-1",
@@ -156,7 +171,7 @@ export function SelectorTiles({ items, selected: given, onSelectedChange, max = 
               )}
             >
               <span className={cn("flex items-center gap-2 text-body leading-[18px]", on ? "font-medium text-foreground" : "text-muted-foreground")}>
-                {!item.onOpen && (
+                {checks && (
                   <span
                     aria-hidden
                     className={cn("grid size-3.5 shrink-0 place-items-center rounded-xs border", on ? (color === INK ? "text-background" : "text-white") : "border-foreground/25")}
@@ -214,12 +229,19 @@ export function SelectorTiles({ items, selected: given, onSelectedChange, max = 
             ) : (
               tile
             );
-          if (item.mark == null) return whole;
+          if (item.mark == null && !item.meaning) return whole;
           // Also while it loads, or the button would be a new one and lose the focus. The same lines again, unseen and out of the way, so the mark lands in the gap the button leaves for it.
           return (
             <div key={item.key} className="relative grid min-w-0">
               {whole}
-              <div hidden={busy} className={cn("pointer-events-none absolute inset-0 whitespace-nowrap pb-2 pl-3 pr-1 pt-2 @min-[540px]:pr-3", dense && "@min-[1200px]:pl-2 @min-[1200px]:pr-1")}>
+              {item.meaning && (
+                // The name again, over the tile's own: a button cannot stand inside a button.
+                <div className={cn("pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2 pl-3 pr-1 pt-2 text-body leading-[18px] @min-[540px]:pr-3", dense && "@min-[1200px]:pl-2 @min-[1200px]:pr-1", on && "font-medium")}>
+                  {checks && <span aria-hidden className="size-3.5 shrink-0" />}
+                  <FigureName label={item.label} meaning={item.meaning} onPick={item.disabled || spent ? undefined : press} className="text-transparent" />
+                </div>
+              )}
+              {item.mark != null && <div hidden={busy} className={cn("pointer-events-none absolute inset-0 whitespace-nowrap pb-2 pl-3 pr-1 pt-2 @min-[540px]:pr-3", dense && "@min-[1200px]:pl-2 @min-[1200px]:pr-1")}>
                 <div aria-hidden className="h-[18px]" />
                 <div className="mt-1 flex min-h-[26px] items-center">
                   <div className={cn(FIGURE_LINE, dense && DENSE_LINE)}>
@@ -229,7 +251,7 @@ export function SelectorTiles({ items, selected: given, onSelectedChange, max = 
                     <span className="pointer-events-auto relative z-1 grid size-5 place-items-center self-center">{item.mark}</span>
                   </div>
                 </div>
-              </div>
+              </div>}
             </div>
           );
         })}
@@ -257,12 +279,20 @@ export interface SummaryTileNote {
 
 /** They wrap where a tile is narrow: half an amount reads as another amount. */
 function Notes({ notes }: { notes?: SummaryTileNote[] }) {
-  return notes?.map((note, i) => (
-    <span key={i} className="mt-1 block whitespace-normal text-caption tabular-nums text-muted-foreground">
-      {note.lead && <span className={cn("font-medium", note.tone ? CHANGE_TONE_CLASS[note.tone] : "text-foreground", note.text && "mr-1.5")}>{note.lead}</span>}
-      {note.text}
-    </span>
-  ));
+  return notes?.map((note, i) => {
+    // A signed lead with a tone is a change: it wears the label, like every change beside a main figure.
+    const moved = note.tone ? signedChange(note.lead, note.tone) : null;
+    return (
+      <span key={i} className="mt-1 block whitespace-normal text-caption tabular-nums text-muted-foreground">
+        {moved ? (
+          <ChangeFigure change={moved} className={cn(note.text && "mr-1.5")} />
+        ) : (
+          note.lead && <span className={cn("font-medium", note.tone ? CHANGE_TONE_CLASS[note.tone] : "text-foreground", note.text && "mr-1.5")}>{note.lead}</span>
+        )}
+        {note.text}
+      </span>
+    );
+  });
 }
 
 function NotesLoading({ count }: { count: number }) {
@@ -276,6 +306,8 @@ function NotesLoading({ count }: { count: number }) {
 export interface SummaryTile {
   key: string;
   label: string;
+  /** What the figure means, on hover, focus and tap of its name. No icon. */
+  meaning?: string;
   /** At the right of the label: "51.7%". */
   share?: string;
   /** What the share is of or called: "margin". Left out on a phone. */
@@ -329,7 +361,6 @@ export function SummaryTiles({ items, selected, onSelect, loading, className, "a
               {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-data-1" />}
               <span className="flex items-baseline justify-between gap-2 text-caption font-medium text-muted-foreground">
                 <span className={cn("flex min-w-0 items-center gap-2", on && "text-foreground")}>
-                  {on && <span aria-hidden className="size-2.5 shrink-0 rounded-xs bg-data-1" />}
                   <span className="truncate">{item.label}</span>
                 </span>
                 {!busy && item.share != null && <span className="hidden shrink-0 tabular-nums @min-[540px]:inline">{item.shareLabel ? `${item.share} ${item.shareLabel}` : item.share}</span>}
@@ -383,12 +414,18 @@ export function SummaryTiles({ items, selected, onSelect, loading, className, "a
             ) : (
               tile
             );
-          if (item.mark == null) return whole;
+          if (item.mark == null && !item.meaning) return whole;
           // As in SelectorTiles: the same line again, unseen, so the mark lands in the gap the tile leaves for it.
           return (
             <div key={item.key} className="relative grid min-w-0">
               {whole}
-              <div hidden={busy} className={cn(shared, "pointer-events-none absolute inset-0 border-transparent")}>
+              {item.meaning && (
+                // eslint-disable-next-line curv/no-odd-spacing -- the tile's own insets, so the name lies on the name
+                <div className="pointer-events-none absolute inset-x-0 top-0 flex border-t border-transparent pl-3.5 pr-3.5 pt-3.5 text-caption font-medium @min-[540px]:px-4">
+                  <FigureName label={item.label} meaning={item.meaning} onPick={onSelect && !item.disabled ? () => onSelect(item.key) : undefined} className="text-transparent" />
+                </div>
+              )}
+              {item.mark != null && <div hidden={busy} className={cn(shared, "pointer-events-none absolute inset-0 border-transparent")}>
                 <span aria-hidden className="invisible text-caption font-medium">
                   {item.label}
                 </span>
@@ -398,7 +435,7 @@ export function SummaryTiles({ items, selected, onSelect, loading, className, "a
                   </span>
                   <span className="pointer-events-auto relative z-1 grid size-5 place-items-center">{item.mark}</span>
                 </div>
-              </div>
+              </div>}
             </div>
           );
         })}

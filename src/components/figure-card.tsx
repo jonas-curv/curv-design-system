@@ -1,6 +1,6 @@
 import * as React from "react";
 import { cn } from "../lib/cn";
-import { CHANGE_TONE_CLASS, type ChangeTone, type FigureChange } from "../lib/change";
+import { CHANGE_TONE_CLASS, signedChange, type ChangeTone, type FigureChange } from "../lib/change";
 import { hatch, type SeriesColor } from "../lib/series";
 import { ChangeFigure } from "./change-figure";
 
@@ -23,7 +23,7 @@ export function SeriesMark({ kind, color = "var(--data-1)", className }: FigureM
     kind === "previous"
       ? { background: "var(--data-prev)", boxShadow: "inset 0 0 0 1px var(--data-prev-edge)" }
       : kind === "dash"
-        ? { background: "repeating-linear-gradient(90deg, var(--data-prev-edge) 0 3px, transparent 3px 5px)" }
+        ? { background: "repeating-linear-gradient(90deg, var(--data-quiet) 0 3px, transparent 3px 5px)" }
         : kind === "open"
           ? { background: hatch(color), boxShadow: `inset 0 0 0 1.5px ${color}` }
           : { background: kind === "plan" ? "var(--foreground)" : kind === "level" ? "var(--data-prev-edge)" : color };
@@ -160,11 +160,12 @@ export const FigureCard = React.forwardRef<HTMLDivElement, FigureCardProps>(
         {differences.map((d, i) => {
           const tone = d.tone && d.tone !== "neutral" ? CHANGE_TONE_CLASS[d.tone] : undefined;
           const space = i === 0 && "mt-2";
+          const moved = signedChange(d.percent, d.percentTone ?? d.tone ?? "neutral");
           return (
             <React.Fragment key={i}>
               <span className={cn("group-data-[fit=stack]/card:col-span-full", space)}>{d.label}</span>
               <span className={cn("text-right font-medium group-data-[fit=stack]/card:mt-0 group-data-[fit=stack]/card:text-left", tone, space)}>{d.value}</span>
-              <span className={cn("text-right group-data-[fit=stack]/card:mt-0", twoPeriods && "col-span-2", d.percentTone ? CHANGE_TONE_CLASS[d.percentTone] : (tone ?? "text-muted-foreground"), space)}>{d.percent}</span>
+              <span className={cn("text-right group-data-[fit=stack]/card:mt-0", twoPeriods && "col-span-2", d.percentTone ? CHANGE_TONE_CLASS[d.percentTone] : (tone ?? "text-muted-foreground"), space)}>{moved ? <ChangeFigure change={moved} /> : d.percent}</span>
             </React.Fragment>
           );
         })}

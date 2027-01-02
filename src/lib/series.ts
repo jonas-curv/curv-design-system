@@ -49,6 +49,19 @@ export const CHANNEL_COLOR = {
 /** The second figure of a chart: its line and its tile. Gray, so the first one leads. */
 export const SECOND_COLOR: SeriesColor = "var(--data-quiet)";
 
+/**
+ * The second figure's line, and its tile, on a chart that has a Compare control:
+ * there the dashed gray line is last year, so the second figure is purple. It
+ * keeps the color whether the comparison is on or not.
+ */
+export const SECOND_LINE_COMPARED: SeriesColor = "var(--data-4)";
+
+/** The earlier period's dashed line. */
+export const PREVIOUS_LINE: SeriesColor = "var(--data-quiet)";
+
+/** The plan as a column, beside the actual one. */
+export const PLAN_COLUMN: SeriesColor = "var(--data-quiet)";
+
 /** The second figure as a column: lighter, because a column is so much more color than a line. */
 export const SECOND_COLUMN: SeriesColor = "var(--data-quiet-soft)";
 

@@ -11,8 +11,8 @@ const known = (n: number | null | undefined): n is number => typeof n === "numbe
 const FULL = 18;
 
 /**
- * TrendFigure: the last few weeks of a figure in a table cell, gray with the latest
- * in blue, and how much it moved beside it. Only the change is green or red. Give the
+ * TrendFigure: the last few weeks of a figure in a table cell, light blue with the
+ * latest in blue, and how much it moved beside it. Only the change is green or red. Give the
  * cell a `TrendCard`, so the weeks can be read.
  *
  * { id: "trend", header: "Trend", align: "right",
@@ -50,14 +50,14 @@ export function TrendFigure({ values, previous, change, unit, digits, changeUnit
         {values.map((v, i) => (
           <span
             key={i}
-            className={cn("w-[11px]", known(v) && v < 0 ? "rounded-b-[1.5px]" : "rounded-t-[1.5px]", i === last ? "bg-data-1" : "bg-[color-mix(in_srgb,var(--foreground)_16%,var(--card))]")}
+            className={cn("w-[11px]", known(v) && v < 0 ? "rounded-b-[1.5px]" : "rounded-t-[1.5px]", i === last ? "bg-data-1" : "bg-data-prev")}
             style={known(v) ? { height: tall(v), marginTop: v < 0 ? Math.min(zero, FULL - tall(v)) : Math.max(0, zero - tall(v)) } : { height: 0 }}
           />
         ))}
       </span>
       {(change !== undefined || previous !== undefined) && (
         <span className="flex min-w-[58px] justify-end">
-          <ChangeFigure current={values[last]} previous={previous} change={change} unit={changeUnit} good={good} digits={digits} />
+          <ChangeFigure current={values[last]} previous={previous} change={change} unit={changeUnit} good={good} digits={digits} look="text" />
         </span>
       )}
     </span>

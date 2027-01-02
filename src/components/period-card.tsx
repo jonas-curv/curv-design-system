@@ -89,7 +89,7 @@ export function PeriodCard({ title, previousTitle, tag, figures, parts = [], row
             <div className="mt-0.5 whitespace-nowrap text-section font-semibold leading-[22px]">{figure.value}</div>
             {figure.change && (
               <div className="leading-4">
-                <ChangeFigure change={figure.change} mark="sign" />
+                <ChangeFigure change={figure.change} />
               </div>
             )}
           </div>
@@ -118,7 +118,7 @@ export function PeriodCard({ title, previousTitle, tag, figures, parts = [], row
               </span>
               <span className="flex items-center gap-2 font-medium">
                 {row.value}
-                {row.change && <ChangeFigure change={row.change} mark="sign" />}
+                {row.change && <ChangeFigure change={row.change} />}
               </span>
             </div>
           ))}

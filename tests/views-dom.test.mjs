@@ -96,7 +96,7 @@ test('ListGroup folds, and a row with a link keeps its own controls', async () =
 test('an icon-only choice says its name on hover', async () => {
   screen(false);
   const root = await mount(h(ds.ChartViewSwitch, { value: 'columns', onValueChange() {}, stackedLabel: 'By channel' }));
-  assert.deepEqual([...root.querySelectorAll('[role=radio]')].map((r) => r.getAttribute('title')), ['Columns', 'Line', null]);
+  assert.deepEqual([...root.querySelectorAll('[role=radio]')].map((r) => r.getAttribute('title')), ['Line', 'Columns', null]);
 });
 
 test('a board passes drag handlers on, and ViewSwitch keeps one order', async () => {

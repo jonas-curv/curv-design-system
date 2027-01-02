@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn";
-import { CHANGE_TONE_CLASS, figureChange, type ChangeUnit, type FigureChange, type MetricDirection } from "../lib/change";
+import { CHANGE_LABEL_CLASS, CHANGE_TONE_CLASS, figureChange, type ChangeTone, type ChangeUnit, type FigureChange, type MetricDirection } from "../lib/change";
 import { EMPTY } from "./data-table/format";
 import { Tooltip } from "./tooltip";
 
@@ -19,6 +19,10 @@ export function ChangeTriangle({ direction, className }: { direction: "up" | "do
  * ChangeFigure: how much a figure moved, as a small triangle and a percentage.
  * The page says which way is better (`good`); the color follows from that and is
  * never chosen in a page (house-rules.md → What a color means).
+ *
+ * It is a label (soft fill) beside a page's main figures, on cards and in phone
+ * lists, and small colored text inside a table row (`tr`, `role="row"`). That
+ * happens by itself; `look` says otherwise.
  *
  * <ChangeFigure current={962232} previous={428411} />
  * <ChangeFigure current={3.1} previous={4.2} unit="points" good="down" />
@@ -42,23 +46,31 @@ export interface ChangeFigureProps {
   empty?: React.ReactNode;
   /** `"triangle"` (default), or `"sign"` ("−3.3%") for a column of statement figures. */
   mark?: "triangle" | "sign";
+  /** `"label"` or `"text"`. Default: a label, and text inside a table row or with `mark="sign"`. */
+  look?: "label" | "text";
   className?: string;
 }
 
 const SPOKEN = { up: "Up ", down: "Down ", flat: "" } as const;
 
-export function ChangeFigure({ current, previous, unit = "percent", digits, good = "up", change, label, reason, empty = EMPTY, mark = "triangle", className }: ChangeFigureProps) {
+const LABEL = "rounded-full px-1.5 leading-[18px]";
+// In a table row the label is undone: no fill, no inset, the row's own line height.
+const IN_ROW = "in-[:is(tr,[role=row])]:rounded-none in-[:is(tr,[role=row])]:bg-transparent in-[:is(tr,[role=row])]:px-0 in-[:is(tr,[role=row])]:leading-4";
+
+export function ChangeFigure({ current, previous, unit = "percent", digits, good = "up", change, label, reason, empty = EMPTY, mark = "triangle", look, className }: ChangeFigureProps) {
   const shown = change !== undefined ? change : figureChange(current, previous, { unit, good, digits });
   const base = "inline-flex items-center gap-1 whitespace-nowrap align-middle text-caption font-medium tabular-nums";
+  const drawn = look ?? (mark === "sign" ? "text" : "label");
+  const filled = (tone: ChangeTone) => (drawn === "text" ? CHANGE_TONE_CLASS[tone] : cn(LABEL, CHANGE_LABEL_CLASS[tone], look == null && IN_ROW));
   let body: React.ReactElement | null;
   if (label != null) {
-    body = <span className={cn(base, "text-muted-foreground", className)}>{label}</span>;
+    body = <span className={cn(base, filled("neutral"), className)}>{label}</span>;
   } else if (!shown) {
     if (empty == null || empty === "") return null;
     body = <span className={cn(base, "font-normal text-muted-foreground/60", className)}>{empty}</span>;
   } else {
     body = (
-      <span className={cn(base, CHANGE_TONE_CLASS[shown.tone], className)}>
+      <span data-change={drawn} className={cn(base, filled(shown.tone), className)}>
         {mark === "triangle" && shown.direction !== "flat" && <ChangeTriangle direction={shown.direction} />}
         {mark === "triangle" && <span className="sr-only">{SPOKEN[shown.direction]}</span>}
         {mark === "sign" ? shown.signedText : shown.text}

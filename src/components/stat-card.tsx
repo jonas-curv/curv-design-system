@@ -2,13 +2,14 @@
 
 import * as React from "react";
 import { AppLink } from "../lib/app-link";
+import { CHANGE_LABEL_CLASS } from "../lib/change";
 import { cn } from "../lib/cn";
 import { useFitTiles } from "../lib/fit-tiles";
 import { Card } from "./card";
+import { FigureName } from "./figure-meaning";
 import { Popover } from "./popover";
 import { Skeleton } from "./skeleton";
 import { Sparkline } from "./sparkline";
-import { Tooltip } from "./tooltip";
 
 /**
  * StatCard — one hero number: label, value, an optional delta, and an optional
@@ -31,7 +32,7 @@ export interface StatCardProps {
   label: React.ReactNode;
   value: React.ReactNode;
   delta?: StatDelta;
-  /** How the delta reads: inline colored text, or a soft tinted pill. */
+  /** How the delta reads: a soft label (default), or inline colored text. */
   deltaStyle?: "text" | "chip";
   /** Muted context after the delta, e.g. "vs last mo". */
   caption?: React.ReactNode;
@@ -40,7 +41,9 @@ export interface StatCardProps {
   sparklineVariant?: "line" | "area";
   /** Extra color class for the sparkline (defaults to a neutral muted line). */
   sparklineClassName?: string;
-  /** An info tooltip attached to the label. */
+  /** What the figure means, on hover, focus and tap of its name. No icon. */
+  meaning?: string;
+  /** @deprecated The old name of `meaning`. */
   hint?: string;
   /** Show a skeleton in place of the value while data loads. */
   loading?: boolean;
@@ -79,9 +82,9 @@ const SENTIMENT: Record<NonNullable<StatDelta["sentiment"]>, string> = {
   neutral: "text-muted-foreground",
 };
 const SENTIMENT_CHIP: Record<NonNullable<StatDelta["sentiment"]>, string> = {
-  positive: "bg-verdict-green-soft text-verdict-green",
-  negative: "bg-verdict-red-soft text-verdict-red",
-  neutral: "bg-muted text-muted-foreground",
+  positive: CHANGE_LABEL_CLASS.good,
+  negative: CHANGE_LABEL_CLASS.bad,
+  neutral: CHANGE_LABEL_CLASS.neutral,
 };
 
 /** Whether focus on `el` is keyboard focus (`:focus-visible`); true where the selector is unsupported. */
@@ -115,7 +118,7 @@ function Delta({ delta, style }: { delta: StatDelta; style: "text" | "chip" }) {
   if (style === "chip") {
     return (
       <span
-        className={cn("inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-caption font-medium tabular-nums", SENTIMENT_CHIP[sentiment])}
+        className={cn("inline-flex items-center gap-1 rounded-full px-1.5 text-caption leading-[18px] font-medium tabular-nums", SENTIMENT_CHIP[sentiment])}
         aria-label={label}
       >
         <DeltaArrow direction={delta.direction} />
@@ -135,11 +138,12 @@ export function StatCard({
   label,
   value,
   delta,
-  deltaStyle = "text",
+  deltaStyle = "chip",
   caption,
   sparkline,
   sparklineVariant = "line",
   sparklineClassName,
+  meaning,
   hint,
   loading,
   href,
@@ -189,6 +193,7 @@ export function StatCard({
   // Without a link the stat itself takes focus, so the breakdown is reachable.
   const toggle = onSelectedChange != null;
   const series = color ?? "var(--chart)";
+  const explained = meaning ?? hint;
   const link = href && !toggle ? href : undefined;
   const focusable = !!breakdown && !link && !toggle;
 
@@ -221,7 +226,7 @@ export function StatCard({
         focusable && "rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
         // A switcher: the selected tile rests on a soft surface, an unselected one answers the pointer.
         toggle && "rounded-lg transition-colors",
-        toggle && (selected ? "bg-muted/60" : "hover:bg-muted/40"),
+        toggle && (selected ? "bg-muted" : "hover:bg-muted/40"),
         className,
       )}
     >
@@ -273,17 +278,18 @@ export function StatCard({
             style={{ borderColor: series, backgroundColor: selected ? series : "transparent" }}
           />
         )}
-        <span id={toggle ? labelId : undefined} className="truncate text-caption font-medium text-muted-foreground">{label}</span>
-        {hint ? (
-          <Tooltip content={hint}>
-            <button type="button" aria-label={typeof label === "string" ? `About ${label}` : "More info"} className="relative z-[2] text-muted-foreground/60 transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:text-muted-foreground">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.31" aria-hidden>
-                <circle cx="12" cy="12" r="10" />
-                <path d="M12 16v-4M12 8h.01" strokeLinecap="round" />
-              </svg>
-            </button>
-          </Tooltip>
-        ) : null}
+        {explained ? (
+          // Above the stretched link or toggle, so the name can be read on its own.
+          <span id={toggle ? labelId : undefined} className="relative z-[2] flex min-w-0 text-caption font-medium text-muted-foreground">
+            <FigureName
+              label={label}
+              meaning={explained}
+              onPick={toggle ? () => onSelectedChange(!selected) : link ? () => rootRef.current?.querySelector("a")?.click() : undefined}
+            />
+          </span>
+        ) : (
+          <span id={toggle ? labelId : undefined} className="truncate text-caption font-medium text-muted-foreground">{label}</span>
+        )}
       </div>
 
       {/* Value + delta share one row (the number the delta describes) — the

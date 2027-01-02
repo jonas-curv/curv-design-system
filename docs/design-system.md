@@ -1185,7 +1185,7 @@ Data display.
   stylesheets. Someone who wants everything larger does so for the whole app, sidebar
   included.
 - **A statement has its chart on top and its table under it, on every screen**, both at the
-  full width. On a very wide screen the chart is 320 high. Never `ChartWithTable` there.
+  full width. From 1920 wide the chart is about 1.4 times as high, and at least 320 on a very wide screen. Never `ChartWithTable` there.
 - **A page like Profit Hub has the table beside its chart on 27 inch**, with
   `ChartWithTable`: from 2160 of page, each as wide as on a laptop, the chart as high as
   ten rows and in view beside a longer table. `stacked` keeps a table of more than nine
@@ -1321,7 +1321,7 @@ notes={(i) =>
 
 - **Short date labels**: `shortLabel`, so the button reads YTD, QTD, MTD or WTD.
 - **The comparison has its own short menu** (`CompareMenu`), not a place inside another one.
-- **Columns or line is the only chart choice.** No "Chart options" menu.
+- **Line or columns, and by channel, is the only chart choice.** Line comes first and opens. No "Chart options" menu.
 - **Nothing important is hidden in a More menu.** Actions are visible buttons at the right.
 - **The money figure that matters is a tile**, not buried in a table or a hover card.
 - **The open month is labelled with its days** ("Dec 1–29") and compared over the same days.
