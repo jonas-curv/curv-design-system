@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useAppLink } from "../../../lib/app-link";
 
 /** What a link renderer receives. Apps pass their router's Link here; `aria-current` is set on the active
  *  item of a set, so a renderer should spread it onto the element it returns. */
@@ -14,7 +15,9 @@ export type MobileContentRenderLink = (props: MobileContentLinkProps) => React.R
 
 /** A real anchor unless the app supplied a router link. */
 export function ContentLink({ renderLink, ...props }: MobileContentLinkProps & { renderLink?: MobileContentRenderLink }) {
-  return <>{renderLink ? renderLink(props) : <a {...props} />}</>;
+  const appLink = useAppLink();
+  const draw = renderLink ?? appLink;
+  return <>{draw ? draw(props) : <a {...props} />}</>;
 }
 
 /** Layout effect where there is a DOM, plain effect on the server (no warning, no mismatch). */

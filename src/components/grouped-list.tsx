@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "../lib/cn";
 import { Checkbox } from "./checkbox";
 import { Glyph } from "./glyphs";
+import { useAppLink } from "../lib/app-link";
 
 /**
  * A list view: one card, a heading for each group, rows 44 high. For things with a
@@ -148,6 +149,8 @@ export function ListRow({ href, onClick, renderLink, checkbox, lead, title, meta
   const tall = wrap || shown(valueMeta) || shown(valueNote);
   // Above the stretched link. One that places itself (a menu's fixed catcher) is left where it put itself.
   const raised = "[&_a:not(.fixed,.absolute)]:relative [&_a:not(.fixed)]:z-[1] [&_button:not(.fixed,.absolute)]:relative [&_button:not(.fixed)]:z-[1]";
+  const appLink = useAppLink();
+  const draw = renderLink ?? appLink;
   return (
     <div
       className={cn(
@@ -177,8 +180,8 @@ export function ListRow({ href, onClick, renderLink, checkbox, lead, title, meta
       {lead && <span className="relative z-[1] flex shrink-0 items-center">{lead}</span>}
       <span className={cn("flex min-w-0 flex-1 gap-x-2", wrap ? "flex-col" : "max-sm:flex-col sm:items-baseline")}>
         {href ? (
-          renderLink ? (
-            renderLink({ href, className: stretch, children: name, ...(onClick && { onClick }), ...(marked && { "aria-current": marked }) })
+          draw ? (
+            draw({ href, className: stretch, children: name, ...(onClick && { onClick }), ...(marked && { "aria-current": marked }) })
           ) : (
             <a href={href} onClick={onClick} aria-current={marked} className={stretch}>{name}</a>
           )

@@ -4,6 +4,7 @@ import { cn } from "../../../lib/cn";
 import { CheckIcon, ChevronIcon } from "./icons";
 import { useTitleSwitcher } from "./switcher";
 import type { MobileBreakpoint, MobileNavLinkProps, MobileNavRenderLink } from "./types";
+import { useAppLink } from "../../../lib/app-link";
 
 export interface MobileTopBarSwitcherItem {
   id: string;
@@ -40,10 +41,11 @@ export type MobileTopBarProps = MobileTopBarBase & MobileTopBarBack;
  * `.curv-mobile-topbar` in mobile.css), so they stay put while the page scrolls.
  */
 export function MobileTopBar({ title, switcher, switcherLabel = "Pages", backHref, onBack, backLabel, trailing, renderLink, breakpoint = "md", className }: MobileTopBarProps) {
+  const appLink = useAppLink();
   const pages = switcher && switcher.length > 0 ? switcher : undefined;
   const { open, setOpen, listId, root, trigger, choose, pending, isCurrent } = useTitleSwitcher(pages);
 
-  const link = (item: MobileTopBarSwitcherItem, props: MobileNavLinkProps) => renderLink ? renderLink(item, props) : <a {...props} />;
+  const link = (item: MobileTopBarSwitcherItem, props: MobileNavLinkProps) => renderLink ? renderLink(item, props) : appLink ? appLink(props) : <a {...props} />;
   let back: React.ReactNode = null;
   if (backHref !== undefined) {
     back = link({ id: "back", label: backLabel, href: backHref }, { href: backHref, className: "curv-mobile-topbar-back", "aria-label": backLabel, onClick: onBack ? () => onBack() : undefined, children: <ChevronIcon direction="back" size={24} strokeWidth={2} /> });

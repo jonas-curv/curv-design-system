@@ -321,6 +321,10 @@ Checked at 375, 768, 1024, 1280, 1920 and 2560. A page does not fix these itself
 | A table footer | Counts in the right number: "1 credit", "2 credits". |
 | A choice that cannot be picked | Stays in its place, grayed, and says why when pointed at (`off` on a quick date or a month length). |
 
+## Links
+
+A server page never hands `renderLink`, or any other function, to a browser component: the page fails when it is opened. Give the app's link once, with `<LinkProvider>` in a client file at the top of the app. Each app has a `server-client-props` test, "no page hands a function to a browser component".
+
 ## Enforcing it
 
 | Step | How |

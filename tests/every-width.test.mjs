@@ -6,7 +6,7 @@ import React from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import * as ds from '../dist/index.js';
-import { MobileChart } from '../dist/mobile.js';
+import { MobileChart, MobileRecordRow } from '../dist/mobile.js';
 
 const h = React.createElement;
 const { act } = React;
@@ -391,4 +391,28 @@ test('a fold that takes the focused filter button hands the focus to Filter', as
   Element.prototype.getBoundingClientRect = was;
   Element.prototype.getClientRects = rects;
   window.matchMedia = matchMedia;
+});
+
+test('a server\'s chart says which labels fit which width, and a measured one just draws them', async () => {
+  const days = Array.from({ length: 30 }, (_, i) => `Dec ${i + 1}`);
+  const chart = h(ds.NumberChart, { label: 'Orders', periods: days, metric: { key: 'orders', label: 'Orders', values: days.map((_, i) => i + 1) } });
+  const box = document.createElement('div');
+  box.innerHTML = renderToString(chart);
+  const narrow = (root) => [...root.querySelectorAll('span')].filter((s) => /^Dec \d+$/.test(s.textContent) && !s.className.includes('@max-[360px]:hidden')).length;
+  assert.ok(narrow(box) >= 2 && narrow(box) <= 5, `a phone shows ${narrow(box)}`);
+  assert.ok([...box.querySelectorAll('span')].some((s) => s.className.includes('@min-[640px]:hidden') || s.className.includes('@max-[360px]:hidden')));
+  const root = await mount(chart);
+  assert.equal([...root.querySelectorAll('span')].some((s) => /:hidden/.test(s.className) && s.className.includes('@')), false);
+});
+
+test('an app says once how a link is drawn, and a part\'s own renderLink still wins', async () => {
+  const items = [{ href: '/a', label: 'A' }];
+  const app = (props) => h('a', { ...props, 'data-app': '' });
+  const nav = (more) => h(ds.LinkProvider, { renderLink: app }, h(ds.SegmentedNav, { 'aria-label': 'Pages', items, ...more }), h(ds.ListRow, { href: '/b', title: 'B', ...more }));
+  const root = await mount(nav({}));
+  assert.equal(root.querySelectorAll('a[data-app]').length, 2);
+  const own = await mount(nav({ renderLink: (props) => h('a', { ...props, 'data-own': '' }) }));
+  assert.equal(own.querySelectorAll('a[data-own]').length, 2);
+  const phone = renderToString(h(ds.LinkProvider, { renderLink: app }, h(MobileRecordRow, { title: 'C', href: '/c' })));
+  assert.match(phone, /data-app/, 'the mobile entry reads the same provider');
 });

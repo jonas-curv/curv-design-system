@@ -208,9 +208,18 @@ const SKYLINE = [62, 64, 46, 44, 58, 55, 68, 67, 52, 53, 65, 50, 70, 73, 88, 81,
 
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
 
+/** What a server's drawing is laid out for, by the plot's width: the narrowest of each, and the class that hides elsewhere. */
+const BY_WIDTH = [
+  [240, "@max-[360px]:hidden"],
+  [360, "@min-[360px]:@max-[480px]:hidden"],
+  [480, "@min-[480px]:@max-[640px]:hidden"],
+  [640, "@min-[640px]:hidden"],
+] as const;
+
+/** `null` until measured, which only a server's drawing and its hydration see: the browser measures before it paints. */
 function useWidth() {
   const ref = React.useRef<HTMLDivElement>(null);
-  const [width, setWidth] = React.useState(0);
+  const [width, setWidth] = React.useState<number | null>(null);
   useIsomorphicLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -263,7 +272,8 @@ export function NumberChart({
   loading,
   className,
 }: NumberChartProps) {
-  const [plot, width] = useWidth();
+  const [plot, measured] = useWidth();
+  const width = measured ?? 0;
   const [pointedAt, setActive] = React.useState<number | null>(null);
   const fromTouch = React.useRef(false);
   const wasActive = React.useRef<number | null>(null);
@@ -371,8 +381,13 @@ export function NumberChart({
   // Labels that would touch are left out: every one, or about eight of them.
   const columnWidth = (width || 640) / Math.max(1, count);
   const labelWidth = Math.max(0, ...periods.map((p) => p.length)) * 6.2 + 14;
-  const fits = Math.ceil(labelWidth / columnWidth);
-  const labels = shownLabels(count, fits <= 1 ? 1 : Math.max(fits, Math.ceil(count / 8)), active);
+  const labelsAt = (room: number) => {
+    const fits = Math.ceil(labelWidth / (room / Math.max(1, count)));
+    return shownLabels(count, fits <= 1 ? 1 : Math.max(fits, Math.ceil(count / 8)), active);
+  };
+  // Not measured yet, the screen is not known: each label carries the widths it does not fit.
+  const byWidth = measured === null ? BY_WIDTH.map(([room, off]) => ({ shown: labelsAt(room), off })) : null;
+  const labels = byWidth ? new Set(byWidth.flatMap((w) => [...w.shown])) : labelsAt(width || 640);
 
   const show = (index: number | null) => setActive(index);
   const indexAt = (clientX: number) => {
@@ -676,14 +691,14 @@ export function NumberChart({
         </div>
 
         {strip && drawStrip(strip)}
-        <div className="relative mt-1.5 h-4 text-micro text-muted-foreground" style={strip ? undefined : below(4)} aria-hidden>
+        <div className="@container relative mt-1.5 h-4 text-micro text-muted-foreground" style={strip ? undefined : below(4)} aria-hidden>
           {!loading &&
             periods.map(
               (p, i) =>
                 labels.has(i) && (
                   <span
                     key={i}
-                    className={cn("absolute -translate-x-1/2 whitespace-nowrap", i === markedPeriod ? "font-semibold" : (i === active || (active == null && i === selected)) && "font-medium text-foreground")}
+                    className={cn("absolute -translate-x-1/2 whitespace-nowrap", byWidth?.filter((w) => !w.shown.has(i)).map((w) => w.off), i === markedPeriod ? "font-semibold" : (i === active || (active == null && i === selected)) && "font-medium text-foreground")}
                     style={{ left: `${x(i)}%`, ...(i === markedPeriod && { color: textTint }) }}
                   >
                     {p}
@@ -701,7 +716,7 @@ export function NumberChart({
     const room = (width || 640) / Math.max(1, count);
     const gap = below(STRIP_GAP - 2)?.marginTop ?? `${STRIP_GAP}px`;
     return (
-      <div className="relative rounded-sm bg-muted/60" style={{ height: STRIP, marginTop: gap }} aria-hidden>
+      <div className="@container relative rounded-sm bg-muted/60" style={{ height: STRIP, marginTop: gap }} aria-hidden>
         {strip.short && <span className="absolute right-full top-1/2 mr-2 -translate-y-1/2 whitespace-nowrap text-micro text-muted-foreground">{strip.short}</span>}
         {tinted != null && interactive && (
           <div
@@ -719,7 +734,8 @@ export function NumberChart({
               <span
                 key={i}
                 className={cn("absolute top-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-micro font-semibold leading-none tabular-nums text-background", value > 0 ? "bg-foreground" : "bg-muted-foreground/60", faded(i) && "opacity-35")}
-                style={{ left: `${x(i)}%`, width: size, height: size }}
+                // Not measured yet: a dot is never wider than its column.
+                style={measured === null ? { left: `${x(i)}%`, width: `min(${size}px, ${100 / count}cqw - 2px)`, height: `min(${size}px, ${100 / count}cqw - 2px)` } : { left: `${x(i)}%`, width: size, height: size }}
               >
                 {/* One too wide or too tall for its dot is on the card. */}
                 {value > 0 && size >= 12 && textWidth(text, 11) + 2 <= size && text}

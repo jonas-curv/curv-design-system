@@ -14,3 +14,5 @@ export { AskOrb, AskButton, type AskOrbProps, type AskOrbState, type AskOrbSize,
 
 export * from "./components/shell/mobile-nav";
 export * from "./components/shell/mobile-content";
+
+export { LinkProvider, useAppLink, type AppLinkProps, type AppRenderLink } from "./lib/app-link";

@@ -2,6 +2,7 @@
 import * as React from "react";
 import { cn } from "../../../lib/cn";
 import type { MobileNavLinkProps, MobileNavRenderLink } from "./types";
+import { useAppLink } from "../../../lib/app-link";
 
 export interface MobileViewToggleOption {
   value: string;
@@ -27,6 +28,7 @@ export interface MobileViewToggleProps {
 
 /** List | Board for the black top bar. The choice belongs in the URL, so options can be links. */
 export function MobileViewToggle({ options, value, onChange, renderLink, tone = "dark", label = "View", className }: MobileViewToggleProps) {
+  const appLink = useAppLink();
   return <div role="group" aria-label={label} className={cn("curv-mobile-viewtoggle", className)} data-tone={tone}>
     {options.slice(0, 2).map(option => {
       const selected = option.value === value;
@@ -35,7 +37,7 @@ export function MobileViewToggle({ options, value, onChange, renderLink, tone = 
       if (option.href === undefined) return <button key={option.value} type="button" {...common} aria-pressed={selected}>{icon}</button>;
       const props: MobileNavLinkProps = { href: option.href, ...common, "aria-current": selected ? "page" : undefined, children: icon };
       const item = { ...option, href: option.href };
-      return <React.Fragment key={option.value}>{renderLink ? renderLink(item, props) : <a {...props} />}</React.Fragment>;
+      return <React.Fragment key={option.value}>{renderLink ? renderLink(item, props) : appLink ? appLink(props) : <a {...props} />}</React.Fragment>;
     })}
   </div>;
 }

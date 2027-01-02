@@ -15,6 +15,7 @@ import { RowPanel } from "./row-panel";
 import { SegmentedControl } from "./segmented-control";
 import { Tooltip } from "./tooltip";
 import { useHydrated, usePhone } from "../lib/use-phone";
+import { useAppLink } from "../lib/app-link";
 
 export interface ControlRowProps {
   /** The page name, for screen readers only (a visually hidden <h1>). Leave it out where the bar above already has one. */
@@ -747,7 +748,8 @@ export function FilterTags({ groups, value, onValueChange }: FilterTagsProps) {
         );
       })}
       {on.length > 1 && (
-        <Button variant="ghost" className="px-2 text-muted-foreground" onClick={() => onValueChange(without(value, groups))}>
+        // A phone has "Clear all" in the Filter menu, and this alone would take its own line.
+        <Button variant="ghost" className="px-2 text-muted-foreground max-sm:hidden" onClick={() => onValueChange(without(value, groups))}>
           Clear
         </Button>
       )}
@@ -912,6 +914,8 @@ export interface SegmentedNavItem {
  * browser's back button works. Pass the app's own link with `renderLink`.
  */
 export function SegmentedNav({ items, "aria-label": ariaLabel, renderLink, className }: { items: SegmentedNavItem[]; "aria-label": string; renderLink?: (props: { href: string; className: string; children: React.ReactNode; "aria-current"?: "page"; title?: string; onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void }) => React.ReactElement; className?: string }) {
+  const appLink = useAppLink();
+  const draw = renderLink ?? appLink;
   return (
     <nav aria-label={ariaLabel} className={cn("inline-flex h-11 max-w-full items-stretch gap-0.5 overflow-x-auto rounded-md border border-input bg-muted p-0.5 [scrollbar-width:none] sm:h-9", className)}>
       {items.map(({ href, label, active, title, onClick }) => {
@@ -926,7 +930,7 @@ export function SegmentedNav({ items, "aria-label": ariaLabel, renderLink, class
           ),
           children: label,
         };
-        return <React.Fragment key={href}>{renderLink ? renderLink(props) : <a {...props} />}</React.Fragment>;
+        return <React.Fragment key={href}>{draw ? draw(props) : <a {...props} />}</React.Fragment>;
       })}
     </nav>
   );
