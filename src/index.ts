@@ -98,6 +98,8 @@ export {
 export {
   MonthPeriodStepper,
   DayPeriodStepper,
+  DateFilter,
+  type DateFilterProps,
   DayRangeCalendar,
   type MonthPeriodStepperProps,
   type DayPeriodStepperProps,

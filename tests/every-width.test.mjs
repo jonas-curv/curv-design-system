@@ -605,3 +605,18 @@ test('beside three squares on a phone the arrows give way before the words of th
   // Its width starts from the words, so they shrink last.
   assert.ok(label.classList.contains('flex-auto'));
 });
+
+test('a date filter can hold no days or one end, and a pick counts at once', async () => {
+  const got = [];
+  const filter = (props) => h(ds.DateFilter, { label: 'Created', onValueChange: (...days) => got.push(days), ...props });
+  let root = await mount(filter({ from: null, to: null }));
+  assert.ok(root.querySelector('[aria-label="Created: Any time"]'));
+  assert.equal(root.querySelector('[aria-label="Previous period"]').getAttribute('aria-disabled'), 'true');
+  root = await mount(filter({ from: '2025-03-04', to: '' }));
+  await act(async () => { root.querySelector('[aria-label="Created: From Mar 4, 2025"]').click(); });
+  await act(async () => { [...document.querySelectorAll('button')].filter((b) => b.textContent === 'Any time' && b.hasAttribute('aria-pressed')).at(-1).click(); });
+  assert.deepEqual(got.pop(), [null, null]);
+  root = await mount(filter({ from: '2025-03-08', to: '2025-03-14', presets: [] }));
+  await act(async () => { root.querySelector('[aria-label="Previous period"]').click(); });
+  assert.deepEqual(got.pop(), ['2025-03-01', '2025-03-07']);
+});

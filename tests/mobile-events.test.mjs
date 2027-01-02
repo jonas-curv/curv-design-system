@@ -753,45 +753,35 @@ function FilterSheetHarness({ log, startOn = false, withReset = true, showDisabl
     ['floatie', 'nordic'].map(id => h(mobile.MobileOptionRow, { key: id, selected: brand === id, onClick: () => setBrand(id) }, id))));
 }
 const dialog = () => document.querySelector('[role="dialog"]');
-const sheetFooterButton = () => document.querySelector('.curv-mobile-sheet-footer button');
-const resetRow = () => document.querySelector('.curv-mobile-filter-reset');
-const resetButton = () => document.querySelector('.curv-mobile-filter-reset button');
+const sheetFooterButton = () => document.querySelector('.curv-mobile-sheet-footer .curv-mobile-button-primary');
+const resetButton = () => document.querySelector('.curv-mobile-filter-footer .curv-mobile-button-secondary');
 
-test('filter sheet: a titled sheet with the option lists, Reset at the top of the body and one primary button in the footer', async () => {
+test('filter sheet: a titled sheet with the option lists, Reset and one primary button in the footer', async () => {
   await mount(h(FilterSheetHarness, { log: [], startOn: true }));
   await waitFor(dialog);
   assert.match(dialog().querySelector('.curv-mobile-sheet-heading').textContent, /Filter projects/);
   const body = dialog().querySelector('.curv-mobile-sheet-body');
-  is(body.firstElementChild, resetRow(), 'Reset is the first thing in the body');
+  assert.ok(body.firstElementChild.contains(body.querySelector('[role="radiogroup"]')), 'the lists start at the top');
   assert.equal(resetButton().textContent, 'Reset');
-  assert.ok(resetButton().classList.contains('curv-mobile-button-plain'), 'a plain MobileButton');
   assert.ok(body.querySelector('[role="radiogroup"][aria-label="Brand"]'), 'the option lists are the children');
   const footer = dialog().querySelector('.curv-mobile-sheet-footer');
-  assert.equal(footer.querySelectorAll('button').length, 1, 'one footer button');
+  assert.deepEqual([...footer.querySelectorAll('button')].map(button => button.textContent), ['Reset', 'Show 12 projects']);
   assert.equal(sheetFooterButton().textContent, 'Show 12 projects');
   assert.ok(sheetFooterButton().classList.contains('curv-mobile-button-primary'));
   assert.ok(sheetFooterButton().classList.contains('curv-mobile-button-block'));
 });
 
-test('filter sheet: Reset\'s row is held while Reset is hidden, so the lists do not move when it appears or goes', async () => {
+test('filter sheet: Reset comes and goes beside the footer button, so the lists do not move', async () => {
   await mount(h(FilterSheetHarness, { log: [] }));
   await waitFor(dialog);
-  const row = resetRow();
   const body = dialog().querySelector('.curv-mobile-sheet-body');
-  assert.ok(row, 'the row is there with no filter on');
   assert.equal(resetButton(), null, 'a hidden Reset is not drawn at all, so it is neither tabbable nor read');
   assert.equal(sheetFooterButton().textContent, 'Show 40 projects');
   const rows = [...body.querySelectorAll('.curv-mobile-option')];
   await click(rows[1]);
   assert.equal(sheetFooterButton().textContent, 'Show 12 projects', 'choices apply as tapped and the footer follows');
   assert.ok(resetButton(), 'Reset appears');
-  is(resetRow(), row, 'in the row that was already there');
-  is(body.firstElementChild, row);
   assert.deepEqual([...body.querySelectorAll('.curv-mobile-option')].map(option => option.textContent), rows.map(option => option.textContent));
-  const none = [];
-  await mount(h(FilterSheetHarness, { log: none, withReset: false }));
-  await waitFor(() => document.querySelectorAll('[role="dialog"]').length === 2);
-  assert.equal(document.querySelectorAll('.curv-mobile-filter-reset').length, 1, 'a sheet with no onReset has no row (only the first sheet\'s)');
 });
 
 test('filter sheet: Reset calls the app, the sheet stays open, and focus goes to the footer button when Reset hides itself', async () => {

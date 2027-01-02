@@ -195,7 +195,7 @@ export function DateRangePicker({
           commit({ range: next, presetKey: undefined });
           setOpen(false);
         }}
-        onType={(next) => commit({ range: next, presetKey: undefined })}
+        onType={({ from, to }) => from && to && commit({ range: { from, to }, presetKey: undefined })}
       />
     </RowPanel>
   );

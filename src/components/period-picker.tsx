@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { isSameDay } from "date-fns";
+import { format, isSameDay, parseISO } from "date-fns";
 import { cn } from "../lib/cn";
 import { comparePeriod, previousLabel, type CompareChoice } from "../lib/compare";
 import { dayPeriodLabel, dayPresets, stepDays, type DayPeriod, type DayPreset } from "../lib/day-period";
@@ -241,8 +241,77 @@ export function DayPeriodStepper({ value, onValueChange, max: givenMax, min, pre
             onValueChange({ ...next, preset: presetOf(next)?.key });
             close();
           }}
-          onType={(next) => onValueChange({ ...next, preset: presetOf(next)?.key })}
+          onType={({ from, to }) => from && to && onValueChange({ from, to, preset: presetOf({ from, to })?.key })}
           footer={compare && <CompareFooter {...compare} />}
+        />
+      )}
+    </PeriodStepper>
+  );
+}
+
+export interface DateFilterProps {
+  /** What the days are of: "Created", "Arriving". */
+  label: string;
+  /** "2027-01-15", as an address keeps it. Left out, empty or null: open at this end. */
+  from?: string | null;
+  to?: string | null;
+  onValueChange: (from: string | null, to: string | null) => void;
+  /** Quick dates under "Any time". Default the usual ones up to today; for days to come give your own, or []. */
+  presets?: DayPreset[];
+  /** Default "Any time". */
+  anyLabel?: string;
+  min?: Date;
+  max?: Date;
+  weekStartsOn?: 0 | 1;
+  className?: string;
+}
+
+/**
+ * DateFilter: ‹ Any time ⌄ › for a filter on a date, which can also hold no days,
+ * or only one end. Everything else is the page's own dates: quick dates, two months,
+ * arrows, and a pick counts at once. A page that always reads a period takes DayPeriodStepper.
+ */
+export function DateFilter({ label, from, to, onValueChange, presets, anyLabel = "Any time", min, max, weekStartsOn = 0, className }: DateFilterProps) {
+  const now = new Date();
+  const value = { from: from ? parseISO(from) : undefined, to: to ? parseISO(to) : undefined };
+  const write = (day?: Date) => (day ? format(day, "yyyy-MM-dd") : null);
+  const choose = (days: { from?: Date; to?: Date }) => onValueChange(write(days.from), write(days.to));
+  const any = { key: "any", label: anyLabel, from: now, to: now };
+  const list = presets ?? dayPresets(max ?? now);
+  const whole = value.from && value.to ? { from: value.from, to: value.to } : undefined;
+  const current = whole ? list.find((p) => isSameDay(p.from, whole.from) && isSameDay(p.to, whole.to)) : value.from || value.to ? undefined : any;
+  const one = (day: Date) => dayPeriodLabel({ from: day, to: day }, now);
+  const text = current?.label ?? (whole ? dayPeriodLabel(whole, now) : value.from ? `From ${one(value.from)}` : value.to ? `Until ${one(value.to)}` : anyLabel);
+  const step = (by: -1 | 1) => {
+    const next = whole && stepDays(whole, by, { min, max, preset: current?.key });
+    return next ? () => choose(next) : null;
+  };
+  return (
+    <PeriodStepper
+      aria-label={label}
+      label={text}
+      previous={{ label: "Previous period", onStep: step(-1) }}
+      next={{ label: "Next period", onStep: step(1) }}
+      className={className}
+      panelClassName="p-0"
+    >
+      {(close) => (
+        <DayRangePanel
+          presets={[any, ...list]}
+          current={current?.key}
+          value={value}
+          min={min}
+          max={max}
+          weekStartsOn={weekStartsOn}
+          onPreset={(p) => {
+            choose(p.key === any.key ? {} : p);
+            close();
+          }}
+          onValueChange={(days) => {
+            choose(days);
+            close();
+          }}
+          onType={choose}
         />
       )}
     </PeriodStepper>

@@ -78,12 +78,12 @@ export function DayRangeCalendar({ value, onValueChange, min, max, weekStartsOn 
 const WRITTEN = ["MMM d, yyyy", "MMM d yyyy", "MMMM d, yyyy", "MMMM d yyyy", "M/d/yyyy", "M/d/yy", "yyyy-MM-dd", "MMM d", "MMMM d", "M/d"];
 
 /** A day, typed: "Dec 2, 2026", "12/2/26" or "Dec 2". What cannot be read goes back to what it was. */
-function DateField({ label, value, min, max, onValueChange }: { label: string; value: Date; min?: Date; max?: Date; onValueChange: (day: Date) => void }) {
-  const written = format(value, "MMM d, yyyy");
+function DateField({ label, value, min, max, onValueChange }: { label: string; value?: Date; min?: Date; max?: Date; onValueChange: (day: Date) => void }) {
+  const written = value ? format(value, "MMM d, yyyy") : "";
   const [text, setText] = React.useState(written);
   React.useEffect(() => setText(written), [written]);
   const take = () => {
-    const day = WRITTEN.map((f) => parse(text.trim(), f, new Date(value.getFullYear(), 0, 1))).find((d) => isValid(d) && d.getFullYear() > 1999);
+    const day = WRITTEN.map((f) => parse(text.trim(), f, new Date((value ?? max ?? new Date()).getFullYear(), 0, 1))).find((d) => isValid(d) && d.getFullYear() > 1999);
     if (!day || (min && day < min && format(day, "yyyyMMdd") !== format(min, "yyyyMMdd")) || (max && day > max && format(day, "yyyyMMdd") !== format(max, "yyyyMMdd"))) return setText(written);
     setText(format(day, "MMM d, yyyy"));
     if (format(day, "MMM d, yyyy") !== written) onValueChange(day);
@@ -101,15 +101,21 @@ function DateField({ label, value, min, max, onValueChange }: { label: string; v
   );
 }
 
+/** Days of a filter: either end can be open. */
+export interface OpenDayPeriod {
+  from?: Date;
+  to?: Date;
+}
+
 export interface DayRangePanelProps {
   presets: DayPreset[];
   /** The key of the preset on show. */
   current?: string;
-  value: DayPeriod;
+  value: OpenDayPeriod;
   onPreset: (preset: DayPreset) => void;
   onValueChange: (value: DayPeriod) => void;
-  /** A day was typed. Default `onValueChange`; pass it where that closes the panel, so the other day can be typed as well. */
-  onType?: (value: DayPeriod) => void;
+  /** A day was typed; the other end can still be open. Default `onValueChange` once both are there; pass it where that closes the panel, so the other day can be typed as well. */
+  onType?: (value: OpenDayPeriod) => void;
   min?: Date;
   max?: Date;
   weekStartsOn?: 0 | 1;
@@ -118,8 +124,9 @@ export interface DayRangePanelProps {
 }
 
 /** What every date button opens: quick dates at the left, the two days and two months at the right. On a phone the quick dates are buttons over one month. */
-export function DayRangePanel({ presets, current, value, onPreset, onValueChange, onType = onValueChange, min, max, weekStartsOn, footer }: DayRangePanelProps) {
-  const order = (from: Date, to: Date) => onType(from > to ? { from: to, to: from } : { from, to });
+export function DayRangePanel({ presets, current, value, onPreset, onValueChange, onType = (days) => days.from && days.to && onValueChange({ from: days.from, to: days.to }), min, max, weekStartsOn, footer }: DayRangePanelProps) {
+  const order = (from?: Date, to?: Date) => onType(from && to && from > to ? { from: to, to: from } : { from, to });
+  const whole = value.from && value.to ? { from: value.from, to: value.to } : undefined;
   // The four quarters are short: one line.
   const quarters = presets.filter((p) => p.group === "quarters");
   const list = presets.filter((p) => p.group !== "quarters");
@@ -176,7 +183,7 @@ export function DayRangePanel({ presets, current, value, onPreset, onValueChange
           <span aria-hidden className="text-muted-foreground">to</span>
           <DateField label="Last day" value={value.to} min={min} max={max} onValueChange={(day) => order(value.from, day)} />
         </div>
-        <DayRangeCalendar key={`${+value.from}-${+value.to}`} value={value} min={min} max={max} weekStartsOn={weekStartsOn} onValueChange={onValueChange} className="p-0 pt-3" />
+        <DayRangeCalendar key={`${Number(value.from)}-${Number(value.to)}`} value={whole} min={min} max={max} weekStartsOn={weekStartsOn} onValueChange={onValueChange} className="p-0 pt-3" />
         {footer && <div className="mt-3 border-t border-border pt-3">{footer}</div>}
       </div>
     </div>

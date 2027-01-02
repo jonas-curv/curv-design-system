@@ -1163,15 +1163,12 @@ test('a chip count is a number with separators or a string shown as given ("12+"
 
 // ── Filter sheet ────────────────────────────────────────────────────────────
 
-test('the filter sheet\'s reset row holds its height, shares the sheet\'s 16px edge, and the sheet is the recipe: title, lists, one footer button', () => {
-  const row = cssRule('.curv-mobile-filter-reset')[3];
-  assert.match(row, /min-height: 50px/, 'the plain button\'s height, held even when no button is drawn');
-  const plain = cssRule('.curv-mobile-filter-reset > .curv-mobile-button-plain')[3];
-  assert.match(plain, /padding-inline: 0/, 'the label starts on the body edge');
-  assert.match(plain, /justify-content: flex-start/);
+test('the filter sheet is the recipe: title, lists, and a footer with Reset and one main button', () => {
+  assert.match(cssRule('.curv-mobile-filter-footer')[3], /display: flex/);
+  assert.match(cssRule('.curv-mobile-filter-footer > .curv-mobile-button-block')[3], /flex: 1/, 'the main button takes the line while Reset is away');
   const source = read('src/components/shell/mobile-content/filter-sheet.tsx');
   assert.match(source, /<MobileSheet/);
-  assert.match(source, /variant="plain"/);
+  assert.match(source, /variant="secondary"/);
   assert.match(source, /<MobileButton ref=\{show\} block/);
   assert.equal(count(source, /<MobileButton/g), 2, 'Reset and the footer button, nothing else');
 });
@@ -1688,12 +1685,12 @@ test('a text area does not resize: iOS draws no grip and a desktop one looked wr
 
 // ── 0.3.4: version and docs ─────────────────────────────────────────────────
 
-test('the package is 0.27.4 in package.json and in the lockfile, twice there', () => {
+test('the package is 0.28.0 in package.json and in the lockfile, twice there', () => {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version, '0.27.4');
-  assert.equal(lock.version, '0.27.4');
-  assert.equal(lock.packages[''].version, '0.27.4');
+  assert.equal(pkg.version, '0.28.0');
+  assert.equal(lock.version, '0.28.0');
+  assert.equal(lock.packages[''].version, '0.28.0');
 });
 
 test('the docs and the skill say what 0.3.4 changed: one gutter, type sizes, touch scrubbing, the board, the switcher and the search field', () => {

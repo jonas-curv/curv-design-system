@@ -145,6 +145,7 @@ One page, five widths. Look at each of them before a page ships: a page that is 
 | Chart over a page's figures | `NumberChart` in a `ChartCard`, with `SelectorTiles` or `SummaryTiles` over it. No color key: the card on hover names everything. |
 | Two years in one chart | No key: solid is now, dashed is the year before. Hover names both (`ReportChart`, `years`). |
 | Reporting page | Start from the [recipe](design-system.md#reporting-page): `ControlRow`, `SelectorTiles`, `ReportChart`. |
+| A filter on a date ("Created", "Arriving") | `DateFilter`: "Any time", quick dates, calendar. Never two browser date fields, never Apply. |
 | Date and compare on a report | `DayPeriodStepper` and `PeriodCompareMenu`. A `DateRangePicker` left on a page reads YTD, QTD, MTD, WTD (`shortLabel`). |
 | Chart choices on a report | Line or columns, and by channel where the figure has channels. No "Chart options" menu. |
 | Actions on a report | Visible buttons at the right, nothing important in a More menu. The money figure that matters is a tile. |
