@@ -6,6 +6,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import * as ds from '../dist/index.js';
+import { MobileChart } from '../dist/mobile.js';
 
 const h = React.createElement;
 const { act } = React;
@@ -193,4 +194,18 @@ test('a panel opened inside another library\'s dialog is put inside it', async (
   const trigger = h(ds.Button, null, 'Open');
   await mount(h('div', { role: 'dialog', 'data-state': 'open', id: 'host' }, h(ds.Popover, { trigger, defaultOpen: true, 'aria-label': 'Dates' }, h('input', { 'aria-label': 'From' }))));
   assert.ok(document.querySelector('#host input[aria-label="From"]'));
+});
+
+test('a month of days: the last date never runs into the one before', () => {
+  for (const days of [28, 30, 31]) {
+    const points = Array.from({ length: days }, (_, i) => ({ label: `Dec ${i + 1}`, value: i + 1 }));
+    const box = document.createElement('div');
+    box.innerHTML = renderToString(h(MobileChart, { points, readout: true, label: 'Orders by day' }));
+    const shown = [...box.querySelectorAll('.curv-mobile-chart-xaxis > span')].map((s, i) => [i, s.textContent]).filter(([, text]) => text);
+    const slot = 300 / days;
+    const [[before], [last]] = shown.slice(-2);
+    assert.equal(last, days - 1);
+    // The last is anchored to the right edge: its centre stands half its overhang to the left.
+    assert.ok((last - before) * slot - (42 - slot) / 2 >= 48, `${days} days`);
+  }
 });

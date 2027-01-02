@@ -54,7 +54,11 @@ export function MobileReadoutChart({
   // Axis labels: as many as fit at 12px, anchored on the latest so it is always one of them. The label of a bar being read is always shown.
   const widest = Math.max(...points.map(point => point.label.length), endLabel?.length ?? 0);
   const every = Math.max(1, Math.ceil((widest * AXIS_PX_PER_CHAR + 8) / (PLOT_PX / count)));
-  const labelled = (index: number) => (count - 1 - index) % every === 0 || index === active;
+  // A last label wider than its slot is anchored to the right edge, which moves it towards the one before: that one is left out when they would touch.
+  const slot = PLOT_PX / count;
+  const textW = widest * AXIS_PX_PER_CHAR;
+  const crowded = (endLabel ?? points[count - 1].label).length > slot / AXIS_PX_PER_CHAR - 1 && every * slot - (textW - slot) / 2 < textW + 6 ? count - 1 - every : -1;
+  const labelled = (index: number) => ((count - 1 - index) % every === 0 && index !== crowded) || index === active;
   const lastLabel = endLabel ?? undefined;
   // The first and the last label are anchored to their own edge when they are wider than their slot, so they grow inward and never past the card.
   const slotChars = PLOT_PX / count / AXIS_PX_PER_CHAR - 1;
