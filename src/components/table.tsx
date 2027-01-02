@@ -197,9 +197,11 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(({ 
     data-state={selected ? "selected" : undefined}
     data-identity={identity === false ? "false" : undefined}
     aria-selected={selected}
+    data-press={props.onClick ? "row" : undefined}
     className={cn(
       "border-b border-border align-middle transition-colors",
       "[tbody>&:not([data-state=selected])]:hover:bg-accent/30 data-[state=selected]:bg-accent/50",
+      props.onClick && "curv-press",
       className,
     )}
     {...props}

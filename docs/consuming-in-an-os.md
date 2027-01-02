@@ -286,15 +286,17 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
-## Upgrading to 0.33.0
+## Upgrading to 0.34.0
 
 **Changes by itself**
 
 - Words with counts in the `view` place of a `ControlRow` (`SegmentedControl` with a `count` on an item), and the view tabs of a `DataTable`, have a line under the open one in place of white on gray. Everything else stays white on gray.
 - In a filter list with a search, in `MultiSelect`, and in a `DataTable` filter of more than eight, what was picked when the list opened stands first, above a thin line.
+- A card, tile or row that opens or picks something gets a little smaller while it is pressed: `KanbanCard`, `ListRow`, `StatCard`, `SelectorTiles`, `SummaryTiles`, `QuickActions`, `InboxRow`, a `TableRow` with `onClick`, a `DataTable` row, and the phone's flat, count and key rows and board cards. Nothing with reduced motion.
 
 **Each app has to**
 
+- Drop a press effect of its own on those parts. On a card of its own, put `curv-press` on the button or link; where that is stretched over the card, `curv-press-host` on the card and `curv-press-target` on the link.
 - Pass `look="words"` where the counts arrive after the page, or the switch changes its look when they do, and where such words stand outside a `ControlRow`.
 - Give links that filter a list their `count` (new on `SegmentedNav`).
 - Pass `photo` (`null` without one) on every person and `logo` with `color` on every brand in `FilterMenu`, `RowFilters`, `MultiSelect`, `Select` and a `DataTable` filter. Without them an option is its name, as today.

@@ -88,6 +88,7 @@ board. `ControlRow` puts everything in this order, so a page only fills the plac
 | The black bar on a phone | A page's tabs open from its title (`switcher` on `MobileHeader`), with no tab strip under it. The icons have no circle and keep a 44px target. |
 | On a phone | One line: the dates first and wide, then Filter, then search, each an icon. Anything else goes into "…". Every menu opens from the bottom. |
 | A long filter list on a phone | Past twelve groups, the groups are a list, opened one at a time (`FilterMenu` does it). |
+| Pressing a card, a tile or a row | It gets a little smaller while it is pressed, as a button does, and only where a press opens or picks something. A control inside keeps its own press. Nothing moves with reduced motion. The parts do it; a card of your own takes `curv-press` (`theme.css`). |
 | Several rows chosen | The dark `SelectionBar` at the bottom of the screen. The table does not move. `DataTable` has it. |
 | A row opens | A panel from the right (`Drawer`), never a dialog. |
 | Saved | One short dark message at the bottom: "Saved". |

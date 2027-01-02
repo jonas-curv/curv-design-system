@@ -227,6 +227,7 @@ export function StatCard({
         // A switcher: the selected tile rests on a soft surface, an unselected one answers the pointer.
         toggle && "rounded-lg transition-colors",
         toggle && (selected ? "bg-muted" : "hover:bg-muted/40"),
+        (toggle || link) && "curv-press-host",
         className,
       )}
     >
@@ -237,7 +238,7 @@ export function StatCard({
           aria-pressed={selected}
           aria-labelledby={labelId}
           onClick={() => onSelectedChange(!selected)}
-          className="absolute inset-0 z-[1] cursor-pointer rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          className="curv-press-target absolute inset-0 z-[1] cursor-pointer rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         />
       )}
       {toggle && (
@@ -255,7 +256,7 @@ export function StatCard({
         <AppLink
           href={link}
           aria-label={typeof label === "string" ? `Open ${label}` : "Open report"}
-          className="absolute inset-0 z-[1] rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          className="curv-press-target absolute inset-0 z-[1] rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         />
       )}
       {link && (

@@ -3,6 +3,7 @@
 import './dom-setup.mjs';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import * as ds from '../dist/index.js';
@@ -133,4 +134,31 @@ test('MultiSelect and Select: the order is set when the list opens', async () =>
   assert.deepEqual(options().slice(0, 3), ['Eli', 'Ada', 'Ben']);
   await press(document.querySelectorAll('[role=option]')[3]);
   assert.deepEqual(options().slice(0, 4), ['Eli', 'Ada', 'Ben', 'Cleo']);
+});
+
+/* ---------- pressed ---------- */
+
+test('Only what opens or picks something is pressed, and never a card on its way', async () => {
+  const has = async (node, sel) => !!(await mount(node)).querySelector(sel);
+  const press = '.curv-press, .curv-press-host, .curv-press-row';
+  const go = () => {};
+  assert.ok(await has(h(ds.KanbanCard, { title: 'A', onClick: go }), press));
+  assert.ok(!(await has(h(ds.KanbanCard, { title: 'A' }), press)));
+  assert.ok(!(await has(h(ds.KanbanCard, { title: 'A', onClick: go, dragging: true }), press)));
+  assert.ok(!(await has(h(ds.KanbanCard, { title: 'A', onClick: go, style: { transform: 'translate(4px, 0)' } }), press)));
+  assert.ok(await has(h(ds.ListRow, { title: 'A', href: '/a' }), '.curv-press-host a.curv-press-target'));
+  assert.ok(!(await has(h(ds.ListRow, { title: 'A' }), press)));
+  assert.ok(await has(h(ds.StatCard, { label: 'A', value: '1', href: '/a' }), '.curv-press-host > a.curv-press-target'));
+  assert.ok(!(await has(h(ds.StatCard, { label: 'A', value: '1' }), press)));
+  const row = (props) => h(ds.Table, null, h(ds.TableBody, null, h(ds.TableRow, props, h(ds.TableCell, null, 'A'))));
+  assert.ok(await has(row({ onClick: go }), 'tr.curv-press'));
+  assert.ok(!(await has(row({}), press)));
+});
+
+test('The press waits for a person who asked for less motion, and a table row keeps its place', () => {
+  const css = readFileSync(new URL('../theme.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const guard = css.indexOf('@media (prefers-reduced-motion: no-preference)', css.indexOf('@property --curv-press'));
+  for (const at of [...css.matchAll(/\.curv-press/g)]) assert.ok(guard > 0 && at.index > guard);
+  const source = readFileSync(new URL('../src/components/data-table/data-table.tsx', import.meta.url), 'utf8');
+  assert.match(source, /translateY\(\$\{vi\.start\}px\)\$\{opens \? " scale\(var\(--curv-press, 1\)\)" : ""\}/);
 });

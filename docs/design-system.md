@@ -1505,7 +1505,9 @@ Per component:
 Motion (from the motion-system skill, encoded in the components): popovers/
 menus/tooltips are origin-aware and ~150ms; the modal is ~200ms from center;
 exits are faster than entries; `motion-safe:` gates every transform so
-reduced-motion keeps the fade and drops the movement.
+reduced-motion keeps the fade and drops the movement. A card, tile or row
+that can be pressed gets a little smaller while it is (`.curv-press`, `theme.css`): 0.98,
+a wide row 0.99, and nothing with reduced motion.
 
 ## Components to reuse (don't hand-roll)
 

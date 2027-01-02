@@ -31,7 +31,7 @@ export interface QuickActionsProps {
 }
 
 const TILE =
-  "flex min-w-0 flex-col items-center gap-1.5 rounded-md py-1 text-center text-caption font-medium outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring " +
+  "curv-press flex min-w-0 flex-col items-center gap-1.5 rounded-md py-1 text-center text-caption font-medium outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring " +
   "@min-[1040px]:h-12 @min-[1040px]:flex-row @min-[1040px]:gap-2.5 @min-[1040px]:bg-muted @min-[1040px]:py-0 @min-[1040px]:pr-2.5 @min-[1040px]:pl-2 @min-[1040px]:text-body @min-[1040px]:hover:bg-accent " +
   "@min-[1600px]:h-14 @min-[1600px]:pr-4 @min-[1600px]:pl-3";
 

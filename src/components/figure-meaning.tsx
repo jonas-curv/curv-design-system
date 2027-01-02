@@ -16,6 +16,7 @@ export function FigureName({ label, meaning, onPick, className }: { label: React
       <button
         type="button"
         data-meaning=""
+        data-picks={onPick ? "" : undefined}
         onPointerDown={(event) => {
           pointer.current = event.pointerType;
         }}

@@ -203,6 +203,8 @@ export function KanbanCard({ href, onClick, title, meta, value, aside, note, not
   const cls = cn(
     "block rounded-md bg-card p-3 text-left text-body shadow-card transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
     (href || onClick) && "hover:shadow-card-hover",
+    // Not while it is carried: whoever drags it places it with a transform of its own.
+    (href || onClick) && !dragging && !rest.style?.transform && "curv-press",
     selected && "ring-2 ring-foreground",
     dragging && "opacity-50",
     className,

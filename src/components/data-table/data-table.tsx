@@ -467,6 +467,7 @@ function DataTableCard<Row>({
   const renderRow = (vi: { index: number; key: React.Key; start: number }, row: Row, rowIndex: number) => {
     const href = p.getRowHref?.(row);
     const selected = m.selectable && m.isSelected(row);
+    const opens = !!(p.onRowClick || href);
     return (
       <div
         key={p.getRowId ? p.getRowId(row, rowIndex) : vi.key}
@@ -478,10 +479,10 @@ function DataTableCard<Row>({
         className={cn(
           "group absolute left-0 top-0 grid w-full items-center border-b border-border text-body text-foreground hover:bg-accent/30",
           selected && "bg-accent/50 hover:bg-accent/50",
-          (p.onRowClick || href) && "cursor-pointer",
+          opens && "curv-press-row cursor-pointer",
           p.getRowClassName?.(row),
         )}
-        style={{ height: rowHeight, transform: `translateY(${vi.start}px)`, ...gridStyle }}
+        style={{ height: rowHeight, transform: `translateY(${vi.start}px)${opens ? " scale(var(--curv-press, 1))" : ""}`, ...gridStyle }}
       >
         {/* Stretched row link — a SIBLING of the cells (never nest
             anchors). z ladder within the row: overlay z-[1] <
@@ -495,7 +496,7 @@ function DataTableCard<Row>({
           <AppLink
             href={href}
             aria-label={rowName(row)}
-            className="absolute inset-0 z-[1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            className="curv-press-target absolute inset-0 z-[1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           />
         )}
         {/* A clickable row's keyboard stop: a stretched button on the
@@ -509,7 +510,7 @@ function DataTableCard<Row>({
             type="button"
             onClick={() => p.onRowClick!(row)}
             aria-label={rowName(row)}
-            className="pointer-events-none absolute inset-0 z-[1] focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            className="curv-press-target pointer-events-none absolute inset-0 z-[1] focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           />
         )}
         {m.selectable &&
@@ -574,7 +575,7 @@ function DataTableCard<Row>({
             return withCard(
               <div key={c.key} role="cell" className={sc.className} style={sc.style}>
                 {backing}
-                {href && <AppLink href={href} tabIndex={-1} aria-hidden className="absolute inset-0 z-[1]" />}
+                {href && <AppLink href={href} tabIndex={-1} aria-hidden className="curv-press-target absolute inset-0 z-[1]" />}
                 {toggle}
                 <span className={cn("min-w-0", j === 0 ? NAME : "truncate")}>{content}</span>
               </div>,
@@ -604,7 +605,7 @@ function DataTableCard<Row>({
                 data-dt-grow={m.growable.has(rc.key) ? rc.key : undefined}
                 className={cn("relative flex min-w-0 items-center self-stretch overflow-hidden", href && "z-[2]", pad(cell), indent, j === 0 && "font-medium", right && "justify-end tabular-nums", c.className)}
               >
-                {href && <AppLink href={href} tabIndex={-1} aria-hidden className="absolute inset-0" />}
+                {href && <AppLink href={href} tabIndex={-1} aria-hidden className="curv-press-target absolute inset-0" />}
                 <span data-dt-content className={cn("min-w-0", right ? "whitespace-nowrap" : j === 0 ? NAME : "truncate")}>{content}</span>
               </div>,
             );
