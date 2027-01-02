@@ -71,7 +71,9 @@ const POPUP = '[role="dialog"], [role="menu"], [role="listbox"]';
 /**
  * How much of the row is folded away, from 768 up: one more step each time it still takes a second line.
  * The level only goes up, except when there is clearly more room than at the last step (more than a
- * scrollbar) or a filter comes off: a fold never undoes itself, so it cannot go round. While anything
+ * scrollbar) or a filter comes off: a fold never undoes itself, so it cannot go round. Where no step
+ * gives one line, the row settles on the fewest lines with the least folded away: nothing is hidden
+ * that saves no line. It is then left alone until its width, its tags or its controls change. While anything
  * opened from the row is open, nothing is measured, so nothing open is drawn again elsewhere; it is
  * measured once it closes.
  */
@@ -79,6 +81,10 @@ function useFold(on: boolean) {
   const row = React.useRef<HTMLDivElement>(null);
   const [level, setLevel] = React.useState(0);
   const seen = React.useRef({ width: 0, foldedAt: 0, tags: 0 });
+  /** How many lines the row takes at each step tried, from nothing folded. */
+  const lines = React.useRef<number[]>([]);
+  /** Where no step gives one line: what the row looked like when it settled. `shape` is read once it is drawn. */
+  const settled = React.useRef<{ width: number; tags: number; shape: string | null } | null>(null);
   // The button of the row that last had the focus, and whether it was a filter's own.
   const held = React.useRef<{ button: HTMLElement; own: boolean } | null>(null);
   React.useEffect(() => {
@@ -121,19 +127,42 @@ function useFold(on: boolean) {
       if (el.querySelector(OPEN)) return;
       const width = el.clientWidth;
       const tags = el.querySelector("[data-row-tags]")?.childElementCount ?? 0;
+      const controls = [...el.querySelectorAll<HTMLElement>(":scope > div:not(.max-sm\\:contents), :scope > div.max-sm\\:contents > div")]
+        .map((box) => ({ tags: box.hasAttribute("data-row-tags"), at: box.getBoundingClientRect() }))
+        .filter((box) => box.at.height > 0);
+      const shape = controls.filter((box) => !box.tags).map((box) => Math.round(box.at.width)).join();
+      const was = settled.current;
+      if (was) {
+        was.shape ??= shape;
+        seen.current.width = width;
+        seen.current.tags = tags;
+        if (Math.abs(width - was.width) <= 24 && tags === was.tags && shape === was.shape) return;
+        settled.current = null;
+        if (level > 0) return setLevel(0);
+      }
       const again = level > 0 && (tags < seen.current.tags || width > seen.current.foldedAt + 24);
       seen.current.width = width;
       seen.current.tags = tags;
       if (again) return setLevel(0);
-      if (level >= 4 || !window.matchMedia?.("(min-width: 768px)").matches) return;
-      const boxes = [...el.querySelectorAll<HTMLElement>(":scope > div:not(.max-sm\\:contents), :scope > div.max-sm\\:contents > div")]
-        .map((box) => box.getBoundingClientRect())
-        .filter((box) => box.height > 0);
-      const first = boxes.length ? Math.min(...boxes.map((box) => box.bottom)) : 0;
-      if (boxes.some((box) => box.top >= first)) {
-        seen.current.foldedAt = width;
-        setLevel(level + 1);
+      if (!window.matchMedia?.("(min-width: 768px)").matches) return;
+      let count = 0;
+      let end = -Infinity;
+      for (const { at } of controls.sort((one, other) => one.at.top - other.at.top)) {
+        if (at.top >= end) {
+          count += 1;
+          end = at.bottom;
+        } else end = Math.min(end, at.bottom);
       }
+      if (level === 0) lines.current = [];
+      lines.current[level] = count;
+      if (count <= 1) return;
+      if (level < 4) {
+        seen.current.foldedAt = width;
+        return setLevel(level + 1);
+      }
+      const best = lines.current.indexOf(Math.min(...lines.current.filter((n) => n > 0)));
+      settled.current = { width, tags, shape: best === level ? shape : null };
+      if (best !== level) setLevel(best);
     };
     check();
     const closing = new MutationObserver(check);
@@ -198,7 +227,7 @@ function FoldMenu({ children }: { children: React.ReactNode }) {
  * On a phone the first row is the period, wide, then the filter, search and export as
  * squares, and the view goes under them.
  * What does not fit from 768 up goes behind "…": display, then the icons, then compare.
- * Still too wide, the filters with a button of their own go into Filter.
+ * Still too wide, the filters with a button of their own go into Filter. Only where that saves a line.
  */
 export function ControlRow({ title, lead, search, period, filter, compare, more, tags, status, view, display, actions: given, primary, fold = true, className }: ControlRowProps) {
   const [row, level] = useFold(fold);
