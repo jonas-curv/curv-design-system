@@ -109,7 +109,7 @@ board. `ControlRow` puts everything in this order, so a page only fills the plac
 | Thing | Rule |
 | --- | --- |
 | Sort arrow | Before the label on right-aligned columns, after it on text columns (the shared `TableHead` does this). A sortable head carries its padding on the inner button, so overriding the cell's padding shifts the label off its figures. |
-| Filter button | "Filter" with the three filter lines (the shared `FilterButton` is the icon alone, named Filter). Tags only for filters that are on. |
+| Filter button | "Filter" with the three filter lines (the shared `FilterButton` is the icon alone, named Filter). Tags only for filters that are on. A page that opens on a choice gives the group a `defaultValue`: ticked, not counted, no tag. |
 | Names | About 360 wide from a 1920 screen up, but never cut a name that was whole before. Campaign and ticket names up to 600, video titles 500. |
 | Names on a narrow laptop | At least 200 wide, and frozen while the table scrolls inside its card. |
 | Figures | End on the same line as their heading, also when the figure is a button or an edit box that reaches into the cell's padding. An edit box shows its longest real value whole. |

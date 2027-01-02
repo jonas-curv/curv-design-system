@@ -477,3 +477,41 @@ test('a panel open while the width crosses 640 leaves nothing over the page, whi
   assert.equal(pressed, 2);
   window.matchMedia = matchMedia;
 });
+
+test('focus goes to the button doing the same job after a crossing with its panel open', async () => {
+  const matchMedia = window.matchMedia;
+  let narrow = false;
+  const heard = new Set();
+  window.matchMedia = (query) => ({ get matches() { return /max-width/.test(query) && narrow; }, media: query, addEventListener: (_, f) => heard.add(f), removeEventListener: (_, f) => heard.delete(f) });
+  const groups = [{ key: 'brand', label: 'Brand', options: [{ value: 'a', label: 'Alpha' }] }];
+  const settle = () => act(async () => { await new Promise((ok) => setTimeout(ok, 80)); });
+  const width = async (to) => { await act(async () => { narrow = to; for (const f of [...heard]) f(); }); await settle(); };
+  const root = await mount(h(ds.ControlRow, { filter: h(ds.RowFilters, { groups, value: {}, onValueChange() {} }) }));
+  const named = (name) => [...root.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') || b.textContent) === name);
+  await settle();
+  await act(async () => { named('Brand').focus(); named('Brand').click(); });
+  await settle();
+  await width(true);
+  assert.equal(document.activeElement, named('Filter'), 'to a phone');
+  await act(async () => { named('Filter').click(); });
+  await settle();
+  await width(false);
+  assert.equal(document.activeElement, named('Brand'), 'to a wide screen');
+  window.matchMedia = matchMedia;
+});
+
+test('a default value is ticked but neither counted nor tagged, and clearing goes back to it', async () => {
+  const groups = [{ key: 'status', label: 'Status', defaultValue: ['open'], options: [{ value: 'open', label: 'Open' }, { value: 'paid', label: 'Paid' }] }];
+  const picks = [];
+  const draw = (value) => h('div', {}, h(ds.FilterMenu, { groups, value, onValueChange: (next) => picks.push(next) }), h(ds.FilterTags, { groups, value, onValueChange: (next) => picks.push(next) }));
+  let root = await mount(draw({ status: ['open'] }));
+  assert.equal(root.querySelector('button').getAttribute('aria-label'), 'Filter');
+  assert.equal(root.querySelectorAll('button').length, 1, 'no tag');
+  await act(async () => { root.querySelector('button').click(); });
+  assert.equal([...document.querySelectorAll('[role=checkbox]')].find((b) => b.textContent.includes('Open')).getAttribute('aria-checked'), 'true');
+  assert.equal([...document.querySelectorAll('button')].some((b) => b.textContent === 'Clear all'), false);
+  root = await mount(draw({ status: ['open', 'paid'] }));
+  assert.equal(root.querySelector('button').getAttribute('aria-label'), 'Filter, 2 on');
+  await act(async () => { root.querySelector('[aria-label="Remove Status filter"]').click(); });
+  assert.deepEqual(picks.at(-1), { status: ['open'] });
+});

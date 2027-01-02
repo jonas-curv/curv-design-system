@@ -4,7 +4,7 @@ import * as React from "react";
 import { Dialog as D } from "@base-ui/react/dialog";
 import { cn } from "../lib/cn";
 import { useDialogHost } from "../lib/dialog-host";
-import { usePhone } from "../lib/use-phone";
+import { isPhone, usePhone } from "../lib/use-phone";
 import { Popover, type PopoverProps } from "./popover";
 
 export interface RowPanelProps extends Omit<PopoverProps, "trigger" | "aria-label" | "open" | "onOpenChange"> {
@@ -15,6 +15,29 @@ export interface RowPanelProps extends Omit<PopoverProps, "trigger" | "aria-labe
   onOpenChange: (open: boolean) => void;
   /** At the right of the heading on a phone: "Clear all". */
   action?: React.ReactNode;
+}
+
+/** The control row a panel's button stands in. */
+export const RowElement = React.createContext<React.RefObject<HTMLElement | null> | null>(null);
+
+/**
+ * The button a panel was opened from can be gone, or hidden, on the other side of the phone width. Focus that fell to
+ * the page goes to the button that does its job now: the same one by name, else Filter, a filter's own button, "…".
+ */
+function refocus(root: HTMLElement, title: string) {
+  const all = [...root.querySelectorAll<HTMLElement>("[data-row-panel]")];
+  const seen = all.filter((el) => el.getClientRects().length > 0);
+  const list = seen.length ? seen : all; // Nothing is laid out in a test's document.
+  const at = document.activeElement;
+  if (at && at !== document.body && (!seen.length || at.getClientRects().length > 0)) return;
+  const first = (is: (el: HTMLElement) => unknown) => list.find(is);
+  const to =
+    first((el) => el.dataset.rowPanel === title) ??
+    first((el) => el.hasAttribute("data-row-filter")) ??
+    first((el) => el.closest("[data-row-own]")) ??
+    first((el) => el.hasAttribute("data-row-more")) ??
+    list[0];
+  to?.focus({ preventScroll: true });
 }
 
 /** What a button in the control row opens: under the button, and from the bottom on a phone. Internal to the row's parts. */
@@ -32,16 +55,26 @@ export function RowPanel({ trigger, title, open, onOpenChange, action, children,
   // The popover and the sheet are two parts. The one taking over starts closed: one swapped in while open and closed
   // at once never finishes closing, and its backdrop would stay over the page.
   const shown = open && was === phone;
+  // Closed, or taken away with its button, by a crossing: the keyboard keeps its place.
+  const row = React.useContext(RowElement);
+  React.useEffect(() => {
+    if (!open) return;
+    const opened = isPhone();
+    return () => {
+      if (isPhone() !== opened) requestAnimationFrame(() => refocus(row?.current ?? document.body, title));
+    };
+  }, [open, row, title]);
+  const named = React.cloneElement(trigger, { "data-row-panel": title } as object);
   if (!phone) {
     return (
-      <Popover trigger={trigger} aria-label={title} open={shown} onOpenChange={onOpenChange} initialFocus={initialFocus} className={className} {...popover}>
+      <Popover trigger={named} aria-label={title} open={shown} onOpenChange={onOpenChange} initialFocus={initialFocus} className={className} {...popover}>
         {children}
       </Popover>
     );
   }
   return (
     <D.Root open={shown} onOpenChange={onOpenChange}>
-      <D.Trigger ref={hostRef} render={trigger} />
+      <D.Trigger ref={hostRef} render={named} />
       <D.Portal container={host}>
         <D.Backdrop className="fixed inset-0 z-50 bg-black/40 transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
         <D.Popup
