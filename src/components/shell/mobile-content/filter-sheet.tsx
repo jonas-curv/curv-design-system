@@ -32,8 +32,8 @@ export interface MobileFilterSheetProps {
 }
 
 /**
- * The filter sheet of docs/mobile.md rule 7, assembled: a `MobileSheet` titled with what it filters, an optional Reset at the top
- * of the body, the option lists, and one primary `MobileButton` in the footer that says what the list will show ("Show 12 projects").
+ * The filter sheet of docs/mobile.md rule 7, assembled: a `MobileSheet` titled with what it filters, the option lists, and a footer with
+ * one primary `MobileButton` that says what the list will show ("Show 12 projects") and, while a filter is on, Reset before it.
  * The sheet holds no filter state: the app's lists change as rows are tapped and the label follows.
  */
 export function MobileFilterSheet({ open, onOpenChange, title, children, onReset, resetVisible = true, resetLabel = "Reset", showLabel, onShow, showDisabled, showPending, closeLabel }: MobileFilterSheetProps) {
@@ -60,16 +60,12 @@ export function MobileFilterSheet({ open, onOpenChange, title, children, onReset
       title={title}
       closeLabel={closeLabel}
       footer={
-        <MobileButton ref={show} block disabled={showDisabled} pending={showPending} onClick={() => { onShow?.(); onOpenChange(false); }}>{showLabel}</MobileButton>
-      }
-    >
-      {onReset && (
-        // The row is always there, so the lists do not jump when Reset appears. A hidden Reset is not rendered at all: it is neither tabbable nor read.
-        <div className="curv-mobile-filter-reset">
-          {resetVisible && (
+        <div className="curv-mobile-filter-footer">
+          {/* Beside the main button, so the lists start at the top and never jump. A hidden Reset is not rendered at all: it is neither tabbable nor read. */}
+          {onReset && resetVisible && (
             <MobileButton
               ref={reset}
-              variant="plain"
+              variant="secondary"
               onClick={() => {
                 handoff.current = document.activeElement === reset.current;
                 onReset();
@@ -80,8 +76,10 @@ export function MobileFilterSheet({ open, onOpenChange, title, children, onReset
               {resetLabel}
             </MobileButton>
           )}
+          <MobileButton ref={show} block disabled={showDisabled} pending={showPending} onClick={() => { onShow?.(); onOpenChange(false); }}>{showLabel}</MobileButton>
         </div>
-      )}
+      }
+    >
       {children}
     </MobileSheet>
   );

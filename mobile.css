@@ -886,8 +886,8 @@
 /* ── Filter sheet ────────────────────────────────────────────────────────── */
 /* Reset's row is held whether or not the button is drawn, so the lists below do not jump when a filter comes on. The plain button has no side
    padding, so its label starts on the sheet body's 16px edge with the title, headings and rows; it keeps its 50px height and 44px width. */
-.curv-mobile-filter-reset { display: flex; align-items: center; min-height: 50px; }
-.curv-mobile-filter-reset > .curv-mobile-button-plain { padding-inline: 0; justify-content: flex-start; }
+.curv-mobile-filter-footer { display: flex; gap: 8px; }
+.curv-mobile-filter-footer > .curv-mobile-button-block { flex: 1; min-width: 0; width: auto; }
 
 /* ── Form fields ─────────────────────────────────────────────────────────
    MobileTextField, MobileTextArea, MobileDateField: a visible 15px label, a control at 17px (16px and up, so iOS does not zoom the page

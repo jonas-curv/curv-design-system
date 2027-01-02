@@ -286,6 +286,12 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.28.0
+
+- New: `DateFilter`, for a filter on a date that can also hold no days or one end. Takes the place of two browser date fields and their Apply.
+- `MobileFilterSheet`: Reset stands beside the main button, so the lists start at the top. `.curv-mobile-filter-reset` is gone.
+- `DayRangePanel`'s `onType` can now hand over one day with the other still open.
+
 ## Upgrading to 0.27.4
 
 Nothing to change. On a phone, where the dates share their row with three squares, the arrows of a period stepper get narrower (never under 28px) before its words are cut.
