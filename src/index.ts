@@ -119,6 +119,7 @@ export {
   type PeriodCompareProps,
 } from "./components/period-picker";
 export { periodLabel, periodMonths, stepPeriod, yearBefore, type MonthPeriod, type MonthPeriodKind, type YearMonth } from "./lib/period";
+export { DateField, readDate, type DateFieldProps } from "./components/date-field";
 export { RowSearch, type RowSearchProps } from "./components/row-search";
 export { SelectionBar, type SelectionBarProps } from "./components/selection-bar";
 export { Refreshing } from "./components/refreshing";

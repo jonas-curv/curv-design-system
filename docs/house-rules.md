@@ -313,6 +313,7 @@ One pill, [`StatusPill`](design-system.md#status-pill), five tones.
 | --- | --- |
 | On screen | "Jan 29". The year only when the date is more than 6 months from today, either way ("Jun 4, 2026"). Never "1/29" or an ISO date. Use `formatDate`. |
 | Exports, emails, documents, inputs, file names | Keep what they have |
+| A date in a form | `DateField`, our own calendar, never the browser's date input. The value stays `yyyy-mm-dd`, it can be typed, and on a phone the calendar is a sheet. |
 
 ## Screen sizes
 
