@@ -101,7 +101,7 @@ component's TSDoc for the full surface. **Style through tokens, never raw hex.**
 | The same things as a list, a board or a calendar | `ViewSwitch`, in `ControlRow`'s `view` | `views`, `value`, `onValueChange` |
 | A list view: groups that fold, rows with a name and a few facts (figures in columns are a `DataTable`) | `GroupedList`, `ListGroup`, `ListRow` | Group: `label`, `count`, `value`, `action`, `stickyTop` · Row: `href` / `onClick`, `lead`, `title`, `meta`, `aside`, `selected` |
 | A board | `KanbanBoard`, `KanbanColumn`, `KanbanCard` | Column: `label`, `count`, `value`, `action`, `over` · Card: `href` / `onClick`, `title`, `meta`, `value`, `aside`, `note`, `selected`, `dragging` · both pass drag handlers on |
-| A month with what happens in it | `MonthCalendar` | `month`, `items` (`id`, `start`, `end`, `label`, `value`, `color`, `late`, `tentative`, `href`), `today`, `onOpen`, `onDay`, `dayNote` |
+| A month with what happens in it | `MonthCalendar` | `month`, `items` (`id`, `start`, `end`, `label`, `value`, `color`, `late`, `tentative`, `href`, `hint`), `today`, `onOpen`, `onDay`, `dayNote` |
 | An avatar / stacked avatars | `Avatar`, `AvatarGroup` | Avatar: `name`, `src`, `size` |
 | A status (done, moving, needs a look, late, nothing yet) | `StatusPill` (server components: from `@curvgroup/design-system/table`) | `tone` (`green` · `blue` · `amber` · `red` · `grey`), `plain` (a result in a table of figures: no mark), `children` |
 | A label or category chip | `Badge` | `variant` (`neutral`, `outline`, `green`, `blue`, `amber`, `red`) |
