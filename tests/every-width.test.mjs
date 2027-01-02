@@ -242,7 +242,7 @@ test('a scrollbar that goes because of the fold does not unfold the row', async 
 test('a plain table puts no strut on a checkbox, a number or a sized first cell, and its pinned cell is never see-through', () => {
   const html = renderToString(h(ds.Table, null, h(ds.TableBody, null, h(ds.TableRow, null, h(ds.TableCell, null, 'A')))));
   const classes = html.replaceAll('&#x27;', "'").replaceAll('&gt;', '>').replaceAll('&amp;', '&');
-  assert.match(classes, /:not\(\[colspan\],\[data-identity=false\],\[class~=text-right\],\[class\^=w-\],\[class\*=' w-'\],:has\(input,\[role=checkbox\],\[role=radio\]\)\)\]:after:w-/);
+  assert.match(classes, /:not\(\[colspan\],\[data-identity=false\],\[class~=text-right\],\[class\^=w-\],\[class\*='_w-'\],:has\(input,\[role=checkbox\],\[role=radio\]\)\)\]:after:w-/);
   assert.match(classes, /box-shadow:inset_0_0_0_100vmax_var\(--card\)/);
   assert.match(classes, /\]:before:bg-inherit/);
 });
@@ -307,4 +307,11 @@ test('the server draws the phone Filter square beside the laptop buttons', () =>
   assert.ok(square.closest('.sm\\:hidden'), 'only below 640, by CSS');
   assert.ok(square.className.includes('max-sm:w-11'));
   assert.match(square.textContent, /1/);
+});
+
+test('no class of the table holds a space, so each one reaches the stylesheet', async () => {
+  const root = await mount(h(ds.Table, { 'aria-label': 'Bills' }, h(ds.TableBody, {}, h(ds.TableRow, {}, h(ds.TableCell, {}, 'Acme')))));
+  const classes = [...root.querySelector('table').classList];
+  assert.ok(classes.some((c) => c.endsWith(':after:content-[\'\']')));
+  assert.deepEqual(classes.filter((c) => c.split('[').length !== c.split(']').length), []);
 });
