@@ -33,7 +33,8 @@ component's TSDoc for the full surface. **Style through tokens, never raw hex.**
 | The account chip + dropdown | `AccountMenu`, `AccountMenuItem` | `name`, `email`, `role`, `theme`+`onThemeChange` |
 | The notification inbox bell, the only one an OS has | `NotificationBell`, on a phone `NotificationInbox` in a sheet | `items` (`topic`, `person`, `needsYou`), `count`, `done`, `links`, `onMarkAllRead`, `onDismiss` |
 | The same inbox with rows of your own | `InboxButton`, `InboxFrame`, `InboxSection`, `InboxRow`, `InboxLinks`, `InboxClear` | `count`, `dot`, `control`, `tabs`, `links` |
-| What a notification or feed row is about | `TopicIcon` | `topic`, `state`, `size` |
+| What a notification or feed row is about | `TopicIcon` | `topic`, `state`, `size` (`sm` 28 in a row) |
+| The few things a person starts from their own page | `QuickActions` | `items` (`key`, `label`, `topic`, `href`), `lead` (whose page it is), `more` (rarer ones, a last tile on a phone), `onMore` |
 | The person behind it | `TopicPerson` | `name`, `src`, `topic`, `state` |
 | A light/dark switch | `ThemeToggle` | `value`, `onValueChange`, `size` |
 | In-page section tabs | `Tabs` | `items`, `value`, `onValueChange`, `bar` |
@@ -98,6 +99,15 @@ component's TSDoc for the full surface. **Style through tokens, never raw hex.**
 | The color rule, and figures as text | `changeTone`, `figureChange`, `changeOf`, `formatFigure`, `formatDifference`, `formatCompact`, `CHANNEL_COLOR`, `partColors` | functions and tokens, no JSX |
 | A headline total broken into shares with a bar | `SummaryStrip` | `label`, `total`, `caption`, `items`, `hideBar` |
 | A ranked list of values as horizontal bars | `BarBreakdown` | `items`, `formatValue`, `showPercent`, `max` |
+| How much is left of one allowance | `ProgressRing` | `value`, `max`, `label`, `children` (the figure), `color` |
+| A small year beside one figure, no axes | `MiniColumns` | `label`, `periods`, `periodNames`, `values`, `formatValue`, `color` |
+| How many of a few things are done | `SegmentBar` | `total`, `parts` (`count`, `tone`), `label` |
+| Who is away over the next weeks | `SpanTimeline` | `label`, `from`, `to`, `rows` (`key`, `label`, `name`, `spans`), `color` |
+| The day in front of a row about something coming | `DateTile` | `date` |
+| A person's own page, from a phone to 27 inch | `PersonPage` | a place for each card: `profile`, `lead`, `beside`, `needs`, `coming`, `requests`, `timeOff`, `performance`, `pay`, `history`, `away` |
+| Its cards | `ProfileCard`, `TimeOffCard`, `PerformanceCard`, `PayCard`, `TeamAwayCard`, `SpendCard`, `SpendSplitCard`, or your own in `PersonPanel` with `PersonRows` | `PersonPanel`: `title`, `count`, `note`, `link`, `action`, `failed` (could not be read) |
+| A bonus that grows with a rate | `RateBonusCard`, `BonusGoalsCard`, `RateHistoryCard` | `tiles`, `next`, `steps` (`medal`, `target`, `reward`), `reached`, `toward`, `meters` |
+| A level a person reached · one figure beside its goal | `MedalIcon`, `MilestoneTrack` · `GoalMeter` | `medal`, `ahead` · `value`, `goal`, `format`, `reward` |
 | A trend line (comparison / projected / gaps) | `LineChart` | `series`, `xLabels`, `area`, `yBaseline`, `tooltipTitle`, `formatY` |
 | Stacked / grouped vertical bars | `BarChart` | `series`, `xLabels`, `stacked`, `formatY` |
 | A chart wrapped in a titled card with legend + loading | `ChartCard` | `title`, `value`, `delta`, `controls`, `legend`, `children` |

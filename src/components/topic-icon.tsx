@@ -20,16 +20,19 @@ export interface TopicIconProps {
   topic: Topic;
   /** Late, broken or done. Changes the color, never the icon. */
   state?: TopicState;
-  /** `default` 36, `lg` 48 for an empty state. */
-  size?: "default" | "lg";
+  /** `default` 36, `sm` 28 in a 44 row, `lg` 48 for an empty state. */
+  size?: "sm" | "default" | "lg";
   className?: string;
 }
+
+const TILE = { sm: "size-7 rounded-sm", default: "size-9 rounded-md", lg: "size-12 rounded-lg" } as const;
+const SHAPE = { sm: 16, default: 20, lg: 27 } as const;
 
 /**
  * What something is about: a white shape on a solid color tile. The topic picks
  * both (lib/topics), so the same subject looks the same in every OS. For
- * notifications, feeds and system links. Buttons, menus and navigation keep the
- * thin line icons. Decorative: the text beside it says the same.
+ * notifications, feeds, system links and `QuickActions`. Other buttons, menus and
+ * navigation keep the thin line icons. Decorative: the text beside it says the same.
  */
 export function TopicIcon({ topic, state, size = "default", className }: TopicIconProps) {
   const look = topicLook(topic, state);
@@ -39,9 +42,9 @@ export function TopicIcon({ topic, state, size = "default", className }: TopicIc
       data-topic={topic}
       data-tone={look.tone}
       style={fill(look.tone)}
-      className={cn("flex shrink-0 items-center justify-center text-white", size === "lg" ? "size-12 rounded-lg" : "size-9 rounded-md", className)}
+      className={cn("flex shrink-0 items-center justify-center text-white", TILE[size], className)}
     >
-      <Shape name={look.glyph} size={size === "lg" ? 27 : 20} />
+      <Shape name={look.glyph} size={SHAPE[size]} />
     </span>
   );
 }

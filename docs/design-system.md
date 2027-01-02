@@ -180,7 +180,7 @@ Two kinds of icon, and they never swap jobs:
 | The icon says | Use |
 | --- | --- |
 | **What you can do**: buttons, menus, navigation, filters, table controls | Lucide, thin line, no color (above) |
-| **What this is about**: a notification, a feed or activity row, a system link, an empty inbox | `TopicIcon`: a white shape on a solid color tile |
+| **What this is about**: a notification, a feed or activity row, a system link, an empty inbox, the quick actions on a person's own page (`QuickActions`) | `TopicIcon`: a white shape on a solid color tile |
 
 **Name the topic, never the icon or the color.** `<TopicIcon topic="refunds" />`. The
 list is `TOPICS` in `src/lib/topics.ts`, the only place a topic gets its icon and its
@@ -190,12 +190,12 @@ square of your own, or a color passed in.
 
 | Color | Topics |
 | --- | --- |
-| Blue (`work`) | Someone picks it up: tasks, mentions, messages, calls, deals, leads, design, creatives, hiring, onboarding, career, goals, feedback |
-| Red (`money`) | Money going back: refunds, escalations |
+| Blue (`work`) | Someone picks it up: tasks, mentions, messages, calls, deals, leads, design, creatives, hiring, onboarding, career, goals, feedback, help |
+| Red (`money`) | Money going back or out: refunds, expenses, escalations |
 | Sky (`approval`) | A decision or signature: approvals, checks, documents |
 | Green-teal (`data`) | Goods and figures: payments, prices, forecast, samples, photos, production, shipping, equipment, listings, reviews, reservations |
 | Teal (`away`) | People away: time off, travel |
-| Pink (`news`) | What's new, wins |
+| Pink (`news`) | What's new, wins, referrals |
 | Slate (`log`) | Changelog, guides, people, holds, locked |
 | Green (`done`) | Health, all clear |
 

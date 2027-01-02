@@ -286,6 +286,17 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.29.0
+
+**Vendor 0.29.0 from commit `a919bf2`, not from `main`.** `main` at 0.29.0 also holds the chart and figure changes of
+0.30.0, which are not released yet.
+
+Nothing to change. New, for a page about one person: `PersonPage` with its cards (`ProfileCard`, `TimeOffCard`,
+`PerformanceCard`, `PayCard`, `TeamAwayCard`, `SpendCard`, `SpendSplitCard`, `RateBonusCard`, `BonusGoalsCard`,
+`RateHistoryCard`, `PersonPanel`, `PersonRows`), the parts they are made of (`QuickActions`, `DateTile`, `ProgressRing`,
+`MiniColumns`, `SegmentBar`, `SpanTimeline`, `MilestoneTrack`, `MedalIcon`, `GoalMeter`), `TopicIcon size="sm"`, and the
+topics expenses, referrals and help. The page itself is in the house rules, [A person's own page](house-rules.md#a-persons-own-page).
+
 ## Upgrading to 0.28.0
 
 - New: `DateFilter`, for a filter on a date that can also hold no days or one end. Takes the place of two browser date fields and their Apply.
