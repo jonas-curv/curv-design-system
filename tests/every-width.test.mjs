@@ -412,3 +412,32 @@ test('an unfold that takes the focused Filter hands the focus to the first filte
   Element.prototype.getClientRects = getClientRects;
   window.matchMedia = matchMedia;
 });
+
+test('a panel open while the width crosses 640 leaves nothing over the page, whichever way it goes', async () => {
+  const matchMedia = window.matchMedia;
+  let narrow = false;
+  const heard = new Set();
+  window.matchMedia = (query) => ({ get matches() { return /max-width/.test(query) && narrow; }, media: query, addEventListener: (_, f) => heard.add(f), removeEventListener: (_, f) => heard.delete(f) });
+  const groups = [{ key: 'brand', label: 'Brand', options: [{ value: 'a', label: 'Alpha' }] }];
+  const settle = () => act(async () => { await new Promise((ok) => setTimeout(ok, 50)); });
+  let pressed = 0;
+  const root = await mount(h('div', {}, h(ds.FilterMenu, { groups, value: {}, onValueChange() {} }), h('button', { id: 'else', onClick: () => pressed++ }, 'Else')));
+  const button = () => root.querySelector('[aria-label^="Filter"]');
+  for (const [from, to] of [[false, true], [true, false]]) {
+    await act(async () => { narrow = from; for (const f of [...heard]) f(); });
+    await settle();
+    await act(async () => { button().click(); });
+    await settle();
+    assert.ok(document.querySelector('[role=checkbox]'), `open at ${from ? 'phone' : 'wide'}`);
+    await act(async () => { narrow = to; for (const f of [...heard]) f(); });
+    await settle();
+    const left = [...document.querySelectorAll('[class*="bg-black/40"], [data-base-ui-inert], [role=presentation]')];
+    assert.deepEqual(left.map((el) => el.outerHTML.slice(0, 120)), [], `nothing left going to ${to ? 'phone' : 'wide'}`);
+    assert.equal(document.querySelector('[role=checkbox]'), null);
+    assert.equal(button().getAttribute('aria-expanded'), 'false');
+    assert.equal(document.getElementById('else').closest('[inert], [aria-hidden=true]'), null);
+    await act(async () => { document.getElementById('else').click(); });
+  }
+  assert.equal(pressed, 2);
+  window.matchMedia = matchMedia;
+});
