@@ -1,0 +1,54 @@
+"use client";
+
+import * as React from "react";
+import { Dialog as D } from "@base-ui/react/dialog";
+import { cn } from "../lib/cn";
+import { usePhone } from "../lib/use-phone";
+import { Popover, type PopoverProps } from "./popover";
+
+export interface RowPanelProps extends Omit<PopoverProps, "trigger" | "aria-label" | "open" | "onOpenChange"> {
+  trigger: React.ReactElement;
+  /** What it is: the panel's name, and its heading on a phone. */
+  title: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** At the right of the heading on a phone: "Clear all". */
+  action?: React.ReactNode;
+}
+
+/** What a button in the control row opens: under the button, and from the bottom on a phone. Internal to the row's parts. */
+export function RowPanel({ trigger, title, open, onOpenChange, action, children, className, initialFocus, ...popover }: RowPanelProps) {
+  const phone = usePhone();
+  const popup = React.useRef<HTMLDivElement>(null);
+  if (!phone) {
+    return (
+      <Popover trigger={trigger} aria-label={title} open={open} onOpenChange={onOpenChange} initialFocus={initialFocus} className={className} {...popover}>
+        {children}
+      </Popover>
+    );
+  }
+  return (
+    <D.Root open={open} onOpenChange={onOpenChange}>
+      <D.Trigger render={trigger} />
+      <D.Portal>
+        <D.Backdrop className="fixed inset-0 z-50 bg-black/40 transition-opacity duration-200 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
+        <D.Popup
+          ref={popup}
+          // A finger opens no keyboard with it.
+          initialFocus={(by) => (by === "touch" ? popup.current : (initialFocus?.current ?? true))}
+          className={cn(
+            "fixed inset-x-0 bottom-0 z-50 max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-lg bg-popover px-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-body text-popover-foreground shadow-lg outline-none",
+            "transition-transform duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:data-[ending-style]:translate-y-full motion-safe:data-[starting-style]:translate-y-full",
+          )}
+        >
+          <div aria-hidden className="mx-auto mt-2 h-1 w-9 rounded-full bg-foreground/15" />
+          <div className="flex min-h-12 items-center justify-between gap-3">
+            <D.Title className="m-0 text-section font-semibold">{title}</D.Title>
+            {action}
+          </div>
+          {children}
+        </D.Popup>
+      </D.Portal>
+    </D.Root>
+  );
+}

@@ -43,6 +43,8 @@ const RULES = {
   // New in 0.12.0, for what is new: list what an app already has with `existing`.
   "curv/no-raw-recharts": "warn",
   "curv/no-hand-made-number": "warn",
+  // New in 0.23.0, for what is new, like the two above.
+  "curv/no-own-controls": "warn",
 };
 
 /** An error in every preset: no app has one left, and none may come back. */

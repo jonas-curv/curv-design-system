@@ -6,8 +6,9 @@ import { cn } from "../lib/cn";
 
 /**
  * Toast — transient feedback (base-ui). Mount <ToastProvider> once at the app
- * root, then call the imperative `toast.*` helpers from anywhere. Toasts stack
- * bottom-right, auto-dismiss, pause their timer on a hidden tab, and animate
+ * root, then call the imperative `toast.*` helpers from anywhere. One short dark
+ * message at the bottom, in the middle: "Saved". What can be deleted is deleted at
+ * once, with Undo (`action`). Toasts stack, auto-dismiss, pause their timer on a hidden tab, and animate
  * with CSS transitions (not keyframes) so a rapid burst retargets smoothly.
  *
  *   toast.success("Deal confirmed");
@@ -40,9 +41,7 @@ export const toast = {
 };
 
 const DOT: Record<string, string> = {
-  success: "bg-verdict-green",
   error: "bg-destructive",
-  info: "bg-muted-foreground",
 };
 
 function ToastList() {
@@ -51,28 +50,28 @@ function ToastList() {
     <Tst.Root
       key={t.id}
       toast={t}
-      swipeDirection="right"
+      swipeDirection="down"
       className={cn(
-        "flex items-start gap-2 rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-lg outline-none",
-        // Transitions (not keyframes): slide in from the right, exit faster.
+        "dark pointer-events-auto flex w-fit max-w-full items-start gap-2 rounded-lg border border-border bg-popover py-2 pl-4 pr-2 text-popover-foreground shadow-lg outline-none",
+        // Transitions (not keyframes): rise from the bottom, exit faster.
         "transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]",
         "data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-150",
-        "motion-safe:data-[starting-style]:translate-x-4 motion-safe:data-[ending-style]:translate-x-4",
+        "motion-safe:data-[starting-style]:translate-y-3 motion-safe:data-[ending-style]:translate-y-3",
       )}
     >
       {t.type && DOT[t.type] ? (
-        <span className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", DOT[t.type])} aria-hidden />
+        <span className={cn("mt-3 size-1.5 shrink-0 rounded-full", DOT[t.type])} aria-hidden />
       ) : null}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 py-1">
         <Tst.Title className="text-body font-medium text-foreground" />
         <Tst.Description className="mt-0.5 text-body leading-relaxed text-muted-foreground" />
       </div>
       {t.actionProps ? (
-        <Tst.Action className="shrink-0 self-center rounded-md px-2 py-1 text-body font-medium text-foreground underline-offset-2 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/20" />
+        <Tst.Action className="shrink-0 self-center rounded-md px-2 py-1 text-body font-medium bg-accent text-foreground transition-colors hover:bg-foreground/20 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/20" />
       ) : null}
       <Tst.Close
         aria-label="Dismiss"
-        className="grid size-5 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        className="grid size-7 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
       >
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M18 6 6 18M6 6l12 12" />
@@ -93,7 +92,7 @@ export function ToastProvider({
   return (
     <Tst.Provider toastManager={manager} limit={limit}>
       {children}
-      <Tst.Viewport className="fixed bottom-4 right-4 z-[60] flex w-[380px] max-w-[calc(100vw-2rem)] flex-col gap-2 outline-none">
+      <Tst.Viewport className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] mx-auto flex w-[420px] max-w-[calc(100vw-2rem)] flex-col items-center gap-2 outline-none max-md:bottom-[calc(5.5rem+env(safe-area-inset-bottom))] [[data-selection-bar]_&]:bottom-20 max-md:[[data-selection-bar]_&]:bottom-[calc(9rem+env(safe-area-inset-bottom))]">
         <ToastList />
       </Tst.Viewport>
     </Tst.Provider>

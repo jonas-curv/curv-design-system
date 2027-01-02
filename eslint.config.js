@@ -15,6 +15,7 @@ export default [
   // The parts the two number rules point to, and what was here before them.
   ...existing({
     "curv/no-raw-recharts": ["src/components/breakdown-card.tsx"],
+    "curv/no-own-controls": ["src/components/control-row.tsx", "src/components/day-range-panel.tsx", "src/components/row-search.tsx", "src/components/changelog/toolbar.tsx", "src/components/shell/mobile-command.tsx", "src/components/shell/mobile-content/list-toolbar.tsx", "src/components/shell/mobile-nav/tab-bar.tsx"],
     "curv/no-hand-made-number": ["src/lib/statement-format.ts", "src/components/chart.tsx", "site/registry.tsx"],
   }),
 ];

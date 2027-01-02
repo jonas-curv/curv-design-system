@@ -3,12 +3,11 @@ import { cn } from "../lib/cn";
 
 /**
  * StatusPill: the one status pill (design-system.md → Status pill). Five tones,
- * a tinted fill, colored text and a mark in front: a check when green, a dot
- * otherwise. A word or two of status; counts, categories, people, prices and
+ * a tinted fill and colored text, no icon and no dot. A word or two of status; counts, categories, people, prices and
  * dates are not pills.
  *
- * `plain` is for a result in a table of figures: "104%" against its goal. No mark,
- * and the corners of a `RatingPill`. The color is then the only sign of the
+ * `plain` is for a result in a table of figures: "104%" against its goal, with
+ * the corners of a `RatingPill`. The color is then the only sign of the
  * result, so the cell's label or its card says it too.
  *
  * No hooks, no context and no "use client": server components render it (import
@@ -41,14 +40,6 @@ export function StatusPill({ tone, plain, className, children, ...props }: Statu
       )}
       {...props}
     >
-      {plain ? null : tone === "green" ? (
-        // 12px with a 1.5px line: strokeWidth is in the 24-unit viewBox.
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden>
-          <path d="M20 6 9 17l-5-5" />
-        </svg>
-      ) : (
-        <span className="size-1.5 shrink-0 rounded-full bg-current opacity-60" aria-hidden />
-      )}
       <span className="truncate">{children}</span>
     </span>
   );

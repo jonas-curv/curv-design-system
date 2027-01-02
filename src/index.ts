@@ -87,6 +87,10 @@ export {
   type ChoiceMenuProps,
   type SegmentedNavItem,
   type ExportMenuProps,
+  RowFilters,
+  FilterTags,
+  type RowFiltersProps,
+  type FilterTagsProps,
 } from "./components/control-row";
 export {
   MonthPeriodStepper,
@@ -95,8 +99,19 @@ export {
   type MonthPeriodStepperProps,
   type DayPeriodStepperProps,
   type DayPeriodValue,
+  PeriodCompareMenu,
+  MonthCompareMenu,
+  compareMonthPeriod,
+  type PeriodCompareMenuProps,
+  type MonthCompareMenuProps,
+  type MonthCompareChoice,
+  type PeriodCompareProps,
 } from "./components/period-picker";
 export { periodLabel, periodMonths, stepPeriod, yearBefore, type MonthPeriod, type MonthPeriodKind, type YearMonth } from "./lib/period";
+export { RowSearch, type RowSearchProps } from "./components/row-search";
+export { SelectionBar, type SelectionBarProps } from "./components/selection-bar";
+export { Refreshing } from "./components/refreshing";
+export { comparePeriod, previousLabel, sameLength, yearsBefore, type CompareChoice, type CompareKey } from "./lib/compare";
 export { dayPresets, dayPeriodLabel, daysIn, periodBefore, stepDays, type DayPeriod, type DayPreset } from "./lib/day-period";
 export { statementExport, type StatementExport } from "./lib/statement-export";
 export { FigurePanel, useFigurePanel, type FigurePanelProps, type FigurePanelBase } from "./components/figure-panel";
@@ -123,7 +138,7 @@ export {
   type FigureChange,
 } from "./lib/change";
 export { formatFigure, formatDifference, formatCompact, formatCompactDifference, formatAxis, formatRatio, type FigureUnit } from "./lib/figure-format";
-export { CHANNEL_COLOR, CHANNEL_SHADE, SECOND_COLOR, SERIES_COLORS, SERIES_OTHER, SERIES_SHADES, partColors, partShades, seriesColor, type SeriesColor } from "./lib/series";
+export { CHANNEL_COLOR, CHANNEL_SHADE, SECOND_COLOR, SERIES_COLORS, SERIES_OTHER, SERIES_SHADES, GRADE_COLOR, partColors, partShades, seriesColor, type SeriesColor } from "./lib/series";
 export { PeriodComparison, type PeriodComparisonProps, type PeriodComparisonItem } from "./components/period-comparison";
 export { ReportChart, type ReportChartProps } from "./components/report-chart";
 export { ChartCard, type ChartCardProps, type ChartLegendItem, type ChartCardState } from "./components/chart-card";

@@ -50,6 +50,7 @@ import {
   Card,
   Checkbox,
   DataTable,
+  DataTableBulkAction,
   type DataTableColumn,
   type DataTableGroup,
   Dialog,
@@ -1156,6 +1157,8 @@ function DealsTableDemo() {
             <span className="font-medium text-foreground">{usd.format(collectedGp)}</span> GP
           </span>
         }
+        selectable
+        bulkActions={<DataTableBulkAction onClick={() => {}}>Assign</DataTableBulkAction>}
         exportFilename="deals"
         pdfTitle="Deals"
         pdfSubtitle="Curv OS — sample export"
@@ -1989,16 +1992,16 @@ const byPo = (line) => line.po;
     group: "Data display",
     isNew: true,
     summary:
-      "The row on top of a page with figures. What they are of at the left (period, filter, compare), how they show at the right (view, $ or %, export), always in this order. The arrows move one period; the label opens the choice.",
-    usage: `import { CompareMenu, ControlRow, DisplaySwitch, ExportMenu, FilterMenu, MonthPeriodStepper, statementExport } from "@curvgroup/design-system";
+      "The one row under the tabs. Search, dates, filters, comparison and what is on at the left; views, icons and the black button at the right.",
+    usage: `import { ControlRow, DayPeriodStepper, FilterTags, PeriodCompareMenu, RowFilters, RowSearch } from "@curvgroup/design-system";
 
 <ControlRow
-  title="Profit and loss"
-  period={<MonthPeriodStepper value={period} onValueChange={setPeriod} max={{ year: 2026, month: 11 }} />}
-  filter={<FilterMenu groups={groups} value={filter} onValueChange={setFilter} />}
-  compare={<CompareMenu options={options} value={against} onValueChange={setAgainst} />}
-  display={<DisplaySwitch value={display} onValueChange={setDisplay} />}
-  actions={<ExportMenu filename="profit-and-loss" table={() => statementExport({ columns, rows, display })} />}
+  title="Overview"
+  search={<RowSearch value={search} onValueChange={setSearch} />}
+  period={<DayPeriodStepper value={period} onValueChange={setPeriod} max={newest} />}
+  filter={<RowFilters groups={groups} value={filter} onValueChange={setFilter} />}
+  compare={<PeriodCompareMenu period={period} value={against} onValueChange={setAgainst} />}
+  tags={<FilterTags groups={groups} value={filter} onValueChange={setFilter} />}
 />`,
     demos: [
       { title: "Months", canvas: "plain", render: () => <MonthControls /> },
@@ -2138,7 +2141,7 @@ const byPo = (line) => line.po;
     group: "Forms & input",
     isNew: true,
     summary:
-      "The reporting date control: a pill showing the preset + resolved range, opening a two-pane popover — presets on the left (each showing what it resolves to right now, e.g. “Quarter to date · Q3”), a range calendar on the right (react-day-picker, skinned to our tokens; Monday-first).",
+      "The reporting date control: a pill showing the preset + resolved range, opening a two-pane popover — quick dates on the left, a range calendar on the right (react-day-picker, skinned to our tokens; Monday-first).",
     usage: `import { DateRangePicker } from "@curvgroup/design-system";
 
 const [range, setRange] = React.useState();
@@ -3034,7 +3037,7 @@ Search <Kbd>⌘</Kbd><Kbd>K</Kbd>`,
     group: "Overlays & feedback",
     isNew: true,
     summary:
-      "Transient feedback that stacks bottom-right and auto-dismisses. Mount ToastProvider once, then call toast.success / toast.error from anywhere.",
+      "One short dark message at the bottom. Mount ToastProvider once, then call toast.success / toast.error from anywhere.",
     usage: `import { ToastProvider, toast } from "@curvgroup/design-system";
 
 // once, at the app root:

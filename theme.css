@@ -217,11 +217,15 @@
      grays) changes, and not named --series-*: two apps have older chart colors
      under those names. Never a verdict, and never told apart by color alone. */
   --data-1: #2563EB;
-  --data-2: #EB8A3C;
+  --data-2: #E8A317;
   --data-3: #1C9A84;
   --data-4: #7C55CC;
-  --data-5: #D9A520;
+  --data-5: #E0723C;
   --data-other: #A3A7AF;
+  /* A, B and C players (GRADE_COLOR). */
+  --grade-a: #2E9E5B;
+  --grade-b: #F0B429;
+  --grade-c: #DC4A41;
   /* The earlier period, beside data-1. */
   --data-prev: #9DC6FB;
   --data-prev-edge: #5E94DE;
@@ -232,7 +236,7 @@
   /* The second figure of a chart, always gray: its line, then its column. */
   --data-quiet: #A1A1AA;
   --data-quiet-soft: #D4D4D8;
-  /* The parts of one figure inside a chart (by channel, by platform): shades of its blue. A channel has its own, see CHANNEL_SHADE. */
+  /* The parts of one figure inside a chart that are not channels: shades of its blue. Channels keep their own colors, see CHANNEL_COLOR. */
   --data-shade-1: var(--data-1);
   --data-shade-2: #93C5FD;
   --data-shade-3: #1E3A8A;
@@ -331,10 +335,10 @@
   --chart-compare: #A78BFA;
 
   --data-1: #3B82F6;
-  --data-2: #DB8238;
+  --data-2: #D79A1E;
   --data-3: #249A8C;
   --data-4: #9A76DB;
-  --data-5: #BC9522;
+  --data-5: #D2703F;
   --data-other: #75787F;
   --data-prev: #34567F;
   --data-prev-edge: #5C8BC4;

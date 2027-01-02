@@ -11,50 +11,56 @@ import { downloadCsv, downloadPdf } from "./data-table/export";
 import { Glyph } from "./glyphs";
 import { Input } from "./input";
 import { Menu, MenuItem, MenuRadioGroup, MenuRadioItem } from "./menu";
-import { Popover } from "./popover";
+import { RowPanel } from "./row-panel";
 import { SegmentedControl } from "./segmented-control";
 import { Tooltip } from "./tooltip";
+import { usePhone } from "../lib/use-phone";
 
 export interface ControlRowProps {
   /** The page name, for screen readers only (a visually hidden <h1>). Leave it out where the bar above already has one. */
   title?: React.ReactNode;
   /** Pages under this one, first at the left: `<SegmentedNav>`. */
   lead?: React.ReactNode;
+  /** `<RowSearch>`, always the first control at the left. */
+  search?: React.ReactNode;
   /** `<MonthPeriodStepper>`, `<DayPeriodStepper>` or a `<PeriodStepper>` of your own. */
   period?: React.ReactNode;
-  /** `<FilterMenu>`. */
+  /** `<RowFilters>`: up to three buttons, the rest in Filter. */
   filter?: React.ReactNode;
-  /** `<CompareMenu>`. */
+  /** `<PeriodCompareMenu>`, or a `<CompareMenu>` of your own choices. */
   compare?: React.ReactNode;
   /** One more choice: `<ChoiceMenu>`. */
   more?: React.ReactNode;
+  /** `<FilterTags>`: what is on, right after the buttons. */
+  tags?: React.ReactNode;
   /** A source that is late or failed: `<StatusNote>`. Left out while all is well, and never an "Updated" time. */
   status?: React.ReactNode;
   /** Summary, Quarterly, Monthly: `<SegmentedControl>`. */
   view?: React.ReactNode;
   /** `<DisplaySwitch>`. */
   display?: React.ReactNode;
-  /** `<ExportMenu>`, last. */
+  /** Less used buttons as icons, `<ExportMenu>`, and the page's one black button last. */
   actions?: React.ReactNode;
   className?: string;
 }
 
 /**
- * ControlRow: how a page with figures opens. What it shows at the left (period,
- * filter, compare), how it shows it at the right (view, $ or %, export), in one row
- * and always in this order. Where the row folds, the right half stays at the right.
+ * ControlRow: the one row under the tabs, on every page. What it shows at the left
+ * (search, period, filters, compare, then the filters that are on), how it shows it at
+ * the right (view, $ or %, icons, the black button), always in this order. Where the row folds, the right half stays at the right.
  * On a phone the period, filter and export share the first row, and the rest goes
  * under them.
  */
-export function ControlRow({ title, lead, period, filter, compare, more, status, view, display, actions, className }: ControlRowProps) {
+export function ControlRow({ title, lead, search, period, filter, compare, more, tags, status, view, display, actions, className }: ControlRowProps) {
   // On a phone each control fills its place, and the one with a label takes what is left.
   const fill = "max-sm:*:w-full";
   // The period with one or two square buttons is a whole line, so what follows starts a new one.
-  const beside = ((filter ? 1 : 0) + (actions ? 1 : 0)) * 52;
+  const beside = ((search ? 1 : 0) + (filter ? 1 : 0) + (actions ? 1 : 0)) * 52;
   return (
     <div className={cn("flex min-h-9 flex-wrap items-center gap-2", className)}>
       {title != null && title !== "" && <h1 className="sr-only">{title}</h1>}
       {lead && <div className={cn("min-w-0 max-w-full max-sm:order-first max-sm:w-full", fill)}>{lead}</div>}
+      {search && <div className="flex shrink-0 max-sm:has-[:focus]:w-full max-sm:has-[[data-filled]]:w-full">{search}</div>}
       {period && (
         <div className={cn("min-w-0 max-sm:grow max-sm:basis-[calc(100%-var(--beside))]", fill)} style={{ "--beside": `${beside}px` } as React.CSSProperties}>
           {period}
@@ -63,13 +69,15 @@ export function ControlRow({ title, lead, period, filter, compare, more, status,
       {filter && <div className="shrink-0">{filter}</div>}
       {compare && <div className={cn("min-w-0 max-sm:order-3 max-sm:grow", fill)}>{compare}</div>}
       {more && <div className={cn("min-w-0 max-sm:order-3 max-sm:grow", fill)}>{more}</div>}
+      {tags && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 empty:hidden max-sm:order-4 max-sm:w-full">{tags}</div>}
       {(status || view || display || actions) && (
         // One group, so all of it folds at once. On a phone it is none: each control has its own place there.
         <div className="max-sm:contents sm:ml-auto sm:flex sm:min-w-0 sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
           {status && <div className="min-w-0 max-sm:order-6 max-sm:w-full">{status}</div>}
           {view && <div className={cn("min-w-0 max-sm:order-5 max-sm:w-full", fill)}>{view}</div>}
           {display && <div className={cn("max-sm:order-4 max-sm:grow-[99]", fill)}>{display}</div>}
-          {actions && <div className="flex shrink-0 items-center gap-2 max-sm:order-1">{actions}</div>}
+          {/* On a phone a button with words that does not fit beside the period has its own line, and fills it. */}
+          {actions && <div className={cn("flex shrink-0 items-center gap-2 max-sm:order-1", period && "max-sm:grow max-sm:[&>*:last-child]:grow")}>{actions}</div>}
         </div>
       )}
     </div>
@@ -131,12 +139,12 @@ export function PeriodStepper({ "aria-label": ariaLabel = "Period", label, previ
           {label}
         </span>
       ) : (
-        <Popover
+        <RowPanel
           open={open}
           onOpenChange={setOpen}
           anchor={bar}
           align="start"
-          aria-label={ariaLabel}
+          title={ariaLabel}
           className={cn("w-auto max-w-[var(--available-width)] p-2", panelClassName)}
           trigger={
             <button
@@ -150,18 +158,18 @@ export function PeriodStepper({ "aria-label": ariaLabel = "Period", label, previ
           }
         >
           {typeof children === "function" ? children(() => setOpen(false)) : children}
-        </Popover>
+        </RowPanel>
       )}
       <StepArrow side="right" step={next} busy={busy} />
     </div>
   );
 }
 
-/** The box before a choice. Blue as in the tiles: it says what the figures show, not what a button does. */
+/** The box before a choice. Ink, as every checkbox: blue is for what the chart draws and the days that are picked. */
 function Tick({ on, off }: { on: boolean; off?: boolean }) {
   return (
     // eslint-disable-next-line curv/no-odd-radius -- a 16px box: 8 would make it read as a radio
-    <span aria-hidden className={cn("grid size-4 shrink-0 place-items-center rounded border", on ? "border-data-1 bg-data-1 text-card" : "border-input bg-card", off && "bg-muted opacity-60")}>
+    <span aria-hidden className={cn("grid size-4 shrink-0 place-items-center rounded border", on ? "border-primary bg-primary text-primary-foreground" : "border-input bg-card", off && "bg-muted opacity-60")}>
       {on && <Glyph name="check" size={12} />}
     </span>
   );
@@ -183,12 +191,12 @@ export interface FilterMenuGroup {
   key: string;
   /** "Channel": its tab when there is more than one group. */
   label: string;
-  /** The first line, on while nothing is picked: "All channels". */
-  all: string;
+  /** No longer shown: nothing picked is all of them, and Clear all goes back to it. */
+  all?: string;
   options: FilterMenuOption[];
   /** One at a time. */
   single?: boolean;
-  /** For a long list: a field above it that narrows it by name. This is its placeholder: "Search products". */
+  /** The placeholder of the field over the list: "Search products". A list of more than eight has the field without it. */
   search?: string;
 }
 
@@ -210,15 +218,27 @@ export interface FilterMenuProps {
   label?: string;
 }
 
+const pickedIn = (groups: FilterMenuGroup[], value: Record<string, string[]>) => groups.reduce((sum, g) => sum + (value[g.key]?.length ?? 0), 0);
+
+/** Without these groups' picks. The others stay. */
+const without = (value: Record<string, string[]>, groups: FilterMenuGroup[]) => ({ ...value, ...Object.fromEntries(groups.map((g) => [g.key, []])) });
+
+function Count({ n, className }: { n: number; className?: string }) {
+  return <span className={cn("inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-micro font-semibold leading-none tabular-nums text-background", className)}>{n}</span>;
+}
+
 /**
  * FilterMenu: one button for everything that narrows the page. A dark count says
- * how many are on. Several groups get a tab each.
+ * how many are on. Up to four groups are tabs over their list; with more, the
+ * groups stand at the left and the list at the right. A choice counts right away.
  */
 export function FilterMenu({ groups, value, onValueChange, toggles, label = "Filter" }: FilterMenuProps) {
+  const [open, setOpen] = React.useState(false);
   const [tab, setTab] = React.useState(groups[0]?.key);
+  const phone = usePhone();
   const group = groups.find((g) => g.key === tab) ?? groups[0];
-  const picked = group ? (value[group.key] ?? []) : [];
-  const count = groups.reduce((sum, g) => sum + (value[g.key]?.length ?? 0), 0);
+  const count = pickedIn(groups, value);
+  const side = groups.length > 4 && !phone;
   const search = React.useRef<HTMLInputElement>(null);
   // Picked with the mouse, a tab with a search is ready to type in. The arrow keys stay on the tabs, and a finger opens no keyboard.
   const mouse = React.useRef(false);
@@ -226,33 +246,66 @@ export function FilterMenu({ groups, value, onValueChange, toggles, label = "Fil
     if (mouse.current) search.current?.focus({ preventScroll: true });
     mouse.current = false;
   }, [tab]);
+  const clear = count > 0 && (
+    <Button variant="outline" size="sm" onClick={() => onValueChange(without(value, groups))}>
+      Clear all
+    </Button>
+  );
+  const options = group && <FilterOptions key={group.key} group={group} picked={value[group.key] ?? []} onPick={(next) => onValueChange({ ...value, [group.key]: next })} search={search} />;
   return (
-    <Popover
+    <RowPanel
+      open={open}
+      onOpenChange={setOpen}
       align="start"
-      aria-label={label}
+      title={label}
+      action={clear}
       initialFocus={search}
-      className={cn("p-1.5", groups.length > 3 ? "w-84" : "w-66")}
+      className={cn("p-1.5", side ? "w-115 max-w-[var(--available-width)]" : groups.length > 3 ? "w-84" : "w-72")}
       trigger={
         <Button variant="outline" aria-label={count ? `${label}, ${count} on` : label} className={cn(TRIGGER, "max-sm:w-11 max-sm:justify-center max-sm:px-0")}>
           <Glyph name="filter" size={16} className="text-muted-foreground" />
           <span className="max-sm:hidden">{label}</span>
-          {count > 0 && <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-micro font-semibold leading-none tabular-nums text-background max-sm:absolute max-sm:-right-1 max-sm:-top-1">{count}</span>}
+          {count > 0 && <Count n={count} className="max-sm:absolute max-sm:-right-1 max-sm:-top-1" />}
         </Button>
       }
     >
-      {groups.length > 1 && (
-        <div onPointerDown={(e) => (mouse.current = e.pointerType === "mouse")} onKeyDown={() => (mouse.current = false)}>
-          <SegmentedControl
-            aria-label="Filter by"
-            size="sm"
-            className={cn("mb-1 flex w-full", groups.length > 3 ? "*:flex-auto *:px-2" : "*:flex-1")}
-            items={groups.map((g) => ({ value: g.key, label: g.label, count: value[g.key]?.length || undefined }))}
-            value={group?.key}
-            onValueChange={setTab}
-          />
+      {side ? (
+        <div className="-m-1.5 flex min-h-70">
+          <div role="group" aria-label="Filter by" className="flex max-h-96 w-44 shrink-0 flex-col overflow-y-auto border-r border-border p-1.5">
+            {groups.map((g) => (
+              <button
+                key={g.key}
+                type="button"
+                aria-pressed={g.key === group?.key}
+                onPointerDown={(e) => (mouse.current = e.pointerType === "mouse")}
+                onKeyDown={() => (mouse.current = false)}
+                onClick={() => setTab(g.key)}
+                className={cn(ROW, "justify-between", g.key === group?.key && "bg-accent font-medium")}
+              >
+                <span className="min-w-0 truncate">{g.label}</span>
+                {value[g.key]?.length ? <Count n={value[g.key].length} /> : <Glyph name="right" className="text-muted-foreground" />}
+              </button>
+            ))}
+          </div>
+          <div className="min-w-0 flex-1 p-1.5">{options}</div>
         </div>
+      ) : (
+        <>
+          {groups.length > 1 && (
+            <div onPointerDown={(e) => (mouse.current = e.pointerType === "mouse")} onKeyDown={() => (mouse.current = false)} className="max-sm:overflow-x-auto max-sm:[scrollbar-width:none]">
+              <SegmentedControl
+                aria-label="Filter by"
+                size="sm"
+                className={cn("mb-1 flex w-full", groups.length > 3 ? "*:flex-auto *:px-2 max-sm:w-max max-sm:min-w-full" : "*:flex-1")}
+                items={groups.map((g) => ({ value: g.key, label: g.label, count: value[g.key]?.length || undefined }))}
+                value={group?.key}
+                onValueChange={setTab}
+              />
+            </div>
+          )}
+          {options}
+        </>
       )}
-      {group && <FilterOptions key={group.key} group={group} picked={picked} onPick={(next) => onValueChange({ ...value, [group.key]: next })} search={search} />}
       {toggles?.length ? (
         <div className="-mx-1.5 mt-1.5 border-t border-border px-1.5 pt-1.5">
           {toggles.map((t) => (
@@ -265,15 +318,17 @@ export function FilterMenu({ groups, value, onValueChange, toggles, label = "Fil
           ))}
         </div>
       ) : null}
-    </Popover>
+      {clear && !phone && <div className="-mx-1.5 mt-1.5 flex justify-end border-t border-border px-1.5 pt-1.5">{clear}</div>}
+    </RowPanel>
   );
 }
 
 /** One group's lines. What is typed stays only while the group is on show. */
-function FilterOptions({ group, picked, onPick, search }: { group: FilterMenuGroup; picked: string[]; onPick: (next: string[]) => void; search: React.RefObject<HTMLInputElement | null> }) {
+function FilterOptions({ group, picked, onPick, search }: { group: FilterMenuGroup; picked: string[]; onPick: (next: string[]) => void; search?: React.RefObject<HTMLInputElement | null> }) {
   const [text, setText] = React.useState("");
   const words = text.trim().toLowerCase();
   const options = words ? group.options.filter((o) => o.label.toLowerCase().includes(words)) : group.options;
+  const field = group.search ?? (group.options.length > 8 ? `Search ${group.label.toLowerCase()}` : undefined);
   const pick = (option: string) => {
     const on = picked.includes(option);
     const next = on ? picked.filter((v) => v !== option) : group.single ? [option] : [...picked, option];
@@ -282,16 +337,10 @@ function FilterOptions({ group, picked, onPick, search }: { group: FilterMenuGro
   };
   return (
     <>
-      {group.search && (
-        <Input ref={search} type="search" aria-label={group.search} placeholder={group.search} value={text} onChange={(e) => setText(e.target.value)} className="mb-1 sm:h-8 [&::-webkit-search-cancel-button]:hidden" />
+      {field && (
+        <Input ref={search} type="search" aria-label={field} placeholder={field} value={text} onChange={(e) => setText(e.target.value)} className="mb-1 sm:h-8 [&::-webkit-search-cancel-button]:hidden" />
       )}
       <div role="group" aria-label={group.label} className="max-h-80 overflow-y-auto overscroll-contain">
-        {!words && (
-          <button type="button" role="checkbox" aria-checked={picked.length === 0} onClick={() => onPick([])} className={ROW}>
-            <Tick on={picked.length === 0} />
-            {group.all}
-          </button>
-        )}
         {options.map((o) => (
           <button key={o.value} type="button" role="checkbox" aria-checked={picked.includes(o.value)} disabled={o.disabled} onClick={() => pick(o.value)} className={ROW}>
             <Tick on={picked.includes(o.value)} off={o.disabled} />
@@ -301,10 +350,100 @@ function FilterOptions({ group, picked, onPick, search }: { group: FilterMenuGro
           </button>
         ))}
       </div>
-      {group.search && (
+      {field && (
         <p role="status" className="m-0 px-2 py-6 text-center text-muted-foreground empty:hidden">
           {words && options.length === 0 ? "No matches" : ""}
         </p>
+      )}
+    </>
+  );
+}
+
+/** One filter with a button of its own: "Channel ⌄". What is on shows in `FilterTags`. */
+function FilterSelect({ group, picked, onPick }: { group: FilterMenuGroup; picked: string[]; onPick: (next: string[]) => void }) {
+  const [open, setOpen] = React.useState(false);
+  const search = React.useRef<HTMLInputElement>(null);
+  return (
+    <RowPanel
+      open={open}
+      onOpenChange={setOpen}
+      align="start"
+      title={group.label}
+      initialFocus={search}
+      className="w-60 p-1.5"
+      trigger={
+        <Button variant="outline" aria-label={picked.length ? `${group.label}, ${picked.length} on` : group.label} className={TRIGGER}>
+          {group.label}
+          <Glyph name="down" size={12} className="text-muted-foreground" />
+        </Button>
+      }
+    >
+      <FilterOptions group={group} picked={picked} onPick={onPick} search={search} />
+      {picked.length > 0 && (
+        <div className="-mx-1.5 mt-1.5 flex justify-end border-t border-border px-1.5 pt-1.5">
+          <Button variant="outline" size="sm" onClick={() => onPick([])}>
+            Clear
+          </Button>
+        </div>
+      )}
+    </RowPanel>
+  );
+}
+
+export interface RowFiltersProps extends FilterMenuProps {
+  /** The groups with a button of their own, by key, three at most. Default: all of them up to three, otherwise the first two. */
+  buttons?: string[];
+}
+
+/**
+ * RowFilters: a page's filters in its control row. Up to three have a button each;
+ * with more, the ones people use most keep theirs and the rest is in Filter. On a
+ * phone all of them are in Filter. Pass the same `groups` and `value` to `FilterTags`.
+ */
+export function RowFilters({ groups, value, onValueChange, toggles, label, buttons }: RowFiltersProps) {
+  const phone = usePhone();
+  const keys = phone ? [] : (buttons ?? groups.slice(0, groups.length > 3 || (groups.length === 3 && toggles?.length) ? 2 : 3).map((g) => g.key)).slice(0, 3);
+  const own = groups.filter((g) => keys.includes(g.key));
+  const rest = groups.filter((g) => !keys.includes(g.key));
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {own.map((g) => (
+        <FilterSelect key={g.key} group={g} picked={value[g.key] ?? []} onPick={(next) => onValueChange({ ...value, [g.key]: next })} />
+      ))}
+      {(rest.length > 0 || toggles?.length) && <FilterMenu groups={rest} value={value} onValueChange={onValueChange} toggles={toggles} label={label} />}
+    </div>
+  );
+}
+
+export interface FilterTagsProps {
+  groups: FilterMenuGroup[];
+  value: Record<string, string[]>;
+  onValueChange: (value: Record<string, string[]>) => void;
+}
+
+/** FilterTags: "Channel Amazon, TikTok ×" for each filter that is on, and Clear once there are two. Nothing while none is. */
+export function FilterTags({ groups, value, onValueChange }: FilterTagsProps) {
+  const on = groups.filter((g) => value[g.key]?.length);
+  if (on.length === 0) return null;
+  return (
+    <>
+      {on.map((g) => {
+        const names = value[g.key].map((v) => g.options.find((o) => o.value === v)?.label ?? v);
+        const text = names.length > 2 ? `${names.slice(0, 2).join(", ")} +${names.length - 2}` : names.join(", ");
+        return (
+          <span key={g.key} title={names.length > 2 ? names.join(", ") : undefined} className="inline-flex h-11 max-w-full items-center rounded-md bg-muted pl-3 text-body sm:h-9 sm:max-w-80">
+            <span className="mr-1.5 shrink-0 text-muted-foreground">{g.label}</span>
+            <span className="min-w-0 truncate font-medium">{text}</span>
+            <button type="button" aria-label={`Remove ${g.label} filter`} onClick={() => onValueChange({ ...value, [g.key]: [] })} className="grid h-full w-9 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:w-8">
+              <Glyph name="close" />
+            </button>
+          </span>
+        );
+      })}
+      {on.length > 1 && (
+        <Button variant="ghost" className="px-2 text-muted-foreground" onClick={() => onValueChange(without(value, groups))}>
+          Clear
+        </Button>
       )}
     </>
   );
@@ -326,22 +465,28 @@ export interface CompareMenuProps {
   onValueChange: (value: string) => void;
   /** The option that compares with nothing. Default "none". */
   none?: string;
-  /** Under the options while `value` is this one: a calendar for "Custom". */
-  custom?: { value: string; children: React.ReactNode };
+  /** Beside the options while `value` is this one: a calendar for "Custom". A function gets `close`. */
+  custom?: { value: string; children: React.ReactNode | ((close: () => void) => React.ReactNode) };
+  onOpenChange?: (open: boolean) => void;
 }
 
 /** CompareMenu: "vs Plan ⌄". What the figures are held against, one at a time. */
-export function CompareMenu({ options, value, onValueChange, none = "none", custom }: CompareMenuProps) {
-  const [open, setOpen] = React.useState(false);
+export function CompareMenu({ options, value, onValueChange, none = "none", custom, onOpenChange }: CompareMenuProps) {
+  const [open, setShown] = React.useState(false);
+  const setOpen = (next: boolean) => {
+    setShown(next);
+    onOpenChange?.(next);
+  };
+  const beside = custom && value === custom.value;
   const current = options.find((o) => o.value === value);
   const off = !current || value === none;
   return (
-    <Popover
+    <RowPanel
       open={open}
       onOpenChange={setOpen}
       align="start"
-      aria-label="Compare with"
-      className="w-auto min-w-58 max-w-[var(--available-width)] p-1.5"
+      title="Compare with"
+      className="w-auto max-w-[var(--available-width)] p-1.5"
       trigger={
         <Button variant="outline" aria-label={off ? "Compare" : `Compare with ${current.label}`} className={cn(TRIGGER, "max-sm:*:w-full max-sm:*:justify-between")}>
           <span className="min-w-0 truncate">
@@ -358,7 +503,9 @@ export function CompareMenu({ options, value, onValueChange, none = "none", cust
         </Button>
       }
     >
+      <div className="sm:flex">
       <RadioGroup
+        className="flex min-w-50 flex-col"
         aria-label="Compare with"
         value={value}
         onValueChange={(next) => onValueChange(String(next))}
@@ -378,16 +525,21 @@ export function CompareMenu({ options, value, onValueChange, none = "none", cust
               if (o.value !== value) onValueChange(o.value);
               if (o.value !== custom?.value) setOpen(false);
             }}
-            className={ROW}
+            className={cn(ROW, o.value === value && "bg-accent", o.value === none && options.length > 1 && "relative mt-3 before:absolute before:-inset-x-1.5 before:-top-1.5 before:h-px before:bg-border")}
           >
-            <Tick on={o.value === value} off={o.disabled} />
             <span className="min-w-0 flex-1 truncate">{o.label}</span>
             {o.hint != null && <span className="ml-4 shrink-0 text-muted-foreground">{o.hint}</span>}
+            {o.value === custom?.value ? <Glyph name="right" className="text-muted-foreground max-sm:rotate-90" /> : o.value === value && <Glyph name="check" />}
           </Radio.Root>
         ))}
       </RadioGroup>
-      {custom && value === custom.value && <div className="-mx-1.5 mt-1.5 border-t border-border px-3 py-2">{custom.children}</div>}
-    </Popover>
+      {beside && (
+        <div className="max-sm:mt-2 max-sm:border-t max-sm:border-border max-sm:pt-2 sm:-my-1.5 sm:ml-1.5 sm:border-l sm:border-border sm:px-4 sm:py-3">
+          {typeof custom.children === "function" ? custom.children(() => setOpen(false)) : custom.children}
+        </div>
+      )}
+      </div>
+    </RowPanel>
   );
 }
 

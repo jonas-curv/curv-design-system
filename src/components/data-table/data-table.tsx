@@ -5,6 +5,7 @@ import { defaultRangeExtractor, useVirtualizer, type Range } from "@tanstack/rea
 import { cn } from "../../lib/cn";
 import { EmptyState } from "../empty-state";
 import { FigureGridProvider, FigureHover, useFigureGrid } from "../figure-hover";
+import { SelectionBar } from "../selection-bar";
 import { Skeleton } from "../skeleton";
 import { Tooltip } from "../tooltip";
 import { ActiveFilterBar } from "./filter-bar";
@@ -288,7 +289,6 @@ function DataTableCard<Row>({
           type="button"
           onClick={() => m.toggleSort(rc.key)}
           aria-label={name}
-          tabIndex={bulk ? -1 : undefined}
           className={cn(
             "group/sort flex h-full min-w-0 items-center outline-none transition-colors hover:bg-accent/60",
             // The whole cell is the button; with a suffix beside it, just the label.
@@ -632,6 +632,11 @@ function DataTableCard<Row>({
 
   return (
     <div ref={rootRef} onKeyDown={onKeyDown} className={cn("flex flex-col overflow-hidden rounded-lg bg-card shadow-card", className)}>
+      {bulk && (
+        <SelectionBar count={selectedCount} onClear={m.clearSelection}>
+          {bulkContent}
+        </SelectionBar>
+      )}
       {toolbar === "internal" && <DataTableToolbar />}
 
       {p.filters?.length ? <ActiveFilterBar defs={p.filters} values={m.filterValues} onChange={m.setFilterValues} /> : null}
@@ -654,7 +659,7 @@ function DataTableCard<Row>({
       <div className={cn("relative", mobileLayout === "cards" && "hidden md:block")}>
         {/* The scroll area publishes the one column template (--dt-cols) every
             row reads. Grouped or selectable, it is also a size container: a
-            group label and the bulk bar cap at its visible width (100cqw). */}
+            group label caps at its visible width (100cqw). */}
         <div
           ref={parentRef}
           onScroll={updateEdges}
@@ -669,30 +674,6 @@ function DataTableCard<Row>({
           }}
         >
           <div style={{ minWidth: Math.max(p.minWidth ?? 0, m.template.minWidth) }}>
-            {bulk && (
-              // Takes the header's place (same 36px band, same spot) without
-              // moving it: the column headers stay in the table for screen
-              // readers, their buttons out of the tab order meanwhile.
-              <div
-                role="toolbar"
-                aria-label="Bulk actions"
-                className="sticky left-0 top-0 z-30 -mb-9 flex h-9 items-center gap-3 border-b border-border bg-muted pl-4 pr-3"
-                style={{ width: "100cqw" }}
-              >
-                <SelectionCheckbox state={m.headerCheck} onCheckedChange={m.toggleAllInView} label={`Select all ${unit}`} />
-                <span className="whitespace-nowrap text-body font-medium tabular-nums text-foreground">
-                  {selectedCount.toLocaleString()} selected
-                </span>
-                {bulkContent != null && <div className="flex min-w-0 items-center gap-1.5">{bulkContent}</div>}
-                <button
-                  type="button"
-                  onClick={m.clearSelection}
-                  className="ml-auto inline-flex h-7 shrink-0 items-center rounded-md px-2 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  Clear
-                </button>
-              </div>
-            )}
             <FigureGridProvider value={hasCards}>
             <div
               ref={tableRef}
@@ -717,7 +698,6 @@ function DataTableCard<Row>({
                           state={m.headerCheck}
                           onCheckedChange={m.toggleAllInView}
                           label={`Select all ${unit}`}
-                          tabIndex={bulk ? -1 : undefined}
                           disabled={loading || sorted.length === 0}
                         />
                       </div>

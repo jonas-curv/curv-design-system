@@ -143,8 +143,10 @@ off-colour, or with a hand-rolled `bg-neutral-100` shell.*
      API; sortable heads with `useTableSort`, a head's definition with
      `description`, a head control with `suffix`; server components import
      `@curvgroup/design-system/table`) — never a bare `<table>`. The
-     **number page**: `ControlRow` (period, filter, compare, view, `$`/`%`,
-     export), `SelectorTiles` / `SummaryTiles` over a `NumberChart` in a
+     **control row** of every page, a list and a board too: `ControlRow` with
+     `RowSearch` first, `DayPeriodStepper` / `MonthPeriodStepper`, `RowFilters`,
+     `PeriodCompareMenu`, `FilterTags` (house rules: *The control row*). The
+     **number page**: `SelectorTiles` / `SummaryTiles` over a `NumberChart` in a
      `ChartCard`, `BreakdownCard` (table, bars, pie), `StatementTable` (P&L,
      month grid), `FigureCard` / `FigurePanel` (what is behind a figure),
      `ChangeFigure`, `RatingPill` (guide: *Number pages*). Around them

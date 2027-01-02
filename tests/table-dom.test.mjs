@@ -498,14 +498,13 @@ test('useTableSort never mutates the rows it is given', async () => {
  assert.equal(ROWS.map((r) => r.id).join(), before);
 });
 
-test('StatusPill is in the server-safe table entry: five tones, a check when green and a dot otherwise', () => {
+test('StatusPill is in the server-safe table entry: five tones, color and no mark', () => {
   const pill = (tone) => renderToStaticMarkup(h(server.StatusPill, { tone, title: 'x' }, 'Paid'));
   for (const [tone, fill] of [['green', 'bg-verdict-green-soft'], ['blue', 'bg-verdict-blue-soft'], ['amber', 'bg-verdict-amber-soft'], ['red', 'bg-verdict-red-soft'], ['grey', 'bg-muted']]) {
     const html = pill(tone);
     assert.match(html, /^<span class="inline-flex h-6 max-w-full items-center gap-1 whitespace-nowrap rounded-full px-2 text-caption font-medium /, tone);
     assert.ok(html.includes(fill) && html.includes('title="x"') && html.endsWith('<span class="truncate">Paid</span></span>'), tone);
-    assert.equal(/<svg[^>]*aria-hidden="true"/.test(html), tone === 'green', tone);
-    assert.equal(/<span class="size-1\.5[^"]*" aria-hidden="true">/.test(html), tone !== 'green', tone);
+    assert.doesNotMatch(html, /<svg|aria-hidden/, tone);
   }
   assert.equal(typeof ds.StatusPill, 'function', 'and in the package root');
 });
