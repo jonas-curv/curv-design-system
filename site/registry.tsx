@@ -14,7 +14,7 @@ import {
   HighlightDemo,
 } from "./number-demos";
 import { AxisTopDemo, BreakdownColumnsDemo, CountStripDemo, FixedLineDemo, NamedLinesDemo, OwnPartDemo, OwnScaleDemo, RankDemo, SmallLossDemo, TestDaysDemo, TrendDemo, TwoColumnsDemo } from "./series-demos";
-import { ControlSizesDemo } from "./control-demos";
+import { ControlSizesDemo } from "./control-size-demo";
 import { ListPageDemo, PicturesDemo, WordsAndSwitchDemo } from "./list-demos";
 import { DayControls, ListControls, MonthControls, NavControls, WordFilter } from "./control-demos";
 import { GridBoardDemo, RowsDemo, ViewLinksDemo, ViewsDemo } from "./view-demos";
