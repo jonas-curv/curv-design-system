@@ -1235,6 +1235,8 @@ Data display.
   screen reader gets and an export are unchanged.
 - **Some periods can stand on a tint** (`band`), like the days of a test. The card
   names it.
+- **A page can set where the axis ends** (`axisTop`): 100 for a share, or one number for
+  two charts beside each other, so their heights compare. A larger figure still moves it.
 - **At most five gridlines**, columns always from zero, lines rounded without
   passing a peak or a dip. A loss under 5% of the tallest column has no gridline of
   its own: it reaches a little below the zero line.

@@ -1136,6 +1136,8 @@ export function SegmentedNav({ items, "aria-label": ariaLabel, renderLink, class
           ...(onClick && { onClick }),
           "aria-current": active ? ("page" as const) : undefined,
           className: cn(
+            // A finger gets the height of the track.
+            "max-sm:relative max-sm:before:absolute max-sm:before:inset-x-0 max-sm:before:-inset-y-0.5",
             "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-3 text-body max-sm:grow font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
             active ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
           ),

@@ -112,3 +112,21 @@ test('a phone gets 44 pixels for the eye and the link of a card', () => {
   assert.match(dom(ds.HideFigures, { hidden: true, onHiddenChange() {} }).querySelector('button').className, /size-11.*sm:size-8/);
   assert.match(dom(ds.PersonPanel, { title: 'x', link: { label: 'All', href: '/a' } }).querySelector('a').className, /h-11.*sm:h-8/);
 });
+
+test('a long name is never cut to one line: actions and rows take two', () => {
+  const action = dom(ds.QuickActions, { items: [{ key: 'a', label: 'HR document', topic: 'documents', href: '/a' }] });
+  assert.equal(action.querySelector('.truncate'), null);
+  assert.ok(action.querySelector('.line-clamp-2'));
+  const row = (props) => dom(ds.ListRow, { title: 'A long title', meta: 'Jan 8', ...props }).firstElementChild;
+  assert.ok(row({ wrap: 'auto' }).querySelector('.line-clamp-2'));
+  assert.ok(row({ wrap: 'auto' }).querySelector('.sm\\:flex-wrap'), 'beside each other while both fit');
+  assert.doesNotMatch(row({ wrap: 'auto' }).className, /items-start/);
+  assert.match(row({ wrap: true }).className, /items-start/);
+  assert.ok(dom(ds.PersonRows, { items: [{ key: 'a', title: 'A long title', status: { label: 'Due', tone: 'amber' } }] }).querySelector('.sm\\:flex-wrap'));
+});
+
+test('SpendCard: the plot fills the card instead of standing at its foot', () => {
+  const root = dom(ds.SpendCard, { tiles: [], periods: ['Jan'], periodNames: ['January'], values: [1] });
+  assert.equal(root.querySelector('.justify-end'), null);
+  assert.ok([...root.querySelectorAll('div')].some((d) => d.className.includes('100cqh')));
+});

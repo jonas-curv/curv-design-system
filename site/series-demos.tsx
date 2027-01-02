@@ -217,6 +217,24 @@ export function TestDaysDemo() {
   );
 }
 
+/** Two charts that stand beside each other end at the same number, so their heights compare. */
+export function AxisTopDemo() {
+  const weeks = ["Jan 4", "Jan 11", "Jan 18", "Jan 25", "Feb 1", "Feb 8", "Feb 15", "Feb 22"];
+  const charts = [
+    { label: "In stock, warehouse A", values: [94, 92, 95, 91, 88, 90, 93, 96] },
+    { label: "In stock, warehouse B", values: [41, 44, 39, 47, 52, 49, 55, 58] },
+  ];
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      {charts.map((c) => (
+        <ChartCard key={c.label} title={c.label}>
+          <NumberChart label={`${c.label}, by week`} periods={weeks} metric={{ label: "In stock", unit: "percent", values: c.values }} axisTop={100} />
+        </ChartCard>
+      ))}
+    </div>
+  );
+}
+
 /** Small losses under a stack do not cost it half the height. */
 export function SmallLossDemo() {
   const [shop, market, social] = [wave(2, 34_000, 11_000), wave(7, 22_000, 8_000), list((i) => (i % 9 === 4 ? -2_600 : i % 7 === 2 ? -900 : 1_300))];

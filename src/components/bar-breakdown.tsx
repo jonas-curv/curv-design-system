@@ -65,7 +65,7 @@ export function BarBreakdown({
             className={cn("pointer-events-none absolute inset-y-0.5 left-0 rounded-md", item.fillClassName ?? "bg-foreground/[0.07]")}
             style={{ width: `${Math.max(2, Math.min(100, (item.value / scaleMax) * 100))}%` }}
           />
-          <span className="relative z-[1] min-w-0 flex-1 truncate text-foreground">{item.label}</span>
+          <span className="relative z-[1] line-clamp-2 min-w-0 flex-1 break-words text-foreground">{item.label}</span>
           <span className="relative z-[1] w-16 shrink-0 text-right font-medium tabular-nums text-foreground">{formatValue(item.value)}</span>
           {showPercent && (
             <span className="relative z-[1] w-12 shrink-0 text-right tabular-nums text-muted-foreground">
