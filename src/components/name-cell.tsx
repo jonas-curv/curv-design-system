@@ -25,9 +25,10 @@ export function NameCell({ name, mark, photo, column, className }: NameCellProps
   const wide = column === "photo" || photo !== undefined;
   return (
     // eslint-disable-next-line curv/no-odd-spacing -- 10 between a photo and its name, as the owner approved it
-    <span className={cn("flex min-w-0 items-center gap-2.5 font-medium", className)}>
+    <span className={cn("flex items-center gap-2.5 font-medium", className)}>
       {photo !== undefined ? <Photo src={photo} /> : <span className={cn("grid shrink-0 place-items-center", wide ? "size-8" : "size-4.5")}>{mark}</span>}
-      <span className="min-w-0 whitespace-normal leading-[18px] [overflow-wrap:anywhere]">{name}</span>
+      {/* Breaks between words. Inside one only when a word alone is too long, so a tight table scrolls before "Shopify" splits. */}
+      <span className="whitespace-normal leading-[18px] [overflow-wrap:break-word]">{name}</span>
     </span>
   );
 }
