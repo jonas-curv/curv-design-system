@@ -181,7 +181,7 @@ export function SelectorTiles({ items, selected: given, onSelectedChange, max = 
                   <span className={cn(FIGURE_LINE, dense && DENSE_LINE)}>
                     {figure}
                     {item.mark != null && <span className="size-5 self-center" />}
-                    {item.share != null && <span className="self-center text-caption font-medium tabular-nums text-muted-foreground @min-[960px]:hidden">{item.share}</span>}
+                    {item.share != null && <span data-share="" className="self-center text-caption font-medium tabular-nums text-muted-foreground @min-[960px]:hidden [[data-share-under]_&]:basis-full">{item.share}</span>}
                     {missing
                       ? item.reason && <span className="text-caption text-muted-foreground">{item.reason}</span>
                       : (item.change !== undefined || item.previous !== undefined) && (
@@ -346,7 +346,7 @@ export function SummaryTiles({ items, selected, onSelect, loading, className, "a
                 ) : (
                   figure
                 )}
-                {!busy && item.share != null && <span className="shrink-0 text-caption font-medium tabular-nums text-muted-foreground @min-[540px]:hidden">{item.share}</span>}
+                {!busy && item.share != null && <span data-share="" className="shrink-0 text-caption font-medium tabular-nums text-muted-foreground @min-[540px]:hidden [[data-share-under]_&]:basis-full">{item.share}</span>}
               </span>
               {busy ? (
                 <NotesLoading count={Math.max(1, item.notes?.length ?? 0)} />

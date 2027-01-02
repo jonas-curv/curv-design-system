@@ -311,11 +311,11 @@ Checked at 375, 768, 1024, 1280, 1920 and 2560. A page does not fix these itself
 | Thing | Rule |
 | --- | --- |
 | Figures in tiles | Never cut and never touching the next one. `SummaryTiles`, `SelectorTiles` and `StatGroup` measure their own box, not the screen, and go two or three across when the figures do not fit. |
-| A share | At the right of the label where there is room, otherwise beside or under the figure. |
+| A share | At the right of the label where there is room, otherwise beside the figure, or under it in every tile once one does not fit. |
 | The picked tile | A square in the series color before the label, `bg-muted`, and a 2px line along the bottom. |
 | The name column | About 180 wide, 140 on a phone. It stays put while the rest scrolls sideways, and a long name takes two lines before it is cut. |
 | The control row | One row from 768 up. What does not fit goes behind "…" by itself: display first, then the icons, then compare, then the filters go into Filter. The black button never does. |
-| The control row on a phone | Two lines: the dates with their squares, then the view. With a view, compare and $ or % are behind "…". |
+| The control row on a phone | Two lines: the dates with their squares, then the view. A black button with a plus icon is a plus square. With a view, compare and $ or % are behind "…". |
 | A date or number filter | From and to, inside Filter (`range` on a filter group). |
 | The phone Filter button | A 44px square with three lines and its count (`FilterSquare`). |
 | A table footer | Counts in the right number: "1 credit", "2 credits". |

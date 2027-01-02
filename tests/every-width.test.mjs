@@ -209,3 +209,53 @@ test('a month of days: the last date never runs into the one before', () => {
     assert.ok((last - before) * slot - (42 - slot) / 2 >= 48, `${days} days`);
   }
 });
+
+// A row that wraps until display has folded away; `widthOf(folded)` is what it then measures.
+const foldsWithWidth = async (widthOf) => {
+  const matchMedia = window.matchMedia;
+  window.matchMedia = wide;
+  const restore = boxes(3);
+  const own = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get() { return widthOf(!!this.querySelector('[aria-label="More"]')); } });
+  try {
+    const root = await mount(h(ds.ControlRow, { period: 'PERIOD', filter: 'FILTER', compare: 'COMPARE', display: 'DISPLAY', actions: [icon, black] }));
+    await act(async () => {});
+    return root;
+  } finally {
+    if (own) Object.defineProperty(HTMLElement.prototype, 'clientWidth', own);
+    else delete HTMLElement.prototype.clientWidth;
+    restore();
+    window.matchMedia = matchMedia;
+  }
+};
+
+test('a row that gets narrower as it folds settles: a fold never undoes itself', async () => {
+  const root = await foldsWithWidth((folded) => (folded ? 700 : 800));
+  assert.ok(root.querySelector('[aria-label="More"]'));
+});
+
+test('a scrollbar that goes because of the fold does not unfold the row', async () => {
+  const root = await foldsWithWidth((folded) => (folded ? 815 : 800));
+  assert.ok(root.querySelector('[aria-label="More"]'));
+});
+
+test('a plain table puts no strut on a checkbox, a number or a sized first cell, and its pinned cell is never see-through', () => {
+  const html = renderToString(h(ds.Table, null, h(ds.TableBody, null, h(ds.TableRow, null, h(ds.TableCell, null, 'A')))));
+  const classes = html.replaceAll('&#x27;', "'").replaceAll('&gt;', '>').replaceAll('&amp;', '&');
+  assert.match(classes, /:not\(\[colspan\],\[data-identity=false\],\[class~=text-right\],\[class\^=w-\],\[class\*=' w-'\],:has\(input,\[role=checkbox\],\[role=radio\]\)\)\]:after:w-/);
+  assert.match(classes, /box-shadow:inset_0_0_0_100vmax_var\(--card\)/);
+  assert.match(classes, /\]:before:bg-inherit/);
+});
+
+test('a phone draws a black plus button as a square with its words for a screen reader', async () => {
+  const matchMedia = window.matchMedia;
+  window.matchMedia = (query) => ({ matches: /max-width/.test(query), media: query, addEventListener() {}, removeEventListener() {} });
+  const PlusIcon = () => h('svg');
+  const root = await mount(h(ds.ControlRow, { period: 'PERIOD', actions: h(ds.Button, null, h(PlusIcon), 'New order') }));
+  const square = root.querySelector('button[aria-label="New order"]');
+  assert.ok(square);
+  assert.equal(square.textContent, '');
+  const plain = await mount(h(ds.ControlRow, { period: 'PERIOD', actions: h(ds.Button, null, 'Approve all') }));
+  assert.match(plain.textContent, /Approve all/);
+  window.matchMedia = matchMedia;
+});

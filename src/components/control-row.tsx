@@ -61,26 +61,34 @@ function splitActions(actions: React.ReactNode, primary: React.ReactNode) {
   return { icons, black: primary ? [...stay, <React.Fragment key="primary">{primary}</React.Fragment>] : stay };
 }
 
-/** How much of the row is folded away, from 768 up: one more step each time it still takes a second line. */
+/**
+ * How much of the row is folded away, from 768 up: one more step each time it still takes a second line.
+ * The level only goes up, except when there is clearly more room than at the last step (more than a
+ * scrollbar) or the filters that are on change: a fold never undoes itself, so it cannot go round.
+ */
 function useFold(on: boolean) {
   const row = React.useRef<HTMLDivElement>(null);
   const [level, setLevel] = React.useState(0);
-  const seen = React.useRef({ width: 0, tags: 0 });
+  const seen = React.useRef({ width: 0, foldedAt: 0, tags: 0 });
   React.useLayoutEffect(() => {
     const el = row.current;
     if (!on || !el) return;
     const check = () => {
-      // A new width, or filters that come and go, start again with everything out.
-      const now = { width: el.clientWidth, tags: el.querySelector("[data-row-tags]")?.childElementCount ?? 0 };
-      const changed = now.width !== seen.current.width || now.tags !== seen.current.tags;
-      seen.current = now;
-      if (changed && level > 0) return setLevel(0);
+      const width = el.clientWidth;
+      const tags = el.querySelector("[data-row-tags]")?.childElementCount ?? 0;
+      const again = level > 0 && (tags !== seen.current.tags || width > seen.current.foldedAt + 24);
+      seen.current.width = width;
+      seen.current.tags = tags;
+      if (again) return setLevel(0);
       if (level >= 4 || !window.matchMedia?.("(min-width: 768px)").matches) return;
       const boxes = [...el.querySelectorAll<HTMLElement>(":scope > div:not(.max-sm\\:contents), :scope > div.max-sm\\:contents > div")]
         .map((box) => box.getBoundingClientRect())
         .filter((box) => box.height > 0);
       const first = boxes.length ? Math.min(...boxes.map((box) => box.bottom)) : 0;
-      if (boxes.some((box) => box.top >= first)) setLevel(level + 1);
+      if (boxes.some((box) => box.top >= first)) {
+        seen.current.foldedAt = width;
+        setLevel(level + 1);
+      }
     };
     check();
     if (typeof ResizeObserver === "undefined") return;
@@ -89,6 +97,18 @@ function useFold(on: boolean) {
     return () => observer.disconnect();
   });
   return [row, on ? level : 0] as const;
+}
+
+/** A phone draws a black "+ New order" as a black plus square, its words for a screen reader. Null: not such a button. */
+function plusSquare(item: React.ReactNode) {
+  if (!React.isValidElement<React.ComponentProps<typeof Button>>(item) || item.type !== Button) return null;
+  const [icon, ...words] = React.Children.toArray(item.props.children);
+  if (!React.isValidElement<{ name?: string }>(icon)) return null;
+  const type = icon.type as { displayName?: string; name?: string };
+  const plus = (icon.type === Glyph && icon.props.name === "plus") || /^(Lucide)?Plus(Icon)?$/.test(type.displayName ?? type.name ?? "");
+  const label = words.filter((word) => typeof word === "string").join("").trim();
+  if (!plus || !label) return null;
+  return React.cloneElement(item, { "aria-label": label, size: "icon", className: cn(item.props.className, "size-11"), children: icon });
 }
 
 /** The last step: the filters that have a button of their own go into Filter. */
@@ -132,7 +152,10 @@ export function ControlRow({ title, lead, search, period, filter, compare, more,
   const foldDisplay = !!display && (crowded || level >= 1);
   const foldIcons = !!icons.length && (crowded || level >= 2);
   const foldCompare = !!(compare || more) && (crowded || level >= 3);
-  const shown = foldIcons ? black : [...icons, ...black];
+  const last = black[black.length - 1];
+  const square = phone ? plusSquare(React.isValidElement<{ children?: React.ReactNode }>(last) && last.type === React.Fragment ? last.props.children : last) : null;
+  const solid = square ? [...black.slice(0, -1), <React.Fragment key="square">{square}</React.Fragment>] : black;
+  const shown = foldIcons ? solid : [...icons, ...solid];
   const actions = shown.length ? shown : null;
   // On a phone each control fills its place, and the one with a label takes what is left.
   const fill = "max-sm:*:w-full";
@@ -148,7 +171,7 @@ export function ControlRow({ title, lead, search, period, filter, compare, more,
     </FoldMenu>
   );
   return (
-    <div ref={row} className={cn("flex min-h-9 flex-wrap items-center gap-2", className)}>
+    <div ref={row} className={cn("flex w-full min-w-0 min-h-9 flex-wrap items-center gap-2", className)}>
       {title != null && title !== "" && <h1 className="sr-only">{title}</h1>}
       {lead && <div className={cn("min-w-0 max-w-full max-sm:order-first max-sm:w-full", fill)}>{lead}</div>}
       {search && <div className="flex shrink-0 max-sm:order-1 max-sm:has-[:focus]:w-full max-sm:has-[[data-filled]]:w-full">{search}</div>}
@@ -173,7 +196,7 @@ export function ControlRow({ title, lead, search, period, filter, compare, more,
           {display && !foldDisplay && <div className={cn("max-sm:order-4 max-sm:grow-[99]", fill)}>{display}</div>}
           {menu && <div className="flex shrink-0 max-sm:order-1">{menu}</div>}
           {/* On a phone a button with words that does not fit beside the period has its own line, and fills it. */}
-          {actions && <div className={cn("flex shrink-0 items-center gap-2 max-sm:order-1", period ? "max-sm:grow max-sm:[&>*:last-child]:grow" : "max-sm:ml-auto")}>{actions}</div>}
+          {actions && <div className={cn("flex shrink-0 items-center gap-2 max-sm:order-1", period && !square ? "max-sm:grow max-sm:[&>*:last-child]:grow" : "max-sm:ml-auto")}>{actions}</div>}
         </div>
       )}
     </div>

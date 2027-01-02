@@ -411,15 +411,13 @@ function DataTableCard<Row>({
     );
   };
 
-  // The row's hover / selected tint on an opaque pinned cell (it masks the row's own).
-  const tint = (selected: boolean) => (
-    <span
-      aria-hidden
-      className={cn(
-        "pointer-events-none absolute inset-0 -z-10 transition-opacity duration-150",
-        selected ? "bg-accent/50" : "bg-accent/30 opacity-0 group-hover:opacity-100",
-      )}
-    />
+  // A pinned cell has the row's own color, opaque: the card's, with whatever tint the row has (hover, selected, a
+  // page's own wash, see-through or not) drawn again on top.
+  const backing = (
+    <>
+      <span aria-hidden className="pointer-events-none absolute inset-0 -z-20 bg-card" />
+      <span aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-inherit" />
+    </>
   );
 
   // The detail panel under an expanded row: one cell across the table, held to
@@ -512,7 +510,7 @@ function DataTableCard<Row>({
         )}
         {m.selectable &&
           (() => {
-            const sc = stickyCell(0, cn("relative z-[2] flex items-center self-stretch pl-4", anySticky && "z-10 bg-card"));
+            const sc = stickyCell(0, cn("relative z-[2] flex items-center self-stretch pl-4", anySticky && "z-10 bg-inherit"));
             return (
               <div
                 role="cell"
@@ -526,7 +524,7 @@ function DataTableCard<Row>({
                   shiftRef.current = e.shiftKey;
                 }}
               >
-                {anySticky && tint(selected)}
+                {anySticky && backing}
                 <SelectionCheckbox
                   state={selected ? "all" : "none"}
                   onCheckedChange={(on) => m.toggleRow(row, on, shiftRef.current)}
@@ -560,7 +558,7 @@ function DataTableCard<Row>({
             const sc = stickyCell(
               cell,
               cn(
-                "z-10 flex items-center self-stretch overflow-hidden bg-card",
+                "z-10 flex items-center self-stretch overflow-hidden bg-inherit",
                 toggle && "gap-0.5",
                 pad(cell),
                 indent,
@@ -571,7 +569,7 @@ function DataTableCard<Row>({
             );
             return withCard(
               <div key={c.key} role="cell" className={sc.className} style={sc.style}>
-                {tint(selected)}
+                {backing}
                 {href && <a href={href} tabIndex={-1} aria-hidden className="absolute inset-0 z-[1]" />}
                 {toggle}
                 <span className={cn("min-w-0", j === 0 ? NAME : "truncate")}>{content}</span>

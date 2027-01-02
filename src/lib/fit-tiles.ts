@@ -20,6 +20,15 @@ function widest(root: HTMLElement, inset: number): number {
   return need;
 }
 
+/** Shares beside their figures (`data-share`) stay there only if every one fits: otherwise all go under. */
+function alignShares(root: HTMLElement) {
+  delete root.dataset.shareUnder;
+  for (const share of root.querySelectorAll<HTMLElement>("[data-share]")) {
+    const figure = share.parentElement?.firstElementChild as HTMLElement | null;
+    if (figure && share.offsetHeight && share.offsetTop >= figure.offsetTop + figure.offsetHeight) root.dataset.shareUnder = "";
+  }
+}
+
 /**
  * Keeps a row of tiles whole. `kind` "grid" is a grid whose CSS already names the columns; "row" is a flex row that
  * becomes a grid when a figure does not fit (`data-fitted`).
@@ -31,6 +40,7 @@ export function useFitTiles<T extends HTMLElement>(ref: React.RefObject<T | null
     let seen = -1;
     const fit = () => {
       root.style.gridTemplateColumns = "";
+      delete root.dataset.shareUnder;
       if (kind === "row") delete root.dataset.fitted;
       seen = root.clientWidth;
       const count = root.children.length;
@@ -44,10 +54,11 @@ export function useFitTiles<T extends HTMLElement>(ref: React.RefObject<T | null
       if (kind === "row") root.dataset.fitted = "";
       root.style.gridTemplateColumns = `repeat(${fittingColumns(seen, need, count, base)}, minmax(0, 1fr))`;
     };
-    fit();
+    const both = () => { fit(); alignShares(root); };
+    both();
     if (typeof ResizeObserver === "undefined") return;
     // Only a new width: the fit itself changes the height.
-    const observer = new ResizeObserver(() => { if (root.clientWidth !== seen) fit(); });
+    const observer = new ResizeObserver(() => { if (root.clientWidth !== seen) both(); });
     observer.observe(root);
     return () => observer.disconnect();
   });
