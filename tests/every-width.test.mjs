@@ -416,3 +416,35 @@ test('an app says once how a link is drawn, and a part\'s own renderLink still w
   const phone = renderToString(h(ds.LinkProvider, { renderLink: app }, h(MobileRecordRow, { title: 'C', href: '/c' })));
   assert.match(phone, /data-app/, 'the mobile entry reads the same provider');
 });
+
+test('an unfold that takes the focused Filter hands the focus to the first filter, not to the page', async () => {
+  const { getBoundingClientRect, getClientRects } = Element.prototype;
+  const matchMedia = window.matchMedia;
+  window.matchMedia = wide;
+  Element.prototype.getClientRects = function () { return this.isConnected ? [{}] : []; };
+  // No room while a filter is on: the row folds as far as it goes.
+  Element.prototype.getBoundingClientRect = function () {
+    const row = this.closest('div.flex-wrap');
+    const on = row?.querySelector('[data-row-tags]')?.childElementCount ?? 0;
+    const top = on > 0 && this.textContent.includes('Summary') ? 60 : 0;
+    return { top, bottom: top + 36, height: 36, width: 140, left: 0, right: 140, x: 0, y: top };
+  };
+  const groups = [{ key: 'brand', label: 'Brand', options: [{ value: 'a', label: 'Alpha' }] }];
+  function Page() {
+    const [value, setValue] = React.useState({ brand: ['a'] });
+    return h(ds.ControlRow, { period: 'PERIOD', filter: h(ds.RowFilters, { groups, value, onValueChange: setValue }), tags: h(ds.FilterTags, { groups, value, onValueChange: setValue }), view: 'Summary' });
+  }
+  const root = await mount(h(Page));
+  const trigger = root.querySelector('[data-row-filter]');
+  assert.equal(root.querySelector('[data-row-own]'), null, 'folded into Filter');
+  await act(async () => { trigger.focus(); trigger.click(); });
+  const box = [...document.querySelectorAll('[role=checkbox]')].find((b) => b.textContent.includes('Alpha'));
+  await act(async () => { box.focus(); box.click(); });
+  await act(async () => { trigger.focus(); trigger.click(); });
+  await act(async () => { await new Promise((ok) => setTimeout(ok, 50)); });
+  assert.equal(trigger.isConnected, false, 'unfolded');
+  assert.equal(document.activeElement, root.querySelector('[data-row-own] button'));
+  Element.prototype.getBoundingClientRect = getBoundingClientRect;
+  Element.prototype.getClientRects = getClientRects;
+  window.matchMedia = matchMedia;
+});
