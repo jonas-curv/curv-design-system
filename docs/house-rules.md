@@ -111,6 +111,7 @@ One page, five widths. Look at each of them before a page ships: a page that is 
 | A table turned into cards by an app's own CSS | Let go of the pinned first cell (`identityColumn={false}`), or it covers the others. |
 | The page scrolls | No box that scrolls inside the page on a phone, and never the whole page sideways. |
 | Tabs | The picked tab is in view when the page opens. No scrollbar is drawn on tabs, switches or the menu. |
+| A long list | The next rows load as its end comes near, with the count under it (`LoadMore`). A button is there for the keyboard and after a failure. |
 | A board | Columns at least 240 wide; the board scrolls sideways. On a phone one column and the edge of the next. |
 | Tests | One test that the phone list is there and the table is hidden, and the reverse. A picture or a look at all five widths before it merges. |
 
