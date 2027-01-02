@@ -112,7 +112,7 @@ One page, five widths. Look at each of them before a page ships: a page that is 
 | The page scrolls | No box that scrolls inside the page on a phone, and never the whole page sideways. |
 | Tabs | The picked tab is in view when the page opens. No scrollbar is drawn on tabs, switches or the menu. |
 | A long list | The next rows load as its end comes near, with the count under it (`LoadMore`). A button is there for the keyboard and after a failure. |
-| A board | Columns at least 240 wide; the board scrolls sideways. On a phone one column and the edge of the next. |
+| A board | Columns at least 240 wide; the board scrolls sideways. On a phone one stage at a time, with the stages on top. `KanbanBoard` does both. |
 | Tests | One test that the phone list is there and the table is hidden, and the reverse. A picture or a look at all five widths before it merges. |
 
 ## List, board and calendar
@@ -130,7 +130,8 @@ One page, five widths. Look at each of them before a page ships: a page that is 
 | Calendar | `MonthCalendar`: a dot and a name for one day, a bar for something that lasts. Today is blue. The month is picked in the control row. |
 | Colors in a calendar | The color says what it belongs to, as anywhere else (brand, channel, kind). Never the status. Late is a red name. No color key: a click says the rest. |
 | More than fits in a day | "+3" opens the day. |
-| On a phone | A list row is two lines. A board shows one column and the edge of the next. A calendar is a small month with the picked day's list under it. |
+| On a phone | A list row is two lines. A board shows one stage at a time, with the stages on top. A calendar is a small month with the picked day's list under it. |
+| On a tablet | A month calendar shows names only, no amounts. |
 
 ## Tables and charts
 
