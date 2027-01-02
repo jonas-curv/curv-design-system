@@ -96,7 +96,8 @@ export interface SelectorTilesProps {
   max?: 1 | 2 | 3 | 4 | 5;
   /**
    * The page has a Compare control: the second figure is then purple, as its line
-   * is (`NumberChart`'s `canCompare`), whether the comparison is on or not.
+   * is (`NumberChart`'s `canCompare`), whether the comparison is on or not. Only while
+   * the chart shows lines: its columns are gray, and purple is TikTok's by channel.
    */
   canCompare?: boolean;
   /** The most beside each other. Seven and eight tiles stand in one row; 4 gives long figures two rows. */

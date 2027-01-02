@@ -152,7 +152,7 @@ One page, five widths. Look at each of them before a page ships: a page that is 
 | Actions on a report | Visible buttons at the right, nothing important in a More menu. The money figure that matters is a tile. |
 | The open month | Named with its days ("Dec 1–29") and compared over the same days. A late source is named with the days it really covers. Missing is a gap or "Unavailable", never 0. |
 | Line, columns or by channel | Each is that kind of chart and nothing else. A line chart has only lines. Columns and by channel have only columns: a second figure is a slimmer gray column beside the first, never a line across it. |
-| Two figures in one chart | Of one unit (two in dollars) they share one scale, so their sizes compare. Different units keep their own. |
+| Two figures in one chart | Two in dollars share one scale, so their sizes compare. Anything else keeps its own. |
 | What a figure means | `meaning` on the tile: shown on hover, on focus and on a tap of the name. No "i" icon. |
 | The view switch | In the chart's card, right above the plot, never up in the page's control row. It reads line, columns, by channel. It remembers each person's last pick on that page. Until they pick, the page opens on the line, unless the page has a view of its own (Profit Hub: by channel). |
 | The line | Blue, with a soft blue fill. A second figure is a gray line, no fill. |

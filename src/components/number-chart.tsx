@@ -113,7 +113,7 @@ export interface NumberChartProps {
   previousPeriodNames?: string[];
   metric: NumberChartMetric;
   /**
-   * A second figure. Two of one unit share one scale, different units keep their own on the right.
+   * A second figure. Two in dollars share one scale, anything else keeps its own on the right.
    * `null` keeps the room for one, so the chart does not move when it is picked.
    */
   second?: NumberChartMetric | null;
@@ -142,7 +142,8 @@ export interface NumberChartProps {
   view?: NumberChartView;
   /**
    * The page has a Compare control: the second figure's line is then purple, because the dashed
-   * gray one is last year. Set it whether the comparison is on or not, and say the same on the tiles.
+   * gray one is last year. Set it whether the comparison is on or not. Columns stay gray, so the tiles get
+   * `canCompare={canCompare && view === "line"}`.
    */
   canCompare?: boolean;
   /** Line view: the soft fill under the main line, broken where a figure is not known. Default on. Never with `more`, `scale="own"` or `rank`. */
@@ -336,8 +337,8 @@ export function NumberChart({
     : many
     ? all.flatMap((m) => [...m.values, m.fixed?.value])
     : stacked ? [...totals, ...(metric.previous ?? []), ...(metric.plan ?? []), metric.fixed?.value] : [...metric.values, ...(metric.previous ?? []), ...(metric.plan ?? []), ...(metric.expected ?? []), metric.fixed?.value];
-  // Two figures of one unit stand on one scale, so their sizes compare as they are.
-  const oneScale = !own && !!second && (second.unit ?? "money") === unit && !second.rank === !metric.rank;
+  // Two figures in dollars stand on one scale, so their sizes compare as they are. Two counts of different things do not.
+  const oneScale = !own && !!second && unit === "money" && (second.unit ?? "money") === "money" && !second.rank === !metric.rank;
   const beside2 = second ? (loading ? [] : [...second.values, second.fixed?.value]) : undefined;
   const scale = chartScale(loading ? [] : oneScale ? [...drawn, ...beside2!] : drawn, oneScale ? undefined : beside2, {
     first: { through: own ? null : (metric.fixed?.value ?? (oneScale ? second!.fixed?.value : null)), rank: !own && metric.rank },
