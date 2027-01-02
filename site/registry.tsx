@@ -14,6 +14,7 @@ import {
 } from "./number-demos";
 import { BreakdownColumnsDemo, CountStripDemo, FixedLineDemo, NamedLinesDemo, OwnPartDemo, OwnScaleDemo, RankDemo, SmallLossDemo, TestDaysDemo, TrendDemo, TwoColumnsDemo } from "./series-demos";
 import { DayControls, ListControls, MonthControls, NavControls } from "./control-demos";
+import { ViewsDemo } from "./view-demos";
 import { EndValuesDemo, PeriodComparisonDemo, ReportingPageDemo } from "./report-demos";
 import { MonthGridDemo, StatementDemo, StatementKindsDemo, StatementLossDemo, StatementPageDemo } from "./statement-demos";
 import {
@@ -66,9 +67,6 @@ import {
   Radio,
   RadioGroup,
   Banner,
-  KanbanBoard,
-  KanbanColumn,
-  KanbanCard,
   LineChart,
   BarChart,
   BarBreakdown,
@@ -785,66 +783,6 @@ function LineBaselineDemo() {
         </div>
         <LineChart height={200} yBaseline="auto" formatY={revM} xLabels={GP_MONTHS} series={[{ data: REV_CLUSTERED, label: "Revenue", className: "text-chart" }]} />
       </div>
-    </div>
-  );
-}
-
-const KANBAN_COLS = [
-  { key: "lead", label: "Lead Received", dot: "border-chart-5", value: "", cards: [] as { id: string; name: string; brand: string; accent: string; value: string; age: string; tone: string; warn?: boolean }[] },
-  { key: "contacted", label: "Contacted", dot: "border-chart-4", value: "$5.0k", cards: [
-    { id: "c1", name: "Graphic Design Institute", brand: "CT", accent: "bg-chart-1", value: "$1.0k", age: "1d", tone: "text-muted-foreground" },
-    { id: "c2", name: "Wingtip Toys", brand: "CT", accent: "bg-chart-1", value: "$1.0k", age: "1d", tone: "text-muted-foreground" },
-    { id: "c3", name: "Adventure Works", brand: "CT", accent: "bg-chart-1", value: "$3.0k", age: "1d", tone: "text-muted-foreground" },
-  ] },
-  { key: "quote", label: "Quote Sent", dot: "border-chart-3", value: "$16k", cards: [
-    { id: "q1", name: "Springfield High", brand: "CT", accent: "bg-chart-1", value: "$4.3k", age: "today", tone: "text-muted-foreground" },
-    { id: "q2", name: "Trey Research", brand: "CT", accent: "bg-chart-1", value: "$2.0k", age: "today", tone: "text-muted-foreground" },
-    { id: "q3", name: "Margie's Travel", brand: "CT", accent: "bg-chart-1", value: "$1.1k", age: "today", tone: "text-muted-foreground" },
-  ] },
-  { key: "nego", label: "Negotiation", dot: "border-chart-2", value: "$34k", cards: [
-    { id: "n1", name: "Jordan Lee", brand: "CT", accent: "bg-chart-1", value: "$750", age: "today", tone: "text-muted-foreground" },
-    { id: "n2", name: "Litware", brand: "CT", accent: "bg-chart-1", value: "$1.4k", age: "1d", tone: "text-muted-foreground" },
-    { id: "n3", name: "Fourth Coffee", brand: "CT", accent: "bg-chart-1", value: "$810", age: "1d", tone: "text-muted-foreground" },
-  ] },
-  { key: "closing", label: "Closing", dot: "border-chart-1", value: "$9.9k", cards: [
-    { id: "x1", name: "Duff Brewing", brand: "CT", accent: "bg-chart-1", value: "$2.7k", age: "1d", tone: "text-muted-foreground" },
-    { id: "x2", name: "Lucerne Publishing", brand: "TS", accent: "bg-chart-2", value: "$2.3k", age: "17d", tone: "text-verdict-red", warn: true },
-  ] },
-  { key: "won", label: "Won", dot: "bg-verdict-green", filled: true, value: "", cards: [] as never[] },
-] as const;
-
-function KanbanDemo() {
-  return (
-    <div className="w-full rounded-lg bg-background p-4">
-      <KanbanBoard bleedClassName="-mx-4" padClassName="px-4 pb-1" fade="from-background">
-        {KANBAN_COLS.map((col) => (
-          <KanbanColumn
-            key={col.key}
-            label={col.label}
-            count={col.cards.length}
-            value={col.value || undefined}
-            dotClassName={col.dot}
-            dotFilled={"filled" in col ? col.filled : false}
-            emptyLabel="No deals"
-          >
-            {col.cards.map((c) => (
-              <KanbanCard key={c.id} href="#">
-                <div className="flex items-start justify-between gap-2">
-                  <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">{c.name}</span>
-                  <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 text-[10px] font-medium text-muted-foreground">
-                    <span className={cn("size-1.5 rounded-full", c.accent)} />
-                    {c.brand}
-                  </span>
-                </div>
-                <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                  <span className="text-[13px] font-semibold tabular-nums text-foreground">{c.value}</span>
-                  <span className={cn("text-[11px] tabular-nums", c.tone)}>{c.age}{c.warn ? " ⚠" : ""}</span>
-                </div>
-              </KanbanCard>
-            ))}
-          </KanbanColumn>
-        ))}
-      </KanbanBoard>
     </div>
   );
 }
@@ -2159,26 +2097,31 @@ const [range, setRange] = React.useState();
   },
   {
     slug: "kanban",
-    name: "Kanban Board",
+    name: "List, Board, Calendar",
     group: "Data display",
     isNew: true,
-    summary:
-      "A horizontally-scrolling board of fixed-width columns (the pipeline pattern). KanbanBoard owns the scroll + edge-fades; KanbanColumn is a from-muted gradient with a dot/label/count/value header and a dashed empty state; KanbanCard is the clickable shell — card content stays app-composed.",
-    usage: `import { KanbanBoard, KanbanColumn, KanbanCard } from "@curvgroup/design-system";
+    summary: "The same things in three views, under one control row. The order of the views never changes.",
+    usage: `import { GroupedList, KanbanBoard, KanbanCard, KanbanColumn, ListGroup, ListRow, MonthCalendar, ViewSwitch } from "@curvgroup/design-system";
 
-<KanbanBoard bleedClassName="-mx-6" padClassName="px-6 pb-1" fade="from-background">
-  <KanbanColumn label="Quote Sent" count={10} value="$16k" dotClassName="border-chart-3">
-    <KanbanCard href="/deals/1">…your card content…</KanbanCard>
+<ControlRow period={<MonthPeriodStepper kinds={["month"]} … />} view={<ViewSwitch value={view} onValueChange={setView} />} />
+
+<GroupedList>
+  <ListGroup label="In progress" count={4}>
+    <ListRow href="/tasks/1" title="Order samples" meta="STATIK" aside="Jan 8" />
+  </ListGroup>
+</GroupedList>
+
+<KanbanBoard>
+  <KanbanColumn label="Quote sent" count={10} value="$16,200">
+    <KanbanCard href="/deals/1" title="Acme" meta="SO-1042" value="$4,300" aside="2d" />
   </KanbanColumn>
-  <KanbanColumn label="Won" count={0} dotClassName="bg-verdict-green" dotFilled emptyLabel="No deals" />
-</KanbanBoard>`,
+</KanbanBoard>
+
+<MonthCalendar month="2027-01" today="2027-01-01" items={launches} onOpen={open} />`,
     demos: [
-      {
-        title: "Deal pipeline",
-        description: "Six fixed-width columns in one horizontal scroll track (drag the board sideways). Ring dot per stage, filled green for Won; cards link out; the rotting-deal age turns red. Edge-fades appear only when there's more to scroll.",
-        canvas: "plain",
-        render: () => <KanbanDemo />,
-      },
+      { title: "Board", description: "", canvas: "plain", render: () => <ViewsDemo start="board" /> },
+      { title: "List", description: "", canvas: "plain", render: () => <ViewsDemo start="list" /> },
+      { title: "Calendar", description: "", canvas: "plain", render: () => <ViewsDemo start="calendar" /> },
     ],
   },
   {

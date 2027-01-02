@@ -598,7 +598,7 @@ a card use recessed `bg-muted` tiles or dividers.
 
 **Kanban / board columns**: the column track is the recessed gray
 (`rounded-lg bg-muted p-2`, no border); the cards inside are raised white
-(`rounded-lg bg-card p-2 shadow-card` + `transition-shadow
+(`rounded-md bg-card p-3 shadow-card` + `transition-shadow
 hover:shadow-card-hover`). Canvas → gray column → white card.
 
 **Two tab patterns, one per job** (don't mix them up):
@@ -1537,7 +1537,7 @@ system and add it below — the second copy is the signal to extract, never to f
   the number page parts (`NumberChart`, `ChartViewSwitch`, `SelectorTiles`,
   `SummaryTiles`, `BreakdownCard`, `FigureCard`, `FigureHover`, `ChangeFigure`,
   `RatingPill`, `TrendFigure`; see [Number pages](#number-pages)),
-  `KanbanBoard` / `KanbanColumn` / `KanbanCard`, `HScroll`.
+  `ViewSwitch`, `GroupedList`, `KanbanBoard` / `KanbanColumn` / `KanbanCard`, `MonthCalendar`, `HScroll`.
 - **Kits (own entries)**: `@curvgroup/design-system/home` (Home pieces,
   docs/home.md); `@curvgroup/design-system/morph` — `MorphStack`, a one-line
   "Sam and 4 others are waiting" summary that opens in place into its rows with

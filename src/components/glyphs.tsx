@@ -12,6 +12,9 @@ const PATHS = {
   columns: "M6 20v-6M12 20V4M18 20v-9",
   download: "M12 4v11m-4.5-4.5L12 15l4.5-4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4",
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5",
+  list: "M4 6h16M4 12h16M4 18h16",
+  board: "M4 4h6v16H4zM14 4h6v10h-6z",
+  calendar: "M4 5h16v16H4zM4 10h16M8 3v4M16 3v4",
   plus: "M12 5v14M5 12h14",
   filter: "M4 5h16l-6.2 7.3V19l-3.6-2v-4.7z",
 } as const;

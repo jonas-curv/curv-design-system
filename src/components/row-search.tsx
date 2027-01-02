@@ -41,7 +41,10 @@ export function RowSearch({ value, onValueChange, placeholder = "Search", "aria-
           if (typeof inputRef === "function") inputRef(node);
           else if (inputRef) (inputRef as React.MutableRefObject<HTMLInputElement | null>).current = node;
         }}
-        type="search"
+        type="text"
+        inputMode="search"
+        enterKeyHint="search"
+        autoComplete="off"
         value={value}
         placeholder={placeholder}
         aria-label={ariaLabel}
@@ -54,7 +57,7 @@ export function RowSearch({ value, onValueChange, placeholder = "Search", "aria-
           if (filled) onValueChange("");
           else own.current?.blur();
         }}
-        className="absolute inset-0 size-full cursor-pointer rounded-md border border-input bg-card p-0 text-base text-foreground outline-none transition-colors placeholder:text-transparent hover:border-foreground/20 focus:cursor-text focus:border-data-1 focus:ring-3 focus:ring-data-1/15 focus:placeholder:text-muted-foreground/70 focus:pl-11 focus:pr-9 group-data-[filled]:cursor-text group-data-[filled]:pl-11 group-data-[filled]:pr-9 sm:text-body sm:focus:pl-9 sm:group-data-[filled]:pl-9 [&::-webkit-search-cancel-button]:hidden"
+        className="absolute inset-0 size-full cursor-pointer rounded-md border border-input bg-card p-0 text-base text-foreground outline-none transition-colors placeholder:text-transparent hover:border-foreground/20 focus:cursor-text focus:border-data-1 focus:ring-3 focus:ring-data-1/15 focus:placeholder:text-muted-foreground/70 focus:pl-11 focus:pr-9 group-data-[filled]:cursor-text group-data-[filled]:pl-11 group-data-[filled]:pr-9 sm:text-body sm:focus:pl-9 sm:group-data-[filled]:pl-9"
       />
       {filled && (
         <button

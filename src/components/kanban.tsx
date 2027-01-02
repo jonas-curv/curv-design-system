@@ -5,17 +5,17 @@ import { cn } from "../lib/cn";
 import { HScroll } from "./h-scroll";
 
 /**
- * Kanban — a horizontally-scrolling board of fixed-width columns (the revenue-os
- * pipeline pattern). `KanbanBoard` handles the scroll + edge-fades; each
- * `KanbanColumn` is a `from-muted` gradient with a dot/label/count/value header
- * and a dashed empty state; `KanbanCard` is the clickable card shell. The card
- * *content* stays app-specific — compose it inside `KanbanCard`.
+ * A board: columns side by side, the page never scrolls sideways, the board does.
+ * On a phone one column fills the screen and the next one shows at its edge.
  *
- * <KanbanBoard bleedClassName="-mx-6" padClassName="px-6 pb-1">
- *   <KanbanColumn label="Quote Sent" count={10} value="$16k" dotClassName="border-chart-3">
- *     <KanbanCard href="/deals/1">…</KanbanCard>
+ * <KanbanBoard>
+ *   <KanbanColumn label="Quote sent" count={10} value="$16,200" action={<AddButton />}>
+ *     <KanbanCard href="/deals/1" title="Acme" meta="SO-1042" value="$4,300" aside="2d" />
  *   </KanbanColumn>
  * </KanbanBoard>
+ *
+ * Moving a card belongs to the app: every part passes the drag handlers on.
+ * `over` marks the column a card would land in, `dragging` the card on its way.
  */
 export interface KanbanBoardProps {
   children: React.ReactNode;
@@ -30,106 +30,113 @@ export interface KanbanBoardProps {
 
 export function KanbanBoard({ children, bleedClassName, padClassName = "pb-1", fade, className }: KanbanBoardProps) {
   return (
-    <HScroll containerClassName={bleedClassName} className={padClassName} fade={fade}>
+    <HScroll containerClassName={bleedClassName} className={cn("max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4", padClassName)} fade={fade}>
       <div className={cn("flex gap-3", className)}>
         {children}
         {/* trailing gutter — scroll containers eat padding-right */}
-        <div aria-hidden className="w-3 shrink-0" />
+        <div aria-hidden className="w-1 shrink-0" />
       </div>
     </HScroll>
   );
 }
 
-export interface KanbanColumnProps {
+export interface KanbanColumnProps extends Omit<React.HTMLAttributes<HTMLElement>, "children"> {
   label: React.ReactNode;
   count?: number;
-  /** Formatted value line under the header (e.g. "$34k"). Space is reserved even
-   *  when omitted so every column header is the same height. */
+  /** What the cards add up to, at the right of the heading: "$16,200". */
   value?: React.ReactNode;
-  /** Colour of the status dot. A `border-*` class for the default ring, or a
-   *  `bg-*` class with `dotFilled` for a solid dot (e.g. a "Won" column). */
+  /** The one button of the column, a plus. */
+  action?: React.ReactNode;
+  /** A color for the stage, only where the same color means it elsewhere on the page. A `border-*` class, or `bg-*` with `dotFilled`. */
   dotClassName?: string;
   dotFilled?: boolean;
-  /** Cards; leave empty to show the dashed empty state. */
+  /** A card held over this column would land in it. */
+  over?: boolean;
+  /** Cards; leave empty to show `emptyLabel`. */
   children?: React.ReactNode;
   emptyLabel?: string;
-  /** Fixed column width (min). */
+  /** Narrowest width; the columns share what is left. */
   minWidth?: number;
-  className?: string;
 }
 
-export function KanbanColumn({
-  label,
-  count,
-  value,
-  dotClassName = "border-muted-foreground/40",
-  dotFilled,
-  children,
-  emptyLabel = "No items",
-  minWidth = 280,
-  className,
-}: KanbanColumnProps) {
+export function KanbanColumn({ label, count, value, action, dotClassName, dotFilled, over, children, emptyLabel = "No items", minWidth = 240, className, style, ...rest }: KanbanColumnProps) {
   const isEmpty = React.Children.toArray(children).length === 0;
   return (
-    <div
-      className={cn("flex flex-1 flex-col rounded-lg bg-gradient-to-b from-muted to-muted/30 p-2", className)}
-      style={{ minWidth }}
+    <section
+      aria-label={typeof label === "string" ? label : undefined}
+      className={cn(
+        "flex max-w-[360px] flex-1 flex-col rounded-lg bg-muted p-2 transition-colors max-sm:w-[84vw] max-sm:flex-none max-sm:snap-start",
+        over && "bg-data-soft ring-1 ring-inset ring-data-1",
+        className,
+      )}
+      style={{ minWidth, ...style }}
+      {...rest}
     >
-      <div className="px-1 pb-2">
-        <div className="flex items-center gap-2">
-          <span
-            className={cn(
-              "size-2.5 shrink-0 rounded-full",
-              dotFilled ? dotClassName : cn("border-[1.5px] bg-transparent", dotClassName),
-            )}
-          />
-          <span className="truncate text-body font-medium text-foreground">{label}</span>
-          {count != null && (
-            <span className="ml-auto text-caption font-medium tabular-nums text-muted-foreground">{count}</span>
-          )}
-        </div>
-        {/* always rendered (nbsp when blank) so card tops line up across columns */}
-        <div className="mt-0.5 pl-4 text-body font-semibold tabular-nums text-foreground">{value || " "}</div>
-      </div>
-      <div className="flex flex-col gap-2">
-        {isEmpty ? (
-          <div className="rounded-lg border border-dashed border-border/50 px-3 py-6 text-center text-micro text-muted-foreground/50">
-            {emptyLabel}
-          </div>
-        ) : (
-          children
+      <div className="flex min-h-9 items-center gap-2 px-1 pb-1 text-body">
+        {dotClassName && <span aria-hidden className={cn("size-2 shrink-0 rounded-full", dotFilled ? dotClassName : cn("border-[1.5px] bg-transparent", dotClassName))} />}
+        <h3 className="m-0 min-w-0 truncate text-body font-semibold text-foreground">{label}</h3>
+        {count != null && <span className="shrink-0 tabular-nums text-muted-foreground">{count.toLocaleString("en-US")}</span>}
+        {(value || action) && (
+          <span className="ml-auto flex shrink-0 items-center gap-1 tabular-nums text-muted-foreground">
+            {value}
+            {action}
+          </span>
         )}
       </div>
-    </div>
+      <div className="flex flex-1 flex-col gap-2">
+        {isEmpty ? <p className="m-0 px-1 py-6 text-center text-caption text-muted-foreground">{emptyLabel}</p> : children}
+      </div>
+    </section>
   );
 }
 
-export interface KanbanCardProps {
+export interface KanbanCardProps extends Omit<React.HTMLAttributes<HTMLElement>, "title"> {
   /** Link target — renders an `<a>` (cmd+click, keyboard, copy-link for free). */
   href?: string;
-  onClick?: () => void;
-  children: React.ReactNode;
-  className?: string;
+  /** What it is, on up to two lines. Left out: `children` is the whole card. */
+  title?: React.ReactNode;
+  /** One gray line under the title. */
+  meta?: React.ReactNode;
+  /** The figure, at the bottom left. */
+  value?: React.ReactNode;
+  /** At the bottom right: the date, the person. */
+  aside?: React.ReactNode;
+  /** What needs doing, in its color. Only when something does. */
+  note?: React.ReactNode;
+  noteTone?: "red" | "amber";
+  /** Its panel is open. */
+  selected?: boolean;
+  /** On its way to another place. */
+  dragging?: boolean;
+  children?: React.ReactNode;
 }
 
-export function KanbanCard({ href, onClick, children, className }: KanbanCardProps) {
+export function KanbanCard({ href, onClick, title, meta, value, aside, note, noteTone = "amber", selected, dragging, children, className, ...rest }: KanbanCardProps) {
   const cls = cn(
-    "block rounded-md bg-card p-2 text-left shadow-card transition-shadow hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/20",
+    "block rounded-md bg-card p-3 text-left text-body shadow-card transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    (href || onClick) && "hover:shadow-card-hover",
+    selected && "ring-2 ring-foreground",
+    dragging && "opacity-50",
     className,
   );
-  if (href) {
-    return (
-      <a href={href} className={cls}>
+  const body =
+    title == null ? (
+      children
+    ) : (
+      <>
+        <span className="line-clamp-2 font-medium text-foreground">{title}</span>
+        {meta && <span className="mt-0.5 block truncate text-caption text-muted-foreground">{meta}</span>}
         {children}
-      </a>
+        {(value || aside) && (
+          <span className="mt-2 flex min-h-5 items-center justify-between gap-2">
+            <span className="min-w-0 truncate font-medium tabular-nums text-foreground">{value}</span>
+            <span className="flex shrink-0 items-center gap-2 text-caption tabular-nums text-muted-foreground">{aside}</span>
+          </span>
+        )}
+        {note && <span className={cn("mt-2 block text-caption font-medium", noteTone === "red" ? "text-verdict-red" : "text-verdict-amber")}>{note}</span>}
+      </>
     );
-  }
-  if (onClick) {
-    return (
-      <button type="button" onClick={onClick} className={cn(cls, "w-full")}>
-        {children}
-      </button>
-    );
-  }
-  return <div className={cls}>{children}</div>;
+  if (href) return <a href={href} onClick={onClick} className={cls} {...rest}>{body}</a>;
+  if (onClick) return <button type="button" onClick={onClick} className={cn(cls, "w-full")} {...rest}>{body}</button>;
+  return <div className={cls} {...rest}>{body}</div>;
 }

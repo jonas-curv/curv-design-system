@@ -87,6 +87,21 @@ board. `ControlRow` puts everything in this order, so a page only fills the plac
 | New dates or filters | The last figures stay, faded (`Refreshing`), until the new ones are there. Never back to gray shapes. |
 | Nothing there | Only words: "No orders". No picture. |
 
+## List, board and calendar
+
+| Thing | Rule |
+| --- | --- |
+| The switch | `ViewSwitch` at the right of the control row: List, Board, Calendar, always in that order. A page shows only the ones it has, and opens on the one used last. |
+| Filters and search | The same in every view, and they stay when the view changes. |
+| List | `GroupedList`: groups fold, with their count and sum in the heading. Rows are 44 high: the name, one gray fact, and at the right the status, the date, the person. |
+| Board | `KanbanBoard`: gray columns, white cards. The heading has the count, the sum and a plus. A card has its name, one gray line, the figure at the left and the date and person at the right. |
+| A card that needs something | One line in red or amber at the bottom of the card. The card itself never turns red. |
+| Moving a card | It lands at once, with Undo. The column it would land in is blue. On a phone a card moves through its menu. |
+| Calendar | `MonthCalendar`: a dot and a name for one day, a bar for something that lasts. Today is blue. The month is picked in the control row. |
+| Colors in a calendar | The color says what it belongs to, as anywhere else (brand, channel, kind). Never the status. Late is a red name. No color key: a click says the rest. |
+| More than fits in a day | "+3" opens the day. |
+| On a phone | A list row is two lines. A board shows one column and the edge of the next. A calendar is a small month with the picked day's list under it. |
+
 ## Tables and charts
 
 | Thing | Rule |

@@ -77,7 +77,7 @@ export function ControlRow({ title, lead, search, period, filter, compare, more,
           {view && <div className={cn("min-w-0 max-sm:order-5 max-sm:w-full", fill)}>{view}</div>}
           {display && <div className={cn("max-sm:order-4 max-sm:grow-[99]", fill)}>{display}</div>}
           {/* On a phone a button with words that does not fit beside the period has its own line, and fills it. */}
-          {actions && <div className={cn("flex shrink-0 items-center gap-2 max-sm:order-1", period && "max-sm:grow max-sm:[&>*:last-child]:grow")}>{actions}</div>}
+          {actions && <div className={cn("flex shrink-0 items-center gap-2 max-sm:order-1", period ? "max-sm:grow max-sm:[&>*:last-child]:grow" : "max-sm:ml-auto")}>{actions}</div>}
         </div>
       )}
     </div>
