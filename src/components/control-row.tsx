@@ -328,13 +328,14 @@ export interface PeriodStepperProps {
 function StepArrow({ side, step, busy }: { side: "left" | "right"; step: PeriodStep; busy?: boolean }) {
   const off = busy || !step.onStep;
   // Still focusable at its edge, so the keyboard does not lose its place on the last step.
+  // On a phone beside three squares the arrows give way before the words do.
   return (
     <button
       type="button"
       aria-label={step.label}
       aria-disabled={off || undefined}
       onClick={() => !off && step.onStep?.()}
-      className="inline-flex h-full w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-disabled:opacity-40 aria-disabled:hover:text-muted-foreground sm:w-8"
+      className="inline-flex h-full w-11 min-w-7 shrink-[999] items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-disabled:opacity-40 aria-disabled:hover:text-muted-foreground sm:w-8 sm:shrink-0"
     >
       <Glyph name={side} />
     </button>
@@ -365,7 +366,7 @@ export function PeriodStepper({ "aria-label": ariaLabel = "Period", label, previ
             <button
               type="button"
               aria-label={`${ariaLabel}: ${label}`}
-              className="inline-flex h-full min-w-0 flex-1 items-center justify-center gap-1.5 rounded-sm px-1 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              className="inline-flex h-full min-w-0 flex-auto items-center justify-center gap-1.5 rounded-sm px-1 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
               <span className={cn(text, "flex-initial")}>{label}</span>
               <Glyph name="down" size={12} className="text-muted-foreground" />

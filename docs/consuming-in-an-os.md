@@ -286,6 +286,10 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.27.4
+
+Nothing to change. On a phone, where the dates share their row with three squares, the arrows of a period stepper get narrower (never under 28px) before its words are cut.
+
 ## Upgrading to 0.27.3
 
 - The sidebar scrolls without drawing a scrollbar, so a mouse no longer squeezes the icon rail. An app's own sidebar takes `[scrollbar-width:none]` on its `nav`.
