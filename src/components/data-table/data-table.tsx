@@ -236,6 +236,9 @@ function DataTableCard<Row>({
   // The last pinned cell carries the frozen edge: a hairline at rest, and a
   // soft shadow once content scrolls under it, so partial cells read as
   // sliding *under* the frozen block.
+  // A column set to pin after one of unknown width has no left to pin at: it is then an ordinary column everywhere.
+  // Drawn as a pinned one it would not hold its own opaque backing, which would cover the whole row.
+  const isPinned = (cell: number) => m.stickyLeft[cell] !== undefined;
   const stickyCell = (cell: number, base: string): { className: string; style?: React.CSSProperties } => {
     const left = m.stickyLeft[cell];
     if (left === undefined) return { className: base };
@@ -292,7 +295,7 @@ function DataTableCard<Row>({
     const suffix = c.headerSuffix;
     // An empty header (an icon or actions column) is named by `ariaLabel`.
     const name = c.header.trim() === "" ? c.ariaLabel : undefined;
-    const sc = stickyCell(cell, cn("flex h-full min-w-0 items-center whitespace-nowrap", c.sticky && "z-20 bg-muted", suffix != null && pad(cell), suffix != null && right && "justify-end"));
+    const sc = stickyCell(cell, cn("flex h-full min-w-0 items-center whitespace-nowrap", isPinned(cell) && "z-20 bg-muted", suffix != null && pad(cell), suffix != null && right && "justify-end"));
     let body: React.ReactNode;
     if (rc.sortable) {
       const button = (
@@ -551,7 +554,7 @@ function DataTableCard<Row>({
             ) : (
               el
             );
-          if (c.sticky) {
+          if (isPinned(cell)) {
             // A sticky cell fills the FULL row height (self-stretch): the row
             // centres cells to content height, so an opaque cell only as tall
             // as its text would let a taller badge behind it peek out. Flex
@@ -770,7 +773,7 @@ function DataTableCard<Row>({
                         "flex min-w-0 items-center self-stretch overflow-hidden whitespace-nowrap",
                         pad(cell),
                         right && "justify-end tabular-nums",
-                        rc.col.sticky && "z-10 bg-muted",
+                        isPinned(cell) && "z-10 bg-muted",
                       ),
                     );
                     return (
