@@ -157,6 +157,7 @@ export { PageHeader, PageToolbar, type PageHeaderProps, type PageToolbarProps } 
 export { Banner, type BannerProps, type BannerVariant } from "./components/banner";
 export { EmptyState, type EmptyStateProps } from "./components/empty-state";
 export { Popover, PopoverClose, type PopoverProps } from "./components/popover";
+export { FilterSquare, type FilterSquareProps } from "./components/filter-square";
 export { Drawer, DrawerClose, type DrawerProps } from "./components/drawer";
 export { CommandPalette, type CommandPaletteProps, type CommandItem } from "./components/command-palette";
 export { Input, Textarea, type InputProps, type TextareaProps } from "./components/input";

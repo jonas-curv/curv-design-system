@@ -241,7 +241,7 @@ test('external toolbar: the pieces drive the table; the card shows no toolbar of
   set.call(input, 'key');
   input.dispatchEvent(new Event('input', { bubbles: true }));
  });
- assert.equal(footer(container), '1 deals');
+ assert.equal(footer(container), '1 deal');
 });
 
 test('an untyped plain numeric column still aligns right; a rendered one stays left', async () => {

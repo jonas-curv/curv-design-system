@@ -314,6 +314,11 @@ Checked at 375, 768, 1024, 1280, 1920 and 2560. A page does not fix these itself
 | A share | At the right of the label where there is room, otherwise beside or under the figure. |
 | The picked tile | A square in the series color before the label, `bg-muted`, and a 2px line along the bottom. |
 | The name column | About 180 wide, 140 on a phone. It stays put while the rest scrolls sideways, and a long name takes two lines before it is cut. |
+| The control row | One row from 768 up. What does not fit goes behind "…" by itself: display first, then the icons, then compare, then the filters go into Filter. The black button never does. |
+| The control row on a phone | Two lines: the dates with their squares, then the view. With a view, compare and $ or % are behind "…". |
+| A date or number filter | From and to, inside Filter (`range` on a filter group). |
+| The phone Filter button | A 44px square with three lines and its count (`FilterSquare`). |
+| A table footer | Counts in the right number: "1 credit", "2 credits". |
 | A choice that cannot be picked | Stays in its place, grayed, and says why when pointed at (`off` on a quick date or a month length). |
 
 ## Enforcing it

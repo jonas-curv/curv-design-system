@@ -634,7 +634,7 @@ test('a card that is switched off while it is up leaves Escape to what opened', 
 });
 
 test('the row keeps one order, whatever a page puts in it', async () => {
-  const c = await mount(h(ds.ControlRow, { title: 'Profit and loss', actions: 'EXPORT', display: 'DISPLAY', view: 'VIEW', compare: 'COMPARE', filter: 'FILTER', period: 'PERIOD', lead: 'LEAD', status: 'STATUS', more: 'MORE' }));
+  const c = await mount(h(ds.ControlRow, { title: 'Profit and loss', actions: 'EXPORT', display: 'DISPLAY', view: 'VIEW', compare: 'COMPARE', filter: 'FILTER', period: 'PERIOD', lead: 'LEAD', status: 'STATUS', more: 'MORE', fold: false }));
   assert.equal(c.querySelector('h1').textContent, 'Profit and loss');
   assert.match(text(c), /LEADPERIODFILTERCOMPAREMORE.*VIEWDISPLAYEXPORT/);
 });

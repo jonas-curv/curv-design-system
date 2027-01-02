@@ -106,6 +106,9 @@ function totalText<Row>(rc: ResolvedColumn<Row>, v: unknown): React.ReactNode {
 // A name takes two lines before it is cut. A page's own `truncate` does the same where the name is the only line.
 const NAME = "line-clamp-2 [overflow-wrap:anywhere] [&_.truncate:only-child]:line-clamp-2 [&_.truncate:only-child]:whitespace-normal";
 
+/** "credits" → "credit", "entries" → "entry", "boxes" → "box". A noun this gets wrong is passed as `unitOne`. */
+const singular = (unit: string) => unit.replace(/ies$/, "y").replace(/(x|ch|sh|ss)es$/, "$1").replace(/([^s])s$/, "$1");
+
 /* ---------- the card ---------- */
 
 function DataTableCard<Row>({
@@ -186,6 +189,10 @@ function DataTableCard<Row>({
     rangeExtractor,
   });
   const items = virt.getVirtualItems();
+  // The server, and the first draw, have no scroll box to measure: skeleton rows, not an empty card.
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
+  const waiting = !mounted && count > 0 && items.length === 0;
 
   // Widen a content-sized column the estimate under-sized (a `render` showing
   // more than the formatted value), once its cells are on screen. Re-measures
@@ -709,9 +716,9 @@ function DataTableCard<Row>({
                 {headerCells}
               </div>
 
-              {loading ? (
+              {loading || waiting ? (
                 <div aria-hidden>
-                  {Array.from({ length: 8 }).map((_, r) => (
+                  {Array.from({ length: loading ? 8 : Math.min(count, 8) }).map((_, r) => (
                     <div key={r} className="grid w-full items-center border-b border-border" style={{ height: rowHeight, ...gridStyle }}>
                       {m.selectable && <div />}
                       {visible.map((rc, j) => (
@@ -813,7 +820,7 @@ function DataTableCard<Row>({
           ) : (
             <>
               {m.cap && !m.cap.showingAll ? <><span>{shown.length.toLocaleString()}</span> of </> : null}
-              <span>{sorted.length.toLocaleString()}</span> {unit}
+              <span>{sorted.length.toLocaleString()}</span> {sorted.length === 1 ? (p.unitOne ?? singular(unit)) : unit}
               {grouped && m.groupCount > 0 ? ` · ${m.groupCount.toLocaleString()} ${m.groupCount === 1 ? "group" : "groups"}` : null}
             </>
           )}

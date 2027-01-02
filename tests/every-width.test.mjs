@@ -4,6 +4,7 @@ import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import * as ds from '../dist/index.js';
 
 const h = React.createElement;
@@ -98,4 +99,98 @@ test('a switched off quick date says why and does nothing', async () => {
   assert.equal(off.title, 'No figures yet');
   await act(async () => { off.click(); });
   assert.equal(picked.length, 0);
+});
+
+// Every control 140 wide: the row is two lines until enough has folded away.
+const boxes = (fits) => {
+  const was = Element.prototype.getBoundingClientRect;
+  Element.prototype.getBoundingClientRect = function () {
+    const row = this.closest('h1 ~ *')?.parentElement ?? document.body;
+    const all = [...row.querySelectorAll('div')].filter((d) => /^(PERIOD|FILTER|COMPARE|DISPLAY|Export)$/.test(d.textContent));
+    const top = all.length > fits && this === all[all.length - 1] ? 60 : 0;
+    return { top, bottom: top + 36, height: 36, width: 140, left: 0, right: 140, x: 0, y: top };
+  };
+  return () => { Element.prototype.getBoundingClientRect = was; };
+};
+const wide = (query) => ({ matches: /min-width: 768/.test(query), media: query, addEventListener() {}, removeEventListener() {} });
+const icon = h(ds.Button, { key: 'i', variant: 'outline', 'aria-label': 'Export' }, 'Export');
+const black = h(ds.Button, { key: 'b' }, 'New order');
+
+test('a row that takes two lines folds display, then the icons, and keeps the black button', async () => {
+  const matchMedia = window.matchMedia;
+  window.matchMedia = wide;
+  const restore = boxes(3);
+  const root = await mount(h(ds.ControlRow, { title: 'Orders', period: 'PERIOD', filter: 'FILTER', compare: 'COMPARE', display: 'DISPLAY', actions: [icon, black] }));
+  const text = () => root.textContent;
+  assert.ok(root.querySelector('[aria-label="More"]'));
+  assert.doesNotMatch(text(), /DISPLAY/);
+  assert.match(text(), /New order/);
+  restore();
+  window.matchMedia = matchMedia;
+});
+
+test('a row that fits shows everything and no More', async () => {
+  const root = await mount(h(ds.ControlRow, { period: 'PERIOD', compare: 'COMPARE', display: 'DISPLAY', actions: [icon, black] }));
+  assert.match(root.textContent, /DISPLAY/);
+  assert.equal(root.querySelector('[aria-label="More"]'), null);
+});
+
+test('a date range and a number range are filters with tags', async () => {
+  const groups = [{ key: 'due', label: 'Due', range: 'date', options: [] }, { key: 'amount', label: 'Amount', range: 'number', options: [] }];
+  const root = await mount(h(ds.FilterTags, { groups, value: { due: ['2027-01-04', '2027-01-29'], amount: ['1500', ''] }, onValueChange() {} }));
+  assert.match(root.textContent, /DueJan 4, 2027 to Jan 29, 2027/);
+  assert.match(root.textContent, /Amountfrom 1,500/);
+});
+
+test('a range is typed into From and To', async () => {
+  let picked;
+  const groups = [{ key: 'amount', label: 'Amount', range: 'number', options: [] }];
+  const root = await mount(h(ds.FilterMenu, { groups, value: {}, onValueChange: (v) => { picked = v; } }));
+  await act(async () => { root.querySelector('button').click(); });
+  const input = document.querySelector('input[aria-label="Amount from"]');
+  const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+  await act(async () => { set.call(input, '200'); input.dispatchEvent(new Event('input', { bubbles: true })); });
+  assert.deepEqual(picked, { amount: ['200', ''] });
+});
+
+test('a row still too wide puts the filter buttons into Filter', async () => {
+  const matchMedia = window.matchMedia;
+  window.matchMedia = wide;
+  const was = Element.prototype.getBoundingClientRect;
+  let n = 0;
+  // Every box lower than the one before: the row never fits.
+  Element.prototype.getBoundingClientRect = function () { const top = (n++ % 8) * 60; return { top, bottom: top + 36, height: 36, width: 140, left: 0, right: 140, x: 0, y: top }; };
+  const groups = [{ key: 'brand', label: 'Brand', options: [{ value: 'a', label: 'A' }] }];
+  const root = await mount(h(ds.ControlRow, { period: 'PERIOD', filter: h(ds.RowFilters, { groups, value: {}, onValueChange() {} }) }));
+  assert.ok(root.querySelector('[aria-label="Filter"]'));
+  assert.doesNotMatch(root.textContent, /Brand/);
+  Element.prototype.getBoundingClientRect = was;
+  window.matchMedia = matchMedia;
+});
+
+const cols = [{ key: 'name', header: 'Name', value: (r) => r.name }];
+
+test('the server draws skeleton rows, not an empty card', () => {
+  const html = renderToString(h(ds.DataTable, { columns: cols, rows: [{ name: 'One' }, { name: 'Two' }], mobileLayout: 'scroll' }));
+  const box = document.createElement('div');
+  box.innerHTML = html;
+  assert.equal(box.querySelectorAll('[role=table] > [aria-hidden] > div').length, 2);
+});
+
+test('a footer counts one in the singular', async () => {
+  for (const [unit, one] of [['credits', 'credit'], ['entries', 'entry'], ['boxes', 'box'], ['expenses', 'expense'], ['rows', 'row']]) {
+    const root = await mount(h(ds.DataTable, { columns: cols, rows: [{ name: 'One' }], unit }));
+    assert.match(root.textContent, new RegExp(`1 ${one}(?!s)`), unit);
+  }
+});
+
+test('the Filter square says how many are on', async () => {
+  const root = await mount(h(ds.FilterSquare, { count: 3 }));
+  assert.ok(root.querySelector('button[aria-label="Filter, 3 on"]'));
+});
+
+test('a panel opened inside another library\'s dialog is put inside it', async () => {
+  const trigger = h(ds.Button, null, 'Open');
+  await mount(h('div', { role: 'dialog', 'data-state': 'open', id: 'host' }, h(ds.Popover, { trigger, defaultOpen: true, 'aria-label': 'Dates' }, h('input', { 'aria-label': 'From' }))));
+  assert.ok(document.querySelector('#host input[aria-label="From"]'));
 });
