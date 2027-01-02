@@ -7,10 +7,13 @@ import {
   DataTableProvider,
   DataTableSearch,
   DataTableViews,
+  Field,
   FilterTags,
+  MultiSelect,
   PageContainer,
   RowFilters,
   SegmentedControl,
+  Select,
   StatusPill,
   Tabs,
   type DataTableColumn,
@@ -46,10 +49,34 @@ const COLUMNS: DataTableColumn<Order>[] = [
   { key: "amount", header: "Amount", type: "money" },
 ];
 
+// Drawn here, so the showcase needs no picture of a real person or brand.
+const svg = (inner: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">${inner}</svg>`)}`;
+const face = (back: string, skin: string, hair: string) => svg(`<rect width="40" height="40" fill="${back}"/><circle cx="20" cy="17" r="8" fill="${skin}"/><path d="M11 16a9 9 0 0 1 18 0c-4-4-12-4-18 0z" fill="${hair}"/><path d="M5 40a15 13 0 0 1 30 0z" fill="${hair}"/>`);
+const PHOTOS: (string | null)[] = [face("#cfe3ee", "#e8b998", "#3a2c28"), null, face("#eadfcd", "#a8714f", "#201a18"), null, face("#d9e6d3", "#f0c8a8", "#8a5a33")];
+const LOGOS: (string | null)[] = [svg('<path d="M20 6 34 32H6z" fill="#1f5e46"/>'), null, null, svg('<circle cx="20" cy="20" r="13" fill="none" stroke="#111" stroke-width="5"/>')];
+const COLORS = ["var(--data-1)", "var(--data-3)", "var(--data-4)", "var(--data-2)", "var(--data-5)"];
+
+export const BRAND_OPTIONS = BRANDS.map((value, i) => ({ value, label: value, logo: LOGOS[i % LOGOS.length]!, color: COLORS[i % COLORS.length]! }));
+export const PEOPLE_OPTIONS = PEOPLE.map((value, i) => ({ value, label: value, photo: PHOTOS[i % PHOTOS.length]! }));
+
 const GROUPS: FilterMenuGroup[] = [
-  { key: "brand", label: "Brand", options: BRANDS.map((value) => ({ value, label: value })) },
-  { key: "owner", label: "Owner", options: PEOPLE.map((value) => ({ value, label: value })) },
+  { key: "brand", label: "Brand", options: BRAND_OPTIONS },
+  { key: "owner", label: "Owner", options: PEOPLE_OPTIONS },
 ];
+
+/** Picking people, brands and one person, each with its picture and the chosen ones first. */
+export function PicturesDemo() {
+  const [people, setPeople] = React.useState(["Cleo Marsh", "Gus Rowe"]);
+  const [brands, setBrands] = React.useState(["Elmwood"]);
+  const [owner, setOwner] = React.useState("Fay Lund");
+  return (
+    <div className="flex w-full max-w-sm flex-col gap-4 p-4">
+      <Field label="People" htmlFor="pic-people"><MultiSelect id="pic-people" items={PEOPLE_OPTIONS} value={people} onValueChange={setPeople} /></Field>
+      <Field label="Brands" htmlFor="pic-brands"><MultiSelect id="pic-brands" items={BRAND_OPTIONS} value={brands} onValueChange={setBrands} /></Field>
+      <Field label="Owner" htmlFor="pic-owner"><Select id="pic-owner" chosenFirst items={PEOPLE_OPTIONS} value={owner} onValueChange={setOwner} /></Field>
+    </div>
+  );
+}
 
 /** A whole list page: its tabs, the control row and the table. */
 export function ListPageDemo() {

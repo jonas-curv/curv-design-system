@@ -9,6 +9,7 @@
 import * as React from "react";
 import { Menu } from "@base-ui/react/menu";
 import { cn } from "../../lib/cn";
+import { AFTER_CHOSEN, LONG_LIST, OptionMark, useChosenFirst, type OptionPicture } from "../option-mark";
 import { Popover } from "../popover";
 
 /* ---------- inline icons ---------- */
@@ -55,7 +56,7 @@ const MENU_POPUP =
 const MENU_ROW =
   "flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 outline-none transition-colors data-[highlighted]:bg-accent data-[popup-open]:bg-accent";
 
-export type FilterOption = { value: string; label: string };
+export type FilterOption = { value: string; label: string } & OptionPicture;
 export type RangeValue = { min: number | null; max: number | null };
 export type RangePreset = { label: string; min: number | null; max: number | null };
 
@@ -66,6 +67,8 @@ export type FilterDef<Row> =
       label: string;
       kind?: "select";
       options: FilterOption[];
+      /** What is picked stands first, above a thin line, in the order it had when the list opened. Default: past eight options. */
+      chosenFirst?: boolean;
       get: (row: Row) => string | number | null | undefined;
     }
   | {
@@ -139,19 +142,21 @@ function ValueList<Row>({
   selected: string[];
   onToggle: (value: string) => void;
 }) {
+  const { options, isFirst } = useChosenFirst(def.options, selected, def.chosenFirst ?? def.options.length > LONG_LIST);
   if (def.options.length === 0) {
     return <div className="px-2 py-2 text-body text-muted-foreground">No options</div>;
   }
   return (
     <div className="max-h-72 overflow-y-auto p-1">
-      {def.options.map((opt) => {
+      {options.map((opt) => {
         const checked = selected.includes(opt.value);
         return (
           <button
             key={opt.value}
             type="button"
+            data-first={isFirst(opt.value) ? "" : undefined}
             onClick={() => onToggle(opt.value)}
-            className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-body text-foreground transition hover:bg-accent"
+            className={cn(AFTER_CHOSEN, "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-body text-foreground transition hover:bg-accent")}
           >
             <span
               className={cn(
@@ -162,12 +167,29 @@ function ValueList<Row>({
             >
               {checked && <IconCheck className="size-3" />}
             </span>
+            <OptionMark name={opt.label} photo={opt.photo} logo={opt.logo} color={opt.color} />
             <span className="flex-1 truncate">{opt.label}</span>
           </button>
         );
       })}
     </div>
   );
+}
+
+/** The same list as a menu's rows, for the menu that adds a filter. */
+function CheckItems<Row>({ def, selected, onToggle }: Parameters<typeof ValueList<Row>>[0]) {
+  const { options, isFirst } = useChosenFirst(def.options, selected, def.chosenFirst ?? def.options.length > LONG_LIST);
+  if (options.length === 0) return <div className="px-2 py-1.5 text-muted-foreground">No options</div>;
+  return options.map((opt) => (
+    <Menu.CheckboxItem key={opt.value} data-first={isFirst(opt.value) ? "" : undefined} checked={selected.includes(opt.value)} onCheckedChange={() => onToggle(opt.value)} closeOnClick={false} className={cn(MENU_ROW, AFTER_CHOSEN, "group")}>
+      {/* eslint-disable-next-line curv/no-odd-radius -- the 16px checkbox keeps its 4px corner */}
+      <span className="flex size-4 shrink-0 items-center justify-center rounded border border-input text-transparent group-data-[checked]:border-primary group-data-[checked]:bg-primary group-data-[checked]:text-primary-foreground">
+        <IconCheck className="size-3" />
+      </span>
+      <OptionMark name={opt.label} photo={opt.photo} logo={opt.logo} color={opt.color} />
+      <span className="flex-1 truncate">{opt.label}</span>
+    </Menu.CheckboxItem>
+  ));
 }
 
 function NumInput({
@@ -360,25 +382,7 @@ function AddFilterMenu<Row>({
                   <Menu.Portal>
                     <Menu.Positioner side="inline-end" align="start" sideOffset={2} className="z-50 transition-none">
                       <Menu.Popup className={cn(MENU_POPUP, "max-h-72 overflow-y-auto")}>
-                        {def.options.length === 0 ? (
-                          <div className="px-2 py-1.5 text-muted-foreground">No options</div>
-                        ) : (
-                          def.options.map((opt) => (
-                            <Menu.CheckboxItem
-                              key={opt.value}
-                              checked={asSelect(values[def.key]).includes(opt.value)}
-                              onCheckedChange={() => toggle(def.key, opt.value)}
-                              closeOnClick={false}
-                              className={cn(MENU_ROW, "group")}
-                            >
-                              {/* eslint-disable-next-line curv/no-odd-radius -- the 16px checkbox keeps its 4px corner */}
-                              <span className="flex size-4 shrink-0 items-center justify-center rounded border border-input text-transparent group-data-[checked]:border-primary group-data-[checked]:bg-primary group-data-[checked]:text-primary-foreground">
-                                <IconCheck className="size-3" />
-                              </span>
-                              <span className="flex-1 truncate">{opt.label}</span>
-                            </Menu.CheckboxItem>
-                          ))
-                        )}
+                        <CheckItems def={def} selected={asSelect(values[def.key])} onToggle={(v) => toggle(def.key, v)} />
                       </Menu.Popup>
                     </Menu.Positioner>
                   </Menu.Portal>

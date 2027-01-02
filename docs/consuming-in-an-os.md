@@ -291,12 +291,17 @@ be 300px wide.
 **Changes by itself**
 
 - Words with counts in the `view` place of a `ControlRow` (`SegmentedControl` with a `count` on an item), and the view tabs of a `DataTable`, have a line under the open one in place of white on gray. Everything else stays white on gray.
+- In a filter list with a search, in `MultiSelect`, and in a `DataTable` filter of more than eight, what was picked when the list opened stands first, above a thin line.
 
 **Each app has to**
 
 - Pass `look="words"` where the counts arrive after the page, or the switch changes its look when they do, and where such words stand outside a `ControlRow`.
 - Give links that filter a list their `count` (new on `SegmentedNav`).
+- Pass `photo` (`null` without one) on every person and `logo` with `color` on every brand in `FilterMenu`, `RowFilters`, `MultiSelect`, `Select` and a `DataTable` filter. Without them an option is its name, as today.
+- Pass `chosenFirst={false}` (on the group of a `FilterMenu`) where the order of a long list says something: months, sizes. Pass `chosenFirst` to a `Select` with many names.
 - Take the count out of a label written by hand ("Open (12)") and pass it as `count`.
+
+**New:** `BrandMark`.
 
 ## Upgrading to 0.30.1
 

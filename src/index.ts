@@ -5,6 +5,7 @@ export { Card, type CardProps } from "./components/card";
 export { Button, buttonClasses, type ButtonProps } from "./components/button";
 export { Avatar, AvatarGroup, type AvatarProps, type AvatarGroupProps } from "./components/avatar";
 export { ChannelMark, type ChannelMarkProps, type Channel } from "./components/channel-mark";
+export { BrandMark, type BrandMarkProps, type OptionPicture } from "./components/option-mark";
 export { NameCell, type NameCellProps } from "./components/name-cell";
 export { TopicIcon, TopicPerson, type TopicIconProps, type TopicPersonProps } from "./components/topic-icon";
 export { TOPICS, topicLook, type Topic, type TopicState, type TopicTone } from "./lib/topics";

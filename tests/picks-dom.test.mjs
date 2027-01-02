@@ -64,3 +64,73 @@ test('The view tabs of a DataTable are words', async () => {
   assert.equal(look(root), 'words');
   assert.equal(root.querySelector('[role=radio][aria-checked=true]').textContent, 'All2');
 });
+
+/* ---------- options: chosen first, photo, logo ---------- */
+
+const NINE = ['Ada', 'Ben', 'Cleo', 'Dana', 'Eli', 'Fay', 'Gus', 'Hana', 'Ivo'];
+const people = NINE.map((value, i) => ({ value, label: value, photo: i === 0 ? '/ada.png' : null }));
+const Filters = ({ options = people, start = {}, group = {} }) => {
+  const [value, set] = React.useState(start);
+  return h(ds.RowFilters, { groups: [{ key: 'owner', label: 'Owner', options, ...group }], value, onValueChange: set });
+};
+const button = (name) => [...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === name || b.textContent === name);
+const boxes = () => [...document.querySelectorAll('[role=checkbox]')];
+const names = () => boxes().map((b) => b.lastElementChild.textContent);
+const wide = (on) => { window.matchMedia = (query) => ({ matches: !on && /max-width/.test(query), media: query, addEventListener() {}, removeEventListener() {} }); };
+
+test('FilterMenu: a long list opens with the chosen ones first, each part in its own order, and a tick moves nothing', async () => {
+  wide(true);
+  await mount(h(Filters, { start: { owner: ['Gus', 'Cleo'] } }));
+  await click(button('Owner, 2 on'));
+  const order = ['Cleo', 'Gus', 'Ada', 'Ben', 'Dana', 'Eli', 'Fay', 'Hana', 'Ivo'];
+  assert.deepEqual(names(), order);
+  assert.deepEqual(boxes().filter((b) => 'first' in b.dataset).map((b) => b.lastElementChild.textContent), ['Cleo', 'Gus']);
+  await click(boxes()[4]);
+  await click(boxes()[0]);
+  assert.deepEqual(names(), order, 'the order is that of the moment it opened');
+  assert.deepEqual(boxes().filter((b) => b.getAttribute('aria-checked') === 'true').map((b) => b.lastElementChild.textContent), ['Gus', 'Dana']);
+});
+
+test('FilterMenu: a short list keeps its order unless the group asks; nothing or everything picked draws no line', async () => {
+  wide(true);
+  const short = people.slice(0, 4);
+  await mount(h(Filters, { options: short, start: { owner: ['Dana'] } }));
+  await click(button('Owner, 1 on'));
+  assert.deepEqual(names(), ['Ada', 'Ben', 'Cleo', 'Dana']);
+  assert.equal(document.querySelectorAll('[data-first]').length, 0);
+});
+
+test('FilterMenu: chosenFirst decides for a list of its own', async () => {
+  wide(true);
+  await mount(h(Filters, { options: people.slice(0, 4), start: { owner: ['Dana'] }, group: { chosenFirst: true } }));
+  await click(button('Owner, 1 on'));
+  assert.deepEqual(names(), ['Dana', 'Ada', 'Ben', 'Cleo']);
+});
+
+test('An option shows a photo or initials for a person, and a logo or a letter for a brand; a screen reader hears the name once', async () => {
+  wide(true);
+  const options = [people[0], people[1], { value: 'n', label: 'Northpeak', logo: '/n.svg' }, { value: 'o', label: 'oakline', logo: null, color: '#123456' }, { value: 'x', label: 'Plain' }];
+  await mount(h(Filters, { options }));
+  await click(button('Owner'));
+  const [ada, ben, north, oak, plain] = boxes();
+  assert.ok(ada.querySelector('img[src="/ada.png"]'));
+  assert.equal(ben.querySelector('[title=Ben]').textContent, 'B');
+  assert.equal(north.querySelector('[data-brand]').dataset.brand, 'logo');
+  await act(async () => { north.querySelector('img').dispatchEvent(new Event('error')); });
+  assert.equal(north.querySelector('[data-brand]').textContent, 'N', 'a logo that does not load is the letter');
+  assert.equal(oak.querySelector('[data-brand]').textContent, 'O');
+  for (const box of boxes()) for (const el of box.querySelectorAll('[data-brand], img, [title]')) assert.ok(el.closest('[aria-hidden=true]'));
+  assert.equal(plain.children.length, 2);
+});
+
+test('MultiSelect and Select: the order is set when the list opens', async () => {
+  wide(true);
+  const options = () => [...document.querySelectorAll('[role=option]')].map((o) => o.textContent.replace(/^[A-Z](?=[A-Z])/, ''));
+  const Multi = () => { const [v, set] = React.useState(['Eli']); return h(ds.MultiSelect, { items: people, value: v, onValueChange: set }); };
+  const root = await mount(h(Multi));
+  const press = (el) => act(async () => { for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) el.dispatchEvent(new (type.startsWith('pointer') ? PointerEvent : MouseEvent)(type, { bubbles: true, cancelable: true, button: 0, detail: 1 })); await new Promise((r) => setTimeout(r, 30)); });
+  await press(root.querySelector('button, [role=combobox]'));
+  assert.deepEqual(options().slice(0, 3), ['Eli', 'Ada', 'Ben']);
+  await press(document.querySelectorAll('[role=option]')[3]);
+  assert.deepEqual(options().slice(0, 4), ['Eli', 'Ada', 'Ben', 'Cleo']);
+});

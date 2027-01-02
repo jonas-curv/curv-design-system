@@ -14,7 +14,7 @@ import {
   HighlightDemo,
 } from "./number-demos";
 import { BreakdownColumnsDemo, CountStripDemo, FixedLineDemo, NamedLinesDemo, OwnPartDemo, OwnScaleDemo, RankDemo, SmallLossDemo, TestDaysDemo, TrendDemo, TwoColumnsDemo } from "./series-demos";
-import { ListPageDemo, WordsAndSwitchDemo } from "./list-demos";
+import { ListPageDemo, PicturesDemo, WordsAndSwitchDemo } from "./list-demos";
 import { DayControls, ListControls, MonthControls, NavControls, WordFilter } from "./control-demos";
 import { GridBoardDemo, RowsDemo, ViewLinksDemo, ViewsDemo } from "./view-demos";
 import { PersonBonusDemo, PersonPageDemo, PersonSpendDemo } from "./person-demos";
@@ -2676,6 +2676,7 @@ const [open, setOpen] = useState(false);
         canvas: "center",
         render: () => <MultiSelectDemo />,
       },
+      { title: "People and brands", canvas: "center", render: () => <PicturesDemo /> },
     ],
   },
   {

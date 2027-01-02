@@ -12,6 +12,7 @@ import { Glyph } from "./glyphs";
 import { Input } from "./input";
 import { Menu, MenuItem, MenuRadioGroup, MenuRadioItem } from "./menu";
 import { RowElement, RowPanel } from "./row-panel";
+import { AFTER_CHOSEN, LONG_LIST, OptionMark, useChosenFirst, type OptionPicture } from "./option-mark";
 import { SegmentedControl, useOpenWordInView, useSegmentedLook, ViewPlace, WORDS, type SegmentedLook } from "./segmented-control";
 import { Tooltip } from "./tooltip";
 import { useBelowTablet, useHydrated, usePhone } from "../lib/use-phone";
@@ -449,11 +450,9 @@ function Tick({ on, off }: { on: boolean; off?: boolean }) {
 
 const ROW = "flex min-h-11 w-full select-none items-center gap-2 rounded-sm px-2 text-left text-body outline-none transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:text-muted-foreground disabled:hover:bg-transparent data-[disabled]:text-muted-foreground data-[disabled]:hover:bg-transparent sm:min-h-8";
 
-export interface FilterMenuOption {
+export interface FilterMenuOption extends OptionPicture {
   value: string;
   label: string;
-  /** A dot in the color it has in the chart: `CHANNEL_COLOR.amazon`. */
-  color?: string;
   disabled?: boolean;
   /** Muted at the right: why it is off, or how many there are. */
   hint?: React.ReactNode;
@@ -470,6 +469,8 @@ export interface FilterMenuGroup {
   single?: boolean;
   /** The placeholder of the field over the list: "Search products". A list of more than eight has the field without it. */
   search?: string;
+  /** What is picked stands first, above a thin line, in the order it had when the list opened. Default: in a list with a search. */
+  chosenFirst?: boolean;
   /** From and to, in place of a list: `value` is `[from, to]`, either one empty. Dates as "2027-01-29". Pass `options: []`. */
   range?: "date" | "number";
   /** Any word can be picked: type it, press Enter and it is a tag. `options` are suggestions, and may be empty. */
@@ -728,8 +729,9 @@ function FilterRange({ group, picked, onPick }: { group: FilterMenuGroup & { ran
 function FilterOptions({ group, picked, onPick, search }: { group: FilterMenuGroup; picked: string[]; onPick: (next: string[]) => void; search?: React.RefObject<HTMLInputElement | null> }) {
   const [text, setText] = React.useState("");
   const words = text.trim().toLowerCase();
-  const options = words ? group.options.filter((o) => o.label.toLowerCase().includes(words)) : group.options;
-  const field = group.search ?? (group.freeText ? `Add ${group.label.toLowerCase()}` : group.options.length > 8 ? `Search ${group.label.toLowerCase()}` : undefined);
+  const field = group.search ?? (group.freeText ? `Add ${group.label.toLowerCase()}` : group.options.length > LONG_LIST ? `Search ${group.label.toLowerCase()}` : undefined);
+  const all = useChosenFirst(group.options, picked, group.chosenFirst ?? !!field);
+  const options = words ? all.options.filter((o) => o.label.toLowerCase().includes(words)) : all.options;
   const pick = (option: string) => {
     const on = picked.includes(option);
     const next = on ? picked.filter((v) => v !== option) : group.single ? [option] : [...picked, option];
@@ -802,9 +804,9 @@ function FilterOptions({ group, picked, onPick, search }: { group: FilterMenuGro
       )}
       <div role="group" aria-label={group.label} className="max-h-80 overflow-y-auto overscroll-contain">
         {options.map((o) => (
-          <button key={o.value} type="button" role="checkbox" aria-checked={picked.includes(o.value)} disabled={o.disabled} onClick={() => pick(o.value)} className={ROW}>
+          <button key={o.value} type="button" role="checkbox" aria-checked={picked.includes(o.value)} disabled={o.disabled} data-first={all.isFirst(o.value) ? "" : undefined} onClick={() => pick(o.value)} className={cn(ROW, AFTER_CHOSEN)}>
             <Tick on={picked.includes(o.value)} off={o.disabled} />
-            {o.color && <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: o.color }} />}
+            <OptionMark name={o.label} photo={o.photo} logo={o.logo} color={o.color} />
             <span className="min-w-0 flex-1 truncate">{o.label}</span>
             {o.hint != null && <span className="shrink-0 text-muted-foreground">{o.hint}</span>}
           </button>

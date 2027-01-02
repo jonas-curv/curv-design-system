@@ -78,6 +78,9 @@ board. `ControlRow` puts everything in this order, so a page only fills the plac
 | A choice | Counts right away. No Apply button. |
 | A flag to filter by (low stock, nothing coming, low rating) | Inside Filter, never a button of its own. Several can be on at once, a row matches all of them, and each has its tag. Old links that set one keep working. |
 | Inside a filter menu | A search once the list is long. Up to four filters are tabs, more stand at the left with their choices at the right. Checkboxes are black. |
+| The order in a long filter list | What is picked stands first, above a thin line, both parts in their own order. It is set when the list opens: a tick never moves a row. Lists with a search do it by themselves (`chosenFirst` says otherwise). Off where the order says something: months, sizes. |
+| Picking a person | Round photo and name, initials without a photo (`photo` on the option). |
+| Picking a brand | Its logo and name, its letter on its color without a logo (`logo` and `color`). `BrandMark` outside a list. |
 | Picked days | Blue, one band, in every calendar. |
 | A custom comparison | As long as the dates on the page: one press on its first day is enough. |
 | A page without dates, or without a comparison | Leaves the place out. It never shows a control that does nothing there. |
@@ -329,7 +332,7 @@ One pill, [`StatusPill`](design-system.md#status-pill), five tones.
 | A judged figure (a margin ratio, days on hand) | A tinted pill is allowed |
 | Counts, categories, stages, product types, people, prices, dates | Not a pill |
 | A flagged row | No color of its own, only its pill |
-| Brand | A small colored dot. In a Customs OS table, its letters on its color, as on Quotes. |
+| Brand | A small colored dot, and in a list to pick from its logo. In a Customs OS table, its letters on its color, as on Quotes. |
 | One status on two pages | Same word, same tone. Map it once in shared code; never pick the tone in the page. |
 | Text inside | One phrase. Two spans inside a pill lose the space between them, and a second icon doubles the mark. |
 | Nearly every row would be the same red or amber | Plain text with a dot, not a column of pills. Due dates and lateness are plain text too. |
