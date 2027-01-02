@@ -162,3 +162,48 @@ test('The press waits for a person who asked for less motion, and a table row ke
   const source = readFileSync(new URL('../src/components/data-table/data-table.tsx', import.meta.url), 'utf8');
   assert.match(source, /translateY\(\$\{vi\.start\}px\)\$\{opens \? " scale\(var\(--curv-press, 1\)\)" : ""\}/);
 });
+
+/* ---------- a row's buttons, and the total on top ---------- */
+
+const orders = (n) => Array.from({ length: n }, (_, i) => ({ id: `SO-${i + 1}`, amount: i + 1 }));
+const COLUMNS = [{ key: 'id', header: 'Order' }, { key: 'amount', header: 'Amount', type: 'money' }];
+const Orders = (props) => h(ds.DataTable, { 'aria-label': 'Orders', columns: COLUMNS, getRowId: (r) => r.id, totals: { amount: 'sum' }, mobileLayout: 'scroll', ...props });
+const totalRow = (root) => [...root.querySelectorAll('[role=row]')].find((r) => r.textContent.startsWith('Total'));
+const onTop = (root) => root.querySelectorAll('[role=row]')[1] === totalRow(root) && totalRow(root).style.top === '36px';
+
+test('DataTable: the total of a long list stands right under the headings and says the same figure', async () => {
+  const long = await mount(Orders({ rows: orders(16) }));
+  assert.ok(onTop(long));
+  assert.equal(totalRow(long).textContent, 'Total$136');
+  assert.equal(totalRow(long).getAttribute('aria-rowindex'), '2');
+  const low = await mount(Orders({ rows: orders(16), totalsAt: 'bottom' }));
+  assert.ok(!onTop(low));
+  assert.equal(totalRow(low).textContent, 'Total$136');
+  assert.equal(totalRow(low).getAttribute('aria-rowindex'), '18');
+  for (const root of [long, low]) assert.equal(root.querySelector('[role=table]').getAttribute('aria-rowcount'), '18');
+});
+
+test('DataTable: a short list and a preview keep the total at the bottom, a list that loads on scroll asks for the top', async () => {
+  assert.ok(!onTop(await mount(Orders({ rows: orders(15) }))));
+  assert.ok(!onTop(await mount(Orders({ rows: orders(40), rowCap: 5 }))));
+  const loading = await mount(Orders({ rows: orders(5), totalsAt: 'top', totals: { amount: () => 9000 } }));
+  assert.ok(onTop(loading));
+  assert.equal(totalRow(loading).textContent, 'Total$9,000');
+});
+
+test('DataTable: a filter that makes a long list short leaves the total where it was', async () => {
+  const root = await mount(Orders({ rows: orders(30) }));
+  await root.redraw(Orders({ rows: orders(4) }));
+  assert.ok(onTop(root));
+  assert.equal(totalRow(root).textContent, 'Total$10');
+});
+
+test('A row\'s buttons stay in the page and keep their column; a mouse, the keyboard and an open menu show them', async () => {
+  const c = await mount(h(ds.Table, null, h(ds.TableBody, null, h(ds.TableRow, null, h(ds.TableCell, null, 'A'), h(ds.TableCell, { showOnHover: true }, h('button', null, 'Remind'))))));
+  assert.equal(c.querySelector('td > .curv-on-hover > button').textContent, 'Remind');
+  const css = readFileSync(new URL('../theme.css', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+  const rule = css.slice(css.indexOf('@media (hover: hover) and (pointer: fine) { .curv-on-hover'));
+  assert.match(rule, /^@media \(hover: hover\) and \(pointer: fine\) \{ \.curv-on-hover \{ opacity: 0;/);
+  for (const shown of [':hover', ':has(:focus-visible)', '[aria-expanded="true"]', '[data-popup-open]', '[aria-busy="true"]']) assert.ok(rule.includes(shown), shown);
+  assert.equal(css.split('.curv-on-hover { opacity: 0').length, 2, 'hidden nowhere else, so a touch screen always has them');
+});

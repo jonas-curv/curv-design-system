@@ -47,6 +47,8 @@ export const dataTableToolbarButton =
 const DASH = <span className="text-muted-foreground/60">{EMPTY}</span>;
 const HEADER_HEIGHT = 36;
 const TOTALS_HEIGHT = 44;
+/** More rows than fit a screen: the total stands on top. */
+const LONG_LIST = 15;
 
 // One sort arrow for DataTable and the Table parts.
 const IconArrow = SortArrow;
@@ -135,6 +137,14 @@ function DataTableCard<Row>({
   const grouped = m.grouped;
   const groupId = React.useId();
   const showTotals = totals != null && !loading && sorted.length > 0;
+  // Once long it stays so: a search or a filter of the page's own must not send the total to the other end.
+  const wasLong = React.useRef(false);
+  if (p.rows.length > LONG_LIST) wasLong.current = true;
+  const totalsAt = p.totalsAt ?? "auto";
+  const totalOnTop = totalsAt === "auto" ? wasLong.current && p.rowCap == null : totalsAt === "top";
+  const topTotal = showTotals && totalOnTop;
+  // The headings are the first row, and a total on top the second.
+  const firstRow = topTotal ? 3 : 2;
   const bulk = m.selectable && m.selectedRows.length > 0;
 
   // The virtualizer rebuilds its measurements only when `count` or `getItemKey`
@@ -358,7 +368,7 @@ function DataTableCard<Row>({
       <div
         key={vi.key}
         role="row"
-        aria-rowindex={vi.index + 2}
+        aria-rowindex={vi.index + firstRow}
         {...keepFocus(vi.index)}
         // Anywhere on the band toggles, except controls inside it and
         // a drag-selection that ends here (that still fires a click).
@@ -434,7 +444,7 @@ function DataTableCard<Row>({
       data-index={vi.index}
       id={detailId(rowIndex)}
       role="row"
-      aria-rowindex={vi.index + 2}
+      aria-rowindex={vi.index + firstRow}
       {...keepFocus(vi.index)}
       className="absolute left-0 top-0 w-full border-b border-border bg-muted/30 text-body text-foreground"
       style={{ transform: `translateY(${vi.start}px)` }}
@@ -472,10 +482,18 @@ function DataTableCard<Row>({
       <div
         key={p.getRowId ? p.getRowId(row, rowIndex) : vi.key}
         role="row"
-        aria-rowindex={vi.index + 2}
+        aria-rowindex={vi.index + firstRow}
         aria-selected={m.selectable ? selected : undefined}
         {...keepFocus(vi.index)}
-        onClick={p.onRowClick ? (e) => { if (!(e.target as HTMLElement).closest(ROW_CLICK_SKIP)) p.onRowClick!(row); } : undefined}
+        onClick={
+          p.onRowClick
+            ? (e) => {
+                // A menu of the row is drawn elsewhere on the page, and its clicks still come by here.
+                const at = e.target as HTMLElement;
+                if (e.currentTarget.contains(at) && !at.closest(ROW_CLICK_SKIP)) p.onRowClick!(row);
+              }
+            : undefined
+        }
         className={cn(
           "group absolute left-0 top-0 grid w-full items-center border-b border-border text-body text-foreground hover:bg-accent/30",
           selected && "bg-accent/50 hover:bg-accent/50",
@@ -542,7 +560,9 @@ function DataTableCard<Row>({
           const cell = j + lead;
           const c = rc.col;
           const raw = c.render ? c.render(row) : cellText(rc, accessor(c, row));
-          const content = raw == null || raw === "" ? DASH : raw;
+          const value = raw == null || raw === "" ? DASH : raw;
+          // Over the row's link where there is a button, and not beside it.
+          const content = c.showOnHover ? <div data-dt-content className="curv-on-hover pointer-events-none relative z-[2] [&>*]:pointer-events-auto">{value}</div> : value;
           const right = rc.align === "right";
           const indent = grouped && !m.selectable && j === 0 && "pl-9";
           const toggle = m.expandable && j === 0 ? expandToggle(row, rowIndex) : null;
@@ -577,7 +597,7 @@ function DataTableCard<Row>({
                 {backing}
                 {href && <AppLink href={href} tabIndex={-1} aria-hidden className="curv-press-target absolute inset-0 z-[1]" />}
                 {toggle}
-                <span className={cn("min-w-0", j === 0 ? NAME : "truncate")}>{content}</span>
+                {c.showOnHover ? content : <span className={cn("min-w-0", j === 0 ? NAME : "truncate")}>{content}</span>}
               </div>,
             );
           }
@@ -637,11 +657,50 @@ function DataTableCard<Row>({
 
   /* ---- the card ---- */
 
-  const fadeInset = { top: HEADER_HEIGHT, bottom: showTotals ? TOTALS_HEIGHT : 0 };
+  const inset = { top: HEADER_HEIGHT + (topTotal ? TOTALS_HEIGHT : 0), bottom: showTotals && !topTotal ? TOTALS_HEIGHT : 0 };
   const phoneColumns = React.useMemo(() => p.columns.filter((c) => !c.exportOnly), [p.columns]);
   const selectedCount = m.selectedRows.length;
   const bulkContent =
     typeof p.bulkActions === "function" ? p.bulkActions(m.selectedRows, { clear: m.clearSelection }) : p.bulkActions;
+
+  const totalsRow = showTotals && (
+    <div
+      role="row"
+      aria-rowindex={topTotal ? 2 : count + 2}
+      className={cn(
+        "sticky z-20 grid h-11 w-full items-center border-border bg-muted text-body font-semibold text-foreground",
+        // -mt-px: its top hairline lands on the last row's, not under it.
+        topTotal ? "border-b transition-shadow duration-150" : "bottom-0 -mt-px border-t",
+      )}
+      style={{ ...gridStyle, ...(topTotal && { top: HEADER_HEIGHT, boxShadow: edges.top ? HEADER_SCROLLED : undefined }) }}
+    >
+      {m.selectable &&
+        (() => {
+          const sc = stickyCell(0, cn("self-stretch", anySticky && "z-10 bg-muted"));
+          return <div role="cell" className={sc.className} style={sc.style} />;
+        })()}
+      {visible.map((rc, j) => {
+        const cell = j + lead;
+        const right = rc.align === "right";
+        const content =
+          j === m.totalLabelAt ? (p.totalsLabel ?? "Total") : rc.key in totals! ? totalText(rc, totals![rc.key]) : null;
+        const sc = stickyCell(
+          cell,
+          cn(
+            "flex min-w-0 items-center self-stretch overflow-hidden whitespace-nowrap",
+            pad(cell),
+            right && "justify-end tabular-nums",
+            isPinned(cell) && "z-10 bg-muted",
+          ),
+        );
+        return (
+          <div key={rc.key} role="cell" data-dt-grow={m.growable.has(rc.key) ? rc.key : undefined} className={sc.className} style={sc.style}>
+            {content != null && <span className="min-w-0 truncate">{content}</span>}
+          </div>
+        );
+      })}
+    </div>
+  );
 
   return (
     <div ref={rootRef} onKeyDown={onKeyDown} className={cn("flex flex-col overflow-hidden rounded-lg bg-card shadow-card", className)}>
@@ -681,7 +740,7 @@ function DataTableCard<Row>({
           style={{
             maxHeight,
             // A figure the arrow keys reach stays clear of the header and the totals.
-            scrollPaddingBlock: `${HEADER_HEIGHT}px ${showTotals ? TOTALS_HEIGHT : 0}px`,
+            scrollPaddingBlock: `${inset.top}px ${inset.bottom}px`,
             containerType: grouped || m.selectable || m.expandable ? "inline-size" : undefined,
             ["--dt-cols" as string]: m.template.template,
           }}
@@ -700,7 +759,7 @@ function DataTableCard<Row>({
                 role="row"
                 aria-rowindex={1}
                 className={cn("sticky top-0 z-20 grid w-full transition-shadow duration-150", tableHeaderRow)}
-                style={{ ...gridStyle, boxShadow: edges.top ? HEADER_SCROLLED : undefined }}
+                style={{ ...gridStyle, boxShadow: edges.top && !topTotal ? HEADER_SCROLLED : undefined }}
               >
                 {m.selectable &&
                   (() => {
@@ -719,8 +778,11 @@ function DataTableCard<Row>({
                 {headerCells}
               </div>
 
+              {topTotal && totalsRow}
+
               {loading || waiting ? (
                 <div aria-hidden>
+                  {loading && totals != null && totalOnTop && <div className="h-11 border-b border-border bg-muted" />}
                   {Array.from({ length: loading ? 8 : Math.min(count, 8) }).map((_, r) => (
                     <div key={r} className="grid w-full items-center border-b border-border" style={{ height: rowHeight, ...gridStyle }}>
                       {m.selectable && <div />}
@@ -750,41 +812,7 @@ function DataTableCard<Row>({
                 </div>
               )}
 
-              {showTotals && (
-                <div
-                  role="row"
-                  aria-rowindex={count + 2}
-                  // -mt-px: its top hairline lands on the last row's, not under it.
-                  className="sticky bottom-0 z-20 -mt-px grid h-11 w-full items-center border-t border-border bg-muted text-body font-semibold text-foreground"
-                  style={gridStyle}
-                >
-                  {m.selectable &&
-                    (() => {
-                      const sc = stickyCell(0, cn("self-stretch", anySticky && "z-10 bg-muted"));
-                      return <div role="cell" className={sc.className} style={sc.style} />;
-                    })()}
-                  {visible.map((rc, j) => {
-                    const cell = j + lead;
-                    const right = rc.align === "right";
-                    const content =
-                      j === m.totalLabelAt ? (p.totalsLabel ?? "Total") : rc.key in totals ? totalText(rc, totals[rc.key]) : null;
-                    const sc = stickyCell(
-                      cell,
-                      cn(
-                        "flex min-w-0 items-center self-stretch overflow-hidden whitespace-nowrap",
-                        pad(cell),
-                        right && "justify-end tabular-nums",
-                        isPinned(cell) && "z-10 bg-muted",
-                      ),
-                    );
-                    return (
-                      <div key={rc.key} role="cell" data-dt-grow={m.growable.has(rc.key) ? rc.key : undefined} className={sc.className} style={sc.style}>
-                        {content != null && <span className="min-w-0 truncate">{content}</span>}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+              {showTotals && !topTotal && totalsRow}
             </div>
             </FigureGridProvider>
           </div>
@@ -799,7 +827,7 @@ function DataTableCard<Row>({
               "pointer-events-none absolute left-0 w-8 bg-gradient-to-r from-card to-transparent transition-opacity duration-150",
               edges.left ? "opacity-100" : "opacity-0",
             )}
-            style={fadeInset}
+            style={inset}
           />
         )}
         <div
@@ -808,7 +836,7 @@ function DataTableCard<Row>({
             "pointer-events-none absolute right-0 w-8 bg-gradient-to-l from-card to-transparent transition-opacity duration-150",
             edges.right ? "opacity-100" : "opacity-0",
           )}
-          style={fadeInset}
+          style={inset}
         />
       </div>
 

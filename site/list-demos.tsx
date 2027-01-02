@@ -47,6 +47,7 @@ const COLUMNS: DataTableColumn<Order>[] = [
   { key: "ships", header: "Ships", type: "date" },
   { key: "status", header: "Status", type: "status", width: 120, render: (o) => <StatusPill tone={STATUS.find(([s]) => s === o.status)![1]}>{o.status}</StatusPill> },
   { key: "amount", header: "Amount", type: "money" },
+  { key: "actions", header: "", ariaLabel: "Actions", width: 104, align: "right", exportable: false, showOnHover: true, render: (o) => <Button variant="outline" size="sm" className="sm:h-7" aria-label={`Remind ${o.customer}`}>Remind</Button> },
 ];
 
 // Drawn here, so the showcase needs no picture of a real person or brand.
@@ -95,6 +96,7 @@ export function ListPageDemo() {
           columns={COLUMNS}
           rows={rows}
           getRowId={(o) => o.id}
+          getRowHref={() => "#/data-table"}
           unit="orders"
           exportFilename="orders"
           totals={{ amount: "sum" }}

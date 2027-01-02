@@ -489,3 +489,13 @@
   .curv-press-row { transition: --curv-press 150ms cubic-bezier(0.23, 1, 0.32, 1); }
   .curv-press-row:active:not(:has(:is(a, button, input, select, textarea, label, [role="button"], [role="checkbox"]):not(.curv-press-target):active)) { --curv-press: 0.99; }
 }
+
+/* ── A row's buttons ─────────────────────────────────────────────────────────
+ * With a mouse they show while the row is pointed at, holds the keyboard's focus,
+ * or has a menu of theirs open. They keep their place, so nothing else in the row
+ * moves. On a touch screen they are always there. */
+@media (hover: hover) and (pointer: fine) {
+  .curv-on-hover { opacity: 0; transition: opacity 120ms; }
+  :is([role="row"], tr):is(:hover, :has(:focus-visible)) > :is([role="cell"], td) > .curv-on-hover,
+  .curv-on-hover:has([aria-expanded="true"], [data-popup-open], [aria-busy="true"]) { opacity: 1; }
+}
