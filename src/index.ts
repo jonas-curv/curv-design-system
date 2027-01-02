@@ -23,6 +23,7 @@ export {
 } from "./components/kanban";
 export { ViewSwitch, type ViewSwitchProps, type ViewKind, type ViewLinkProps } from "./components/view-switch";
 export { GroupedList, ListGroup, ListRow, type GroupedListProps, type ListGroupProps, type ListRowProps, type ListRowCheckbox, type ListRowLinkProps } from "./components/grouped-list";
+export { LoadMore, type LoadMoreProps } from "./components/load-more";
 export { MonthCalendar, type MonthCalendarProps, type CalendarItem } from "./components/month-calendar";
 export { LineChart, BarChart, type LineChartProps, type BarChartProps, type ChartSeries } from "./components/chart";
 export { QuickActions, type QuickAction, type QuickActionsProps } from "./components/quick-actions";
@@ -122,6 +123,7 @@ export {
   type PeriodCompareProps,
 } from "./components/period-picker";
 export { periodLabel, periodMonths, stepPeriod, yearBefore, type MonthPeriod, type MonthPeriodKind, type YearMonth } from "./lib/period";
+export { DateField, readDate, type DateFieldProps } from "./components/date-field";
 export { RowSearch, type RowSearchProps } from "./components/row-search";
 export { SelectionBar, type SelectionBarProps } from "./components/selection-bar";
 export { Refreshing } from "./components/refreshing";
@@ -225,6 +227,7 @@ export {
   SidebarSection,
   SidebarItem,
   SidebarToggle,
+  useSidebarCollapsed,
   type SidebarProps,
   type SidebarSectionProps,
   type SidebarItemProps,

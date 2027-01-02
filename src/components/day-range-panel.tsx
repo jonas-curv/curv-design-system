@@ -15,7 +15,7 @@ export const SMALL_ARROW = "relative inline-flex size-8 items-center justify-cen
 // The band ends at the edge of a week and of a month.
 const ENDS = "first:rounded-l-sm last:rounded-r-sm [[data-hidden]+&]:rounded-l-sm has-[+[data-hidden]]:rounded-r-sm";
 
-const CALENDAR = {
+export const CALENDAR = {
   months: "relative flex gap-8",
   month: "max-sm:w-full",
   month_caption: "flex h-8 items-center justify-center",
@@ -38,8 +38,8 @@ const CALENDAR = {
   range_end: `rounded-r-sm bg-data-1/12 ${ENDS} [&>button]:bg-data-1 [&>button]:font-medium [&>button]:text-card`,
 };
 
-function Arrow({ orientation }: { orientation?: "left" | "right" | "up" | "down" }) {
-  return <Glyph name={orientation === "left" ? "left" : "right"} />;
+export function CalendarArrow({ orientation }: { orientation?: "left" | "right" | "up" | "down" }) {
+  return <Glyph name={orientation === "left" ? "left" : orientation === "down" ? "down" : "right"} />;
 }
 
 /** Two months, one on a phone: the first press starts a range, the second ends it. For a stepper of your own, or under "Custom" in a `CompareMenu`. */
@@ -68,7 +68,7 @@ export function DayRangeCalendar({ value, onValueChange, min, max, weekStartsOn 
       disabled={[...(max ? [{ after: max }] : []), ...(min ? [{ before: min }] : [])]}
       weekStartsOn={weekStartsOn}
       showOutsideDays={false}
-      components={{ Chevron: Arrow }}
+      components={{ Chevron: CalendarArrow }}
       classNames={CALENDAR}
       className={cn("p-4", className)}
     />

@@ -141,7 +141,7 @@ test('Sidebar: a parent opens while a child is active; its row navigates and a c
 
 test('Sidebar: a count renders as the neutral chip, 0 renders nothing, comingSoon stays muted', () => {
   const html = nav();
-  assert.match(html, /<span class="[^"]*rounded-full[^"]*tabular-nums[^"]*">3<\/span>/);
+  assert.match(html, /<span data-sidebar-extra="" class="[^"]*rounded-full[^"]*tabular-nums[^"]*">3<\/span>/);
   assert.doesNotMatch(html, />0<\/span>/);
   assert.match(html, /aria-disabled="true"[^>]*>.*Quotes.*Soon/);
 });
@@ -149,7 +149,7 @@ test('Sidebar: a count renders as the neutral chip, 0 renders nothing, comingSoo
 test('Sidebar: header and footer slots, and renderLink for the router', () => {
   const links = [];
   const html = nav({ renderLink: props => { links.push(props.href); return h('a', { ...props, 'data-router': '' }); } });
-  assert.match(html, /<div class="shrink-0 px-3 pt-3"><input aria-label="Search nav"/);
+  assert.match(html, /<div data-sidebar-header="" class="shrink-0 px-3 pt-3"><input aria-label="Search nav"/);
   assert.match(html, /border-t border-sidebar-border p-2"><button type="button" aria-label="Collapse sidebar"/);
   assert.deepEqual(links, ['/', '/flow', '/flow/inbox', '/flow/goals', '/deals']);
   assert.equal(count(html, /data-router=""/g), 5);
@@ -159,7 +159,7 @@ test('Sidebar: the collapsed rail is 56 wide, icon-only, labels kept for screen 
   const html = nav({ collapsed: true });
   assert.match(classOf(html, 'aside'), /\bw-14\b/);
   assert.match(html, /data-collapsed=""/);
-  assert.match(html, /<span class="min-w-0 flex-1 truncate sr-only">Deals<\/span>/);
+  assert.match(html, /<span data-sidebar-label="" class="min-w-0 flex-1 truncate sr-only">Deals<\/span>/);
   assert.match(html, /<span id="[^"]+-label" class="sr-only">Pipeline<\/span><ul aria-labelledby="[^"]+-label"/, 'the section name stays for screen readers');
   assert.doesNotMatch(html, /aria-label="Collapse Flow"/, 'no chevron in the rail');
   assert.match(html, /size-1\.5 rounded-full bg-foreground/, 'the count becomes a dot');
@@ -170,7 +170,7 @@ test('Sidebar: the collapsed rail is 56 wide, icon-only, labels kept for screen 
 
 test('Sidebar: the API apps already use still renders as before', () => {
   const html = render(ds.SidebarSection, { label: 'Leads' }, h(ds.SidebarItem, { label: 'Raw leads', onClick() {}, indent: true, trailing: h('em', null, 'new') }));
-  assert.match(html, /<button type="button" class="[^"]*\bpl-7\b[^"]*"><span class="min-w-0 flex-1 truncate">Raw leads<\/span><span class="shrink-0"><em>new<\/em><\/span><\/button>/);
+  assert.match(html, /<button type="button" class="[^"]*\bpl-7\b[^"]*"><span aria-hidden="true" data-sidebar-letter="R" class="[^"]*\bhidden\b[^"]*"><\/span><span data-sidebar-label="" class="min-w-0 flex-1 truncate">Raw leads<\/span><span data-sidebar-extra="" class="shrink-0"><em>new<\/em><\/span><\/button>/);
 });
 
 // ── Page header, toolbar, KPI ───────────────────────────────────────────────

@@ -176,10 +176,10 @@ test('stylesheet: the orb moves at rest (0.4.1), and the working states keep the
   assert.match(read('docs/mobile.md'), /## Upgrading to 0\.4\.1\n\nThe Ask orb moves at rest/);
 });
 
-test('stylesheet: the circle is 40px glass, the labelled button is the 40px white one, both reach a 44px target', () => {
+test('stylesheet: the orb button has no circle and is 44px, the labelled button is the 40px white one', () => {
   const circle = rule('.curv-ask-circle');
-  assert.match(circle, /width: 40px; height: 40px[^}]*border-radius: 50%[^}]*background: rgba\(255, 255, 255, \.12\)[^}]*inset 0 1px 0 rgba\(255, 255, 255, \.18\)/);
-  assert.match(rule('.curv-ask-circle::after'), /inset: -2px/);
+  assert.match(circle, /width: 44px; height: 44px[^}]*background: transparent/);
+  assert.doesNotMatch(circle, /box-shadow|border-radius: 50%/);
   const labelled = rule('.curv-ask-labelled');
   assert.match(labelled, /height: 40px; padding: 0 13px 0 9px; gap: 7px; border-radius: 8px; background: #fff; color: #111; font-size: 13\.5px; font-weight: 600/);
   assert.match(css, /\.curv-ask:focus-visible \{ outline: 0; box-shadow: 0 0 0 2px #1b1b1b, 0 0 0 4px #6fe6ff; \}/);
@@ -222,20 +222,19 @@ test('header: the right side is the search circle, the Ask slot and (on records)
   const html = render(mobile.MobileHeader, { title: 'Orders', onSearch() {}, ask: h(mobile.AskButton, { onClick() {} }), onMore() {} });
   const order = ['aria-label="Search"', 'aria-label="Ask AI"', 'aria-label="More actions"'].map(needle => html.indexOf(needle));
   assert.ok(order.every(at => at > 0) && order[0] < order[1] && order[1] < order[2], String(order));
-  assert.equal(count(html, /curv-mobile-header-circle/g), 1, 'the search circle is the one glass circle of its own');
+  assert.equal(count(html, /curv-mobile-header-circle/g), 1, 'the search icon is drawn once');
   assert.match(html, /<button type="button" class="curv-mobile-icon-button" aria-label="More actions">/, 'the ⋯ is a plain 44px icon, not glass');
   assert.match(render(mobile.MobileHeader, { title: 'Orders', onSearch() {}, searchLabel: 'Search orders' }), /aria-label="Search orders"/);
 });
 
-test('stylesheet: the header is 62px black chrome with 40px glass circles that reach a 44px target', () => {
+test('stylesheet: the header is 62px black chrome, its icons without a circle in 44px targets', () => {
   assert.match(rule('.curv-mobile-header'), /min-height: calc\(62px \+ env\(safe-area-inset-top\)\)[^}]*background: var\(--curv-mobile-chrome\)/);
   assert.match(css, /--curv-mobile-chrome: #171b1d/);
   assert.match(rule('.curv-mobile-title'), /font-size: 20px/);
-  assert.match(rule('.curv-mobile-header-circle'), /width: 40px; height: 40px[^}]*border-radius: 50%[^}]*rgba\(255, 255, 255, \.12\)[^}]*inset 0 1px 0 rgba\(255, 255, 255, \.18\)/);
-  assert.match(rule('.curv-mobile-header-circle::after'), /inset: -2px/);
-  assert.match(rule('.curv-mobile-header-action'), /gap: 8px/);
-  // The older rule gives every button in the slot a 44px box; the circles win it back (specificity) and keep 40px.
-  assert.match(css, /\.curv-mobile-header-action :is\(\.curv-mobile-header-circle, \.curv-ask-circle\) \{ min-width: 0; min-height: 0; width: 40px; height: 40px; border-radius: 50%; \}/);
+  assert.match(rule('.curv-mobile-header-circle'), /width: 44px; height: 44px[^}]*background: transparent/);
+  assert.doesNotMatch(rule('.curv-mobile-header-circle'), /box-shadow|border-radius: 50%/);
+  assert.match(rule('.curv-mobile-header-action'), /gap: 4px/);
+  assert.match(css, /\.curv-mobile-header-action :is\(\.curv-mobile-header-circle, \.curv-ask-circle\) \{ min-width: 44px; min-height: 44px; width: 44px; height: 44px; \}/);
   assert.match(css, /\.curv-mobile-header \.curv-mobile-title-button \{ appearance: none;[^}]*background: none; color: inherit; font: inherit;/, 'a title button does not depend on the app\'s reset');
 });
 
@@ -534,7 +533,7 @@ test('vendor script: it reads the declaration chunk from mobile.d.ts, ships docs
 test('docs: the shell spec and the eleven rules are in docs/mobile.md, with the upgrade notes', () => {
   const docs = read('docs/mobile.md');
   assert.match(docs, /## The phone shell/);
-  for (const needle of [/62px black chrome/, /64px tall, radius 32, 12px from the left, right and bottom edges/, /black \(`#171b1d`\) pill 52px tall/, /--curv-mobile-dock-height/, /\*\*76px\*\*/, /`AskButton`/, /40px glass circle holding a 20px orb/, /No search circle in the bar/, /hides while the software keyboard is open/, /Reduced transparency/]) assert.match(docs, needle);
+  for (const needle of [/62px black chrome/, /64px tall, radius 32, 12px from the left, right and bottom edges/, /black \(`#171b1d`\) pill 52px tall/, /--curv-mobile-dock-height/, /\*\*76px\*\*/, /`AskButton`/, /20px orb alone in a 44px target/, /No search circle in the bar/, /hides while the software keyboard is open/, /Reduced transparency/]) assert.match(docs, needle);
   const rules = docs.slice(docs.indexOf('### The rules'), docs.indexOf('### Rows and figures'));
   assert.equal(count(rules, /^\d+\. \*\*/gm), 11, 'eleven rules');
   for (const needle of [/One title per screen/, /One glass bar, same slots everywhere/, /No explainer headings/, /Home is one number, count rows, one chart, one list/, /one Filter button with a badge count/, /A row is identity, one amount, meta and one exception/, /readout over scrubbable bars/, /A matrix is a list of lines/, /back plus id, name plus status, stage, picture, money with margins, two actions, sections/, /44px targets, 16px inputs, tabular numbers, nothing on hover/, /Honest states/, /showing data from 3:12 PM/]) assert.match(rules, needle);

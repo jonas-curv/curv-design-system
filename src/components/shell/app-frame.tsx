@@ -12,6 +12,9 @@ export interface AppFrameProps {
 }
 
 /**
+ * From 768 to 1023 a <Sidebar> in the frame is the icon rail, whatever the app passes as `collapsed`, and the bottom
+ * bar (`mobileNav`) ends at 767. From 1024 up the app's choice holds.
+ *
  * The app shell: a full-height dark frame (#1b1b1b shows through the rounded
  * top corners), a sticky top bar, then the sidebar + content row. The content
  * <main> is the FULL-WIDTH level (level 1); wrap page content in <PageContainer>
@@ -26,7 +29,7 @@ export interface AppFrameProps {
  */
 export function AppFrame({ topBar, sidebar, children, mobileNav }: AppFrameProps) {
   return (
-    <div className="flex min-h-dvh flex-col bg-topbar text-foreground">
+    <div data-curv-frame="" className="flex min-h-dvh flex-col bg-topbar text-foreground">
       {topBar}
       <div className="flex min-w-0 flex-1">
         {sidebar}
@@ -49,7 +52,8 @@ export function AppFrame({ topBar, sidebar, children, mobileNav }: AppFrameProps
           </main>
         </div>
       </div>
-      {mobileNav}
+      {/* From 768 up there is no bottom bar: the sidebar is there, as a rail up to 1023. */}
+      {mobileNav && <div className="contents md:hidden">{mobileNav}</div>}
     </div>
   );
 }

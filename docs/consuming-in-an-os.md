@@ -286,6 +286,41 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.30.1
+
+- `KanbanBoard` shows one stage at a time below 768, with the stages on top. A card cannot be dragged to another stage there: check that it can be moved from its menu. Drop a stage switch of the app's own.
+- `FilterMenu` and `RowFilters` list their groups on a phone past a dozen, and open one at a time.
+- `MonthCalendar` shows names only from 768 to 1023, and its phone layout reaches 767.
+- New: `LoadMore` under a long list, in place of a "Load more" button or pages. Reading the next rows stays the app's job.
+
+## Upgrading to 0.30.0
+
+Vendor it from `main`. Look at every page with a chart, a control row or a sidebar afterwards: much of this changes by itself.
+
+**Changes by itself**
+
+- A change beside a main figure, on a card or in a phone list is a soft label; in a table row (`tr`, `role="row"`) it is small colored text.
+- The chosen figure is a gray tile with a blue line. A checkbox shows only where several can be picked.
+- `NumberChart` opens as a line when no `view` is given. The switch reads line, columns, by channel. Last year is a dashed gray line, or light blue columns after this year's. The plan is a column beside the actual one. Two figures in dollars share one scale.
+- From 1920 wide a chart of 176 or more is about 1.4 times as high.
+- Below 768 the comparison is the first thing inside Filter. A row with a comparison and no filters gets a Filter square.
+- From 768 to 1023 the `Sidebar` of an `AppFrame` is the icon rail, also where a person had it open, and `mobileNav` ends at 767.
+- The icons of the black phone bar have no circle and are 44px.
+
+**Each app has to**
+
+- Pass `canCompare` to `NumberChart` or `ReportChart` where the page has a Compare control and a second figure, and `canCompare && view === "line"` to `SelectorTiles`. The second line is then purple, because the dashed gray one is last year.
+- Pass `view="columns"` where a page opens with columns, to the loading state as well.
+- Move an "i" icon's text to `meaning` and drop the icon. `StatCard`'s `hint` still works.
+- Pass `look="text"` to a change in a row that is neither a `tr` nor `role="row"`.
+- Put `[--number-plot:0px]` around a chart that must keep its height.
+- Pass `defaultValue` to a compare menu, so a shared link with another comparison is counted on Filter.
+- Let rows it draws by hand in the sidebar follow `useSidebarCollapsed()`.
+- Move its own phone layout to below 768 in the same change, if it still runs up to 1023 (Curv OS). Without that, a tablet has no menu at all.
+- Pass a page's tabs to `MobileHeader` or `MobileTopBar` as `switcher` and hide its own strip below 768.
+
+**New:** `DateField`, a drop-in for `<input type="date">` on our own calendar. Same props, same yyyy-mm-dd. A test that looks for the field by its type finds the hidden one; the field with the label is a text field.
+
 ## Upgrading to 0.29.0
 
 **Vendor 0.29.0 from commit `a919bf2`, not from `main`.** `main` at 0.29.0 also holds the chart and figure changes of
