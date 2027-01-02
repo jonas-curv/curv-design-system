@@ -97,7 +97,7 @@ One page, five widths. Look at each of them before a page ships: a page that is 
 | Width | What it is | What a page does |
 | --- | --- | --- |
 | 375 | Phone | The black bar names the page, once. One control row, the switch under it. Lists instead of tables. Figures two by two; an odd last one takes the whole line. |
-| 768 | Tablet upright | The control row stays one line: what does not fit goes into Filter or "…". The tags of what is on may take their own line and fold nothing. A wide table scrolls inside its card, its name column pinned and readable. Six figures stand three and three, never five and one. |
+| 768 | Tablet upright | The menu is the rail of icons, names on hover and focus, and there is no bottom bar. `AppFrame` does this for any `Sidebar`, whatever was chosen on the desktop. The control row stays one line: what does not fit goes into Filter or "…". The tags of what is on may take their own line and fold nothing. A wide table scrolls inside its card, its name column pinned and readable. Six figures stand three and three, never five and one. |
 | 1024 | Small laptop, tablet on its side | Like a laptop with less room. Nothing wraps to a second line that one menu could hold. |
 | 1280 and 1440 | Laptop | The page as it was designed. Up to five figures on one line. |
 | 1920 and 2560 | Large screen | Charts about 1.4 times as high, more room for names and columns, never bigger text. A chart and its table stand side by side only from 2160 of page. |

@@ -223,6 +223,7 @@ export {
   SidebarSection,
   SidebarItem,
   SidebarToggle,
+  useSidebarCollapsed,
   type SidebarProps,
   type SidebarSectionProps,
   type SidebarItemProps,

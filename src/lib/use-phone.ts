@@ -27,4 +27,14 @@ function watchNarrow(changed: () => void) {
 }
 
 /** Below `md` (768): below a tablet. False on the server. */
+const TABLET = "(min-width: 768px) and (max-width: 1023.98px)";
+const watchTablet = (changed: () => void) => {
+  const query = window.matchMedia?.(TABLET);
+  query?.addEventListener?.("change", changed);
+  return () => query?.removeEventListener?.("change", changed);
+};
+const isTablet = () => window.matchMedia?.(TABLET).matches ?? false;
+/** From 768 to 1023. False on the server and in the first paint: what must look right then is drawn by CSS. */
+export const useTablet = (): boolean => React.useSyncExternalStore(watchTablet, isTablet, () => false);
+
 export const useBelowTablet = (): boolean => React.useSyncExternalStore(watchNarrow, isNarrow, () => false);

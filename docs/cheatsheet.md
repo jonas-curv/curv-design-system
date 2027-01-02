@@ -16,7 +16,7 @@ component's TSDoc for the full surface. **Style through tokens, never raw hex.**
 
 | Use when | Component | Key props |
 | --- | --- | --- |
-| You need the whole app shell (dark cradle, sticky top bar, sidebar + content) | `AppFrame` | `topBar`, `sidebar`, `children` |
+| You need the whole app shell (dark cradle, sticky top bar, sidebar + content) | `AppFrame` | `topBar`, `sidebar`, `children`, `mobileNav` (phone only). From 768 to 1023 the sidebar is the icon rail by itself; a row you draw in it by hand reads `useSidebarCollapsed()` |
 | Wrapping a page's content at the right width (sides 24, top 28) | `PageContainer` | `size` (default 1280 · `narrow` 720 · `wide` 1600), `bleed` (edge-to-edge for wide tables), `align="start"` (on any page with a page bar) |
 | How an index page opens: no visible title, one 36px control row | `PageToolbar` | `title` (hidden h1), `controls` (views · search · filter · sort), `actions` (Export · primary) |
 | A detail page's title block (20px title, status, actions) | `PageHeader` | `title`, `badge`, `actions` (`eyebrow`, `count`, `description`: legacy) |
