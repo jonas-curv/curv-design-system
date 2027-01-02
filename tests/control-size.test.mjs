@@ -28,12 +28,12 @@ const CONTROL = 'sm:h-[var(--curv-control-height)]';
 const FIELD = 'sm:h-[var(--curv-field-height)]';
 const has = (el, ...names) => names.forEach((n) => assert.ok(el.classList.contains(n), `${n} in ${el.className}`));
 
-test('theme.css: a control is 32, 10 in and 8 round from 640 up; a phone, a field and a tag keep what they had', () => {
+test('theme.css: a control is 32, 10 in and 8 round from 640 up; a phone and a field keep what they had, and a tag is as high as a control', () => {
   const at = css.indexOf('--curv-control-height: 2rem;');
   assert.ok(at > 0);
   const rules = css.slice(at);
   assert.match(rules, /^--curv-control-height: 2rem; --curv-control-inset: 12px; --curv-control-radius: calc\(var\(--radius\) - 2px\); --curv-field-height: 2\.25rem; --curv-field-inset: 12px; --curv-field-radius: calc\(var\(--radius\) - 2px\);/);
-  assert.match(rules, /--curv-tag-height: 2\.25rem;/);
+  assert.match(rules, /--curv-tag-height: 2rem;/);
   assert.match(rules, /@media \(min-width: 40rem\) \{ :root \{ --curv-control-inset: 10px; --curv-control-radius: calc\(var\(--radius\) - 4px\); \} \}/);
   assert.match(rules, /\.curv-controls \{ --curv-field-height: var\(--curv-control-height\);/);
   assert.match(rules, /\.curv-fields, \.curv-field ~ \.curv-control \{ --curv-control-height: var\(--curv-field-height\);/);
@@ -47,7 +47,7 @@ test('every control of a row takes the one height: a button, a square, search, d
     view: h(ds.SegmentedControl, { 'aria-label': 'Orders', items: words, value: 'all', onValueChange() {} }),
     actions: h(ds.Button, null, 'New order'),
   }));
-  has(root.querySelector('.curv-row'), 'curv-controls');
+  has(root.querySelector('.curv-row'), 'curv-controls', 'min-h-9', 'sm:min-h-[var(--curv-control-height)]');
   has(root.querySelector('[role=radiogroup][data-look=words]'), 'h-11', CONTROL);
   has(root.querySelector('[role=group][aria-label=Period]'), 'h-11', CONTROL);
   has([...root.querySelectorAll('button')].find((b) => b.textContent === 'New order'), 'h-11', CONTROL);
@@ -66,4 +66,27 @@ test('a field of a form has its own height, and Field keeps the button beside it
 test('a class of the page still wins over the size', async () => {
   const b = (await mount(h(ds.Button, { className: 'h-7 px-2 rounded-full sm:h-7' }, 'x'))).querySelector('button');
   for (const gone of [CONTROL, 'px-[var(--curv-control-inset)]', 'rounded-[var(--curv-control-radius)]']) assert.ok(!b.classList.contains(gone), gone);
+});
+
+test('the tag of a filter that is on has its own token', async () => {
+  const groups = [{ key: 'status', label: 'Status', options: [{ value: 'Open', label: 'Open' }] }];
+  const tag = (await mount(h(ds.FilterTags, { groups, value: { status: ['Open'] }, onValueChange() {} }))).querySelector('[aria-label="Remove Status filter"]').parentElement;
+  has(tag, 'h-11', 'sm:h-[var(--curv-tag-height)]');
+});
+
+test('the press of a button eases, and does nothing with reduced motion', async () => {
+  const classes = [(await mount(h(ds.Button, null, 'Save'))).querySelector('button').className, ds.dataTableToolbarButton];
+  for (const c of classes) {
+    // Tailwind writes `scale`, not `transform`: a transition on `transform` does not reach it.
+    assert.match(c, /transition-\[scale,/);
+    assert.ok(c.split(' ').includes('active:scale-[0.97]') && c.split(' ').includes('motion-reduce:active:scale-100'));
+  }
+});
+
+test('"Needs you": the reason field is as high as the buttons beside it', async () => {
+  const action = { label: 'Decline', done: 'Declined', reason: true, run: async () => null };
+  const root = await mount(h(ds.NeedsYouList, { items: [{ id: 'a', title: 'Sample', actions: [action] }] }));
+  await act(async () => { [...root.querySelectorAll('button')].find((b) => b.textContent.startsWith('Decline')).click(); });
+  has(root.querySelector('form input'), 'h-11', FIELD, '[--curv-field-height:1.75rem]', '[@media(hover:none)]:[--curv-field-height:2.25rem]');
+  for (const b of root.querySelectorAll('form button')) has(b, 'h-7', '[@media(hover:none)]:h-9');
 });

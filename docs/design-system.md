@@ -550,8 +550,8 @@ card is never nested in a card.
 
 | Height | Class  | What |
 | ------ | ------ | ---- |
-| 36     | `--curv-field-height`  | Fields of a form, the tag of a filter that is on |
-| 32     | `--curv-control-height` | Controls: buttons, and the filters, selects, dates, search and switches in a row over a page |
+| 36     | `--curv-field-height`  | Fields of a form |
+| 32     | `--curv-control-height` | Controls: buttons, and the filters, their tags, selects, dates, search and switches in a row over a page |
 | 32     | `h-8`  | Small controls, sidebar rows |
 | 28     | `h-7`  | In-table controls |
 | 44     | `h-11` | Table rows, touch targets, phone tabs |
@@ -1518,7 +1518,7 @@ menus/tooltips are origin-aware and ~150ms; the modal is ~200ms from center;
 exits are faster than entries; `motion-safe:` gates every transform so
 reduced-motion keeps the fade and drops the movement. A card, tile or row
 that can be pressed gets a little smaller while it is (`.curv-press`, `theme.css`): 0.98,
-a wide row 0.99, and nothing with reduced motion.
+a wide row 0.99, a `Button` 0.97, and nothing with reduced motion.
 
 ## Components to reuse (don't hand-roll)
 

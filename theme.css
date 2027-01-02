@@ -513,7 +513,7 @@
   --curv-field-inset: 12px;
   --curv-field-radius: calc(var(--radius) - 2px);
   /* The tag of a filter that is on. */
-  --curv-tag-height: 2.25rem;
+  --curv-tag-height: 2rem;
 }
 @media (min-width: 40rem) {
   :root {

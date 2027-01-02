@@ -3,7 +3,7 @@ import { cn } from "../lib/cn";
 
 /**
  * The one button. Variants + sizes only — no bespoke buttons per app. Presses
- * with a subtle `scale(0.97)` (see motion-system). Height is fixed per size
+ * with a subtle `scale(0.97)` (see motion-system), eased, and not with reduced motion. Height is fixed per size
  * (32, from `--curv-control-height`), never padding-derived.
  */
 type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "destructive";
@@ -29,7 +29,7 @@ const SIZES: Record<ButtonSize, string> = {
  */
 export function buttonClasses({ variant = "primary", size = "default", className }: { variant?: ButtonVariant; size?: ButtonSize; className?: string } = {}) {
   return cn(
-    "curv-control relative inline-flex items-center justify-center rounded-[var(--curv-control-radius)] font-medium transition-[transform,background-color,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
+    "curv-control relative inline-flex items-center justify-center rounded-[var(--curv-control-radius)] font-medium transition-[scale,background-color,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
     VARIANTS[variant],
     SIZES[size],
     className,

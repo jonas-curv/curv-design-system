@@ -291,9 +291,12 @@ be 300px wide.
 **Changes by itself**, from 640 up. A phone is the same.
 
 - `Button` (also `icon`), `RowSearch`, `PeriodStepper`, `DateRangePicker`, the filter and compare menus, a `SegmentedControl`, `SegmentedNav` or `ViewSwitch` of the default size, words with counts, and a table's Filter, Columns and Export are 32 high, with corners of 8. Buttons and menus have 10 left and right. A `sm` button has the same inset and corners.
+- The tag of a filter that is on is 32 high (`--curv-tag-height`), and a `ControlRow` is no higher than its controls.
+- A `Button` eases into its press, and does not move with reduced motion.
+- The reason field in "Needs you" is as high as the buttons beside it.
 - In a `ControlRow`, a `PageToolbar`, the actions of a `PageHeader` and a table's own toolbar, `Input`, `Select`, `MultiSelect` and `DateField` are 32 as well.
 - Everywhere else those fields stay 36, and so does a button in a `Field` or right after a field.
-- As they were: chart switches (`size="sm"`), filter tags, text, tables, cards, menus, the sidebar.
+- As they were: chart switches (`size="sm"`), the corners of filter tags, text, tables, cards, menus, the sidebar.
 
 **Each app has to**
 

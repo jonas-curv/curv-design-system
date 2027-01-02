@@ -304,7 +304,7 @@ export function ControlRow({ title, lead, search, period, filter, compare, more,
   );
   return (
     <RowElement.Provider value={row}>
-    <div ref={row} className={cn("curv-row curv-controls flex w-full min-w-0 min-h-9 flex-wrap items-center gap-2", className)}>
+    <div ref={row} className={cn("curv-row curv-controls flex w-full min-w-0 min-h-9 sm:min-h-[var(--curv-control-height)] flex-wrap items-center gap-2", className)}>
       {title != null && title !== "" && <h1 className="sr-only">{title}</h1>}
       {lead && <div className={cn("min-w-0 max-w-full max-sm:order-first max-sm:w-full", fill)}>{lead}</div>}
       {search && <div className="flex shrink-0 max-sm:order-1 max-sm:has-[:focus]:w-full max-sm:has-[[data-filled]]:w-full">{search}</div>}
@@ -1247,7 +1247,7 @@ export function StatusNote({ children, caution = true, hint, action, className }
     </span>
   );
   return (
-    <p role="status" className={cn("flex min-h-9 items-center gap-2 text-body text-muted-foreground", className)}>
+    <p role="status" className={cn("flex min-h-9 items-center gap-2 text-body text-muted-foreground sm:min-h-[var(--curv-control-height)]", className)}>
       {caution && <span aria-hidden className="size-2 shrink-0 rounded-full bg-data-5" />}
       {hint ? <Tooltip content={hint} tap>{text}</Tooltip> : text}
       {hint && <span className="sr-only">{hint}</span>}
