@@ -286,6 +286,13 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.30.1
+
+- `KanbanBoard` shows one stage at a time below 768, with the stages on top. A card cannot be dragged to another stage there: check that it can be moved from its menu. Drop a stage switch of the app's own.
+- `FilterMenu` and `RowFilters` list their groups on a phone past a dozen, and open one at a time.
+- `MonthCalendar` shows names only from 768 to 1023, and its phone layout reaches 767.
+- New: `LoadMore` under a long list, in place of a "Load more" button or pages. Reading the next rows stays the app's job.
+
 ## Upgrading to 0.30.0
 
 Vendor it from `main`. Look at every page with a chart, a control row or a sidebar afterwards: much of this changes by itself.
