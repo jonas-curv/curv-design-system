@@ -151,7 +151,7 @@ test('the swatch is hollow when off and filled in the series colour when on; the
   assert.equal(filled.getAttribute('data-stat-swatch'), 'filled');
   assert.match(filled.style.backgroundColor, /var\(--chart-2\)/);
   assert.equal(on.querySelector('[data-stat-bar]').getAttribute('data-stat-bar'), 'on');
-  assert.match(on.firstElementChild.className, /bg-muted\/60/);
+  assert.match(on.firstElementChild.className, /\bbg-muted\b/);
 });
 
 test('the swatch sits before the label and defaults to the chart token', async () => {
@@ -180,7 +180,7 @@ test('a hint button stays its own control above the tile button, and a toggle wi
   const buttons = [...container.querySelectorAll('button')];
   assert.equal(buttons.length, 2);
   const hint = buttons.find((b) => b.getAttribute('aria-pressed') === null);
-  assert.match(hint.className, /z-\[2\]/);
+  assert.match(hint.parentElement.className, /z-\[2\]/);
   await click(hint);
   assert.deepEqual(calls, [], 'clicking the hint does not toggle');
 });

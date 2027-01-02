@@ -246,6 +246,19 @@
 
   /* Topic icons (TopicIcon, lib/topics): a white shape on a solid tile, top color to bottom color, the same in both
      themes. Only behind that shape: never text, a button, a status or a chart. */
+  /* Medals: a level a person reached (MedalIcon). */
+  --medal-bronze: #D29A6B;
+  --medal-bronze-end: #A8683C;
+  --medal-silver: #AEB8C6;
+  --medal-silver-end: #7E8A9C;
+  --medal-gold: #F7C948;
+  --medal-gold-end: #DB9A0B;
+  --medal-diamond: #5FC9F3;
+  --medal-diamond-end: #2590D2;
+  --medal-elite: #FF7C86;
+  --medal-elite-end: #DE3549;
+  --medal-king: #9B7BEE;
+  --medal-king-end: #6440C8;
   --topic-late: #FFA629;
   --topic-late-end: #F07F00;
   --topic-money: #FF6470;
@@ -354,10 +367,16 @@
   --data-shade-6: #DBEAFE;
 }
 
-/* A very wide screen: a page's chart is at least this high, so it stays in proportion.
+/* A wide screen: a page's chart is 1.4 times as high from 1920, and on a very wide one at least
+ * this high, so it stays in proportion. `[--number-plot:0px]` around a chart keeps its own height.
  * Text, controls and cards keep one size at every width. Never `zoom` a part of a page:
  * it stops matching the sidebar and tabs around it. */
 @layer base {
+  @media (min-width: 1920px) {
+    :root {
+      --number-grow: 1.4;
+    }
+  }
   @media (min-width: 2200px) {
     :root {
       --number-plot: 320px;

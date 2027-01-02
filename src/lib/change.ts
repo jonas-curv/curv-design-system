@@ -47,6 +47,22 @@ export const CHANGE_TONE_CLASS: Record<ChangeTone, string> = {
   neutral: "text-muted-foreground",
 };
 
+/**
+ * The label look of a change: soft fill behind the colored words. Gray is a wash
+ * of the text color, so it still shows on a picked (gray) tile.
+ */
+export const CHANGE_LABEL_CLASS: Record<ChangeTone, string> = {
+  good: "bg-verdict-green-soft text-verdict-green",
+  bad: "bg-verdict-red-soft text-verdict-red",
+  neutral: "bg-foreground/5 text-muted-foreground",
+};
+
+/** A change that is already printed with its sign ("+3.3%", "−1.2 pts"), ready for `ChangeFigure`. Null for words and unsigned figures. */
+export function signedChange(text: unknown, tone: ChangeTone): FigureChange | null {
+  if (typeof text !== "string" || !/^[+\u2212-]\d/.test(text)) return null;
+  return { direction: text.startsWith("+") ? "up" : "down", text: text.slice(1), signedText: text, tone };
+}
+
 function sized(amount: number, unit: ChangeUnit, good: MetricDirection, points = 1): FigureChange {
   const size = Math.abs(amount);
   // Past a thousand percent the decimal says nothing.

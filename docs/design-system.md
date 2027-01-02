@@ -180,7 +180,7 @@ Two kinds of icon, and they never swap jobs:
 | The icon says | Use |
 | --- | --- |
 | **What you can do**: buttons, menus, navigation, filters, table controls | Lucide, thin line, no color (above) |
-| **What this is about**: a notification, a feed or activity row, a system link, an empty inbox | `TopicIcon`: a white shape on a solid color tile |
+| **What this is about**: a notification, a feed or activity row, a system link, an empty inbox, the quick actions on a person's own page (`QuickActions`) | `TopicIcon`: a white shape on a solid color tile |
 
 **Name the topic, never the icon or the color.** `<TopicIcon topic="refunds" />`. The
 list is `TOPICS` in `src/lib/topics.ts`, the only place a topic gets its icon and its
@@ -190,12 +190,12 @@ square of your own, or a color passed in.
 
 | Color | Topics |
 | --- | --- |
-| Blue (`work`) | Someone picks it up: tasks, mentions, messages, calls, deals, leads, design, creatives, hiring, onboarding, career, goals, feedback |
-| Red (`money`) | Money going back: refunds, escalations |
+| Blue (`work`) | Someone picks it up: tasks, mentions, messages, calls, deals, leads, design, creatives, hiring, onboarding, career, goals, feedback, help |
+| Red (`money`) | Money going back or out: refunds, expenses, escalations |
 | Sky (`approval`) | A decision or signature: approvals, checks, documents |
 | Green-teal (`data`) | Goods and figures: payments, prices, forecast, samples, photos, production, shipping, equipment, listings, reviews, reservations |
 | Teal (`away`) | People away: time off, travel |
-| Pink (`news`) | What's new, wins |
+| Pink (`news`) | What's new, wins, referrals |
 | Slate (`log`) | Changelog, guides, people, holds, locked |
 | Green (`done`) | Health, all clear |
 
@@ -1185,7 +1185,7 @@ Data display.
   stylesheets. Someone who wants everything larger does so for the whole app, sidebar
   included.
 - **A statement has its chart on top and its table under it, on every screen**, both at the
-  full width. On a very wide screen the chart is 320 high. Never `ChartWithTable` there.
+  full width. From 1920 wide the chart is about 1.4 times as high, and at least 320 on a very wide screen. Never `ChartWithTable` there.
 - **A page like Profit Hub has the table beside its chart on 27 inch**, with
   `ChartWithTable`: from 2160 of page, each as wide as on a laptop, the chart as high as
   ten rows and in view beside a longer table. `stacked` keeps a table of more than nine
@@ -1321,7 +1321,7 @@ notes={(i) =>
 
 - **Short date labels**: `shortLabel`, so the button reads YTD, QTD, MTD or WTD.
 - **The comparison has its own short menu** (`CompareMenu`), not a place inside another one.
-- **Columns or line is the only chart choice.** No "Chart options" menu.
+- **Line or columns, and by channel, is the only chart choice.** Line comes first and opens. No "Chart options" menu.
 - **Nothing important is hidden in a More menu.** Actions are visible buttons at the right.
 - **The money figure that matters is a tile**, not buried in a table or a hover card.
 - **The open month is labelled with its days** ("Dec 1–29") and compared over the same days.

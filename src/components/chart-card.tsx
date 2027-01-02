@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
+import { CHANGE_LABEL_CLASS } from "../lib/change";
 import { cn } from "../lib/cn";
 import { Card } from "./card";
 import { Skeleton } from "./skeleton";
 import type { StatDelta } from "./stat-card";
-import { USUAL_HEIGHT } from "./number-chart";
+import { plotFloor, USUAL_HEIGHT } from "../lib/plot-height";
 
 /** State handed to a render-prop `children` for legend show/hide. */
 export interface ChartCardState {
@@ -59,9 +60,9 @@ export interface ChartCardProps {
 
 function DeltaTag({ delta }: { delta: StatDelta }) {
   const sentiment = delta.sentiment ?? (delta.direction === "up" ? "positive" : delta.direction === "down" ? "negative" : "neutral");
-  const color = sentiment === "positive" ? "text-verdict-green" : sentiment === "negative" ? "text-verdict-red" : "text-muted-foreground";
+  const color = CHANGE_LABEL_CLASS[sentiment === "positive" ? "good" : sentiment === "negative" ? "bad" : "neutral"];
   return (
-    <span className={cn("inline-flex items-center gap-1 text-caption font-medium tabular-nums", color)}>
+    <span className={cn("inline-flex items-center gap-1 rounded-full px-1.5 text-caption font-medium leading-[18px] tabular-nums", color)}>
       {delta.direction === "flat" ? (
         <svg width="9" height="9" viewBox="0 0 12 12" fill="currentColor" aria-hidden><rect x="1.5" y="5.25" width="9" height="1.5" rx="0.75" /></svg>
       ) : (
@@ -113,7 +114,7 @@ export function ChartCard({ title, value, delta, change, tiles, controls, wrapCo
       </div>}
 
       {loading ? (
-        <Skeleton height={tiles && chartHeight >= USUAL_HEIGHT + 22 ? `max(${chartHeight}px, var(--number-plot, 0px) + 22px)` : chartHeight} className="w-full" />
+        <Skeleton height={tiles && chartHeight >= USUAL_HEIGHT + 22 ? `max(${chartHeight}px, ${plotFloor(chartHeight - 22)} + 22px)` : chartHeight} className="w-full" />
       ) : typeof children === "function" ? (
         children({ hidden })
       ) : (

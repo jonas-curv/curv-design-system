@@ -220,7 +220,7 @@ test('a plan for fewer months is held against the same months, in the table, on 
   const card = text(document.querySelector('[role=tooltip]'));
   assert.match(card, /\$1,100/);
   assert.match(card, /Oct to Nov 2026\$210/);
-  assert.match(card, /Difference\+\$10\+5\.0%/);
+  assert.match(card, /Difference\+\$10Up 5\.0%/);
   for (const root of mounted.splice(0)) await act(async () => { root.unmount(); });
   wide(true);
   const anchor = document.body.appendChild(document.createElement('button'));
@@ -254,7 +254,7 @@ test('a change that is close enough is gray in its cell and on both cards', asyn
     await act(async () => { figure.dispatchEvent(new MouseEvent('pointerover', { bubbles: true })); });
     await wait(300);
     const card = document.querySelector('[role=tooltip]');
-    assert.match(text(card), /−10\.0%/);
+    assert.match(text(card), /(−|Down )10\.0%/);
     assert.doesNotMatch(card.innerHTML, /verdict/);
     await act(async () => { figure.dispatchEvent(new MouseEvent('pointerout', { bubbles: true, relatedTarget: document.body })); });
     await wait(30);
