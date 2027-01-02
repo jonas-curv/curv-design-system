@@ -4,7 +4,7 @@ import { cn } from "../lib/cn";
 /**
  * The one button. Variants + sizes only — no bespoke buttons per app. Presses
  * with a subtle `scale(0.97)` (see motion-system). Height is fixed per size
- * (default h-9 / 36px), never padding-derived.
+ * (32, from `--curv-control-height`), never padding-derived.
  */
 type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "destructive";
 type ButtonSize = "sm" | "default" | "icon";
@@ -18,9 +18,9 @@ const VARIANTS: Record<ButtonVariant, string> = {
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  sm: "h-11 sm:h-8 gap-1.5 px-3 text-body",
-  default: "h-11 sm:h-9 gap-1.5 px-3 text-body",
-  icon: "size-11 sm:size-9",
+  sm: "h-11 sm:h-8 gap-1.5 px-[var(--curv-control-inset)] text-body",
+  default: "h-11 sm:h-[var(--curv-control-height)] gap-1.5 px-[var(--curv-control-inset)] text-body",
+  icon: "size-11 sm:size-[var(--curv-control-height)]",
 };
 
 /**
@@ -29,7 +29,7 @@ const SIZES: Record<ButtonSize, string> = {
  */
 export function buttonClasses({ variant = "primary", size = "default", className }: { variant?: ButtonVariant; size?: ButtonSize; className?: string } = {}) {
   return cn(
-    "relative inline-flex items-center justify-center rounded-md font-medium transition-[transform,background-color,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
+    "curv-control relative inline-flex items-center justify-center rounded-[var(--curv-control-radius)] font-medium transition-[transform,background-color,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
     VARIANTS[variant],
     SIZES[size],
     className,

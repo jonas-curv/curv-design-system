@@ -115,7 +115,7 @@ export function DataTableExportMenu() {
     <Menu
       align="end"
       trigger={
-        <Button variant="outline" className="pl-3 pr-2 data-[popup-open]:bg-accent">
+        <Button variant="outline" className="pl-[var(--curv-control-inset)] pr-2 data-[popup-open]:bg-accent">
           Export
           <IconChevronDown size={14} className="text-muted-foreground" />
         </Button>
@@ -144,7 +144,7 @@ export function DataTableToolbar() {
   const end = p.summary != null || m.columnPicker || !!p.exportFilename;
   if (!hasTabs && !p.searchable && !hasFilters && p.toolbarActions == null && !end) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+    <div className="curv-controls flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
       {p.searchable && <DataTableSearch />}
       {hasFilters && <DataTableFilterButton />}
       {hasTabs && (

@@ -286,6 +286,24 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.35.0
+
+**Changes by itself**, from 640 up. A phone is the same.
+
+- `Button` (also `icon`), `RowSearch`, `PeriodStepper`, `DateRangePicker`, the filter and compare menus, a `SegmentedControl`, `SegmentedNav` or `ViewSwitch` of the default size, words with counts, and a table's Filter, Columns and Export are 32 high, with corners of 8. Buttons and menus have 10 left and right. A `sm` button has the same inset and corners.
+- In a `ControlRow`, a `PageToolbar`, the actions of a `PageHeader` and a table's own toolbar, `Input`, `Select`, `MultiSelect` and `DateField` are 32 as well.
+- Everywhere else those fields stay 36, and so does a button in a `Field` or right after a field.
+- As they were: chart switches (`size="sm"`), filter tags, text, tables, cards, menus, the sidebar.
+
+**Each app has to**
+
+- Put `curv-controls` on a row of its own that holds an `Input`, `Select` or `MultiSelect` beside buttons, or the fields stay 36 there.
+- Put `curv-fields` on a row of a form where a button stands before a field, or where either has an element of its own around it.
+- Take out heights, corners and insets written by hand on controls (`h-9`, `sm:h-9`, `size-9`, `rounded-md`, `px-3`): they stay 36. Take the size from the part, or from `var(--curv-control-height)`.
+- Point its own button, field, select and switch at the same tokens.
+
+**New:** `--curv-control-height`, `--curv-control-inset`, `--curv-control-radius`, the same three for `--curv-field-*`, `--curv-tag-height`, and the classes `curv-controls` and `curv-fields`.
+
 ## Upgrading to 0.34.0
 
 **Changes by itself**

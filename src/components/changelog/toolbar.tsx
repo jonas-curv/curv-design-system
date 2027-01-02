@@ -341,7 +341,7 @@ export function ChangelogToolbar({
 }) {
   const filtered = isFiltered(query);
   return (
-    <div className="flex min-h-8 flex-col gap-2 @7xl/list:flex-row @7xl/list:items-center">
+    <div className="curv-controls flex min-h-8 flex-col gap-2 @7xl/list:flex-row @7xl/list:items-center">
       <h1 className="sr-only">Changelog</h1>
       <div className="flex items-center gap-2 @7xl/list:contents">
         <SearchBox q={query.q} go={go} />

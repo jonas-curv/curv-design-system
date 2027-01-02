@@ -499,3 +499,38 @@
   :is([role="row"], tr):is(:hover, :has(:focus-visible)) > :is([role="cell"], td) > .curv-on-hover,
   .curv-on-hover:has([aria-expanded="true"], [data-popup-open], [aria-busy="true"]) { opacity: 1; }
 }
+
+/* ── The size of controls ────────────────────────────────────────────────────
+ * One place for buttons, filters, dates, search and the switch beside them, and one for
+ * the fields of a form. Height counts from 640 up: a phone keeps 44 (`h-11`). In a row
+ * over a page (`ControlRow`, `PageToolbar`, a table's toolbar) a `Select`, `Input` or
+ * `MultiSelect` is a control too. */
+:root {
+  --curv-control-height: 2rem;
+  --curv-control-inset: 12px;
+  --curv-control-radius: calc(var(--radius) - 2px);
+  --curv-field-height: 2.25rem;
+  --curv-field-inset: 12px;
+  --curv-field-radius: calc(var(--radius) - 2px);
+  /* The tag of a filter that is on. */
+  --curv-tag-height: 2.25rem;
+}
+@media (min-width: 40rem) {
+  :root {
+    --curv-control-inset: 10px;
+    --curv-control-radius: calc(var(--radius) - 4px);
+  }
+}
+/* A row of controls: its fields are as small as its buttons. */
+.curv-controls {
+  --curv-field-height: var(--curv-control-height);
+  --curv-field-inset: var(--curv-control-inset);
+  --curv-field-radius: var(--curv-control-radius);
+}
+/* A row of a form: its buttons are as high as its fields. A button right after a field is, by itself. */
+.curv-fields,
+.curv-field ~ .curv-control {
+  --curv-control-height: var(--curv-field-height);
+  --curv-control-inset: var(--curv-field-inset);
+  --curv-control-radius: var(--curv-field-radius);
+}

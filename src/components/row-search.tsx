@@ -28,11 +28,11 @@ export function RowSearch({ value, onValueChange, placeholder = "Search", "aria-
     <div
       data-filled={filled || undefined}
       className={cn(
-        "group relative h-11 w-11 shrink-0 transition-[width] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-within:w-full data-[filled]:w-full motion-reduce:transition-none sm:h-9 sm:w-9 sm:focus-within:w-70 sm:data-[filled]:w-70",
+        "group relative h-11 w-11 shrink-0 transition-[width] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-within:w-full data-[filled]:w-full motion-reduce:transition-none sm:size-[var(--curv-control-height)] sm:focus-within:w-70 sm:data-[filled]:w-70",
         className,
       )}
     >
-      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 z-1 grid w-11 place-items-center text-muted-foreground sm:w-9">
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 z-1 grid w-11 place-items-center text-muted-foreground sm:w-[var(--curv-control-height)]">
         <Glyph name="search" size={16} />
       </span>
       <input
@@ -57,7 +57,7 @@ export function RowSearch({ value, onValueChange, placeholder = "Search", "aria-
           if (filled) onValueChange("");
           else own.current?.blur();
         }}
-        className="absolute inset-0 size-full cursor-pointer rounded-md border border-input bg-card p-0 text-base text-foreground outline-none transition-colors placeholder:text-transparent hover:border-foreground/20 focus:cursor-text focus:border-data-1 focus:ring-3 focus:ring-data-1/15 focus:placeholder:text-muted-foreground/70 focus:pl-11 focus:pr-9 group-data-[filled]:cursor-text group-data-[filled]:pl-11 group-data-[filled]:pr-9 sm:text-body sm:focus:pl-9 sm:group-data-[filled]:pl-9"
+        className="absolute inset-0 size-full cursor-pointer rounded-[var(--curv-control-radius)] border border-input bg-card p-0 text-base text-foreground outline-none transition-colors placeholder:text-transparent hover:border-foreground/20 focus:cursor-text focus:border-data-1 focus:ring-3 focus:ring-data-1/15 focus:placeholder:text-muted-foreground/70 focus:pl-11 focus:pr-9 group-data-[filled]:cursor-text group-data-[filled]:pl-11 group-data-[filled]:pr-9 sm:text-body sm:focus:pl-[var(--curv-control-height)] sm:group-data-[filled]:pl-[var(--curv-control-height)]"
       />
       {filled && (
         <button
@@ -67,7 +67,7 @@ export function RowSearch({ value, onValueChange, placeholder = "Search", "aria-
             onValueChange("");
             own.current?.focus();
           }}
-          className="absolute inset-y-0 right-0 z-1 grid w-9 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          className="absolute inset-y-0 right-0 z-1 grid w-9 place-items-center rounded-[var(--curv-control-radius)] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           <Glyph name="close" />
         </button>

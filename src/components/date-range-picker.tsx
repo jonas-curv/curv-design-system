@@ -164,7 +164,7 @@ export function DateRangePicker({
       aria-label={spoken}
       title={spoken}
       className={cn(
-        "inline-flex h-9 max-sm:h-11 items-center gap-2 rounded-md border border-input bg-card px-3 text-body transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:ring-1 data-[popup-open]:ring-foreground/20",
+        "curv-control inline-flex h-[var(--curv-control-height)] max-sm:h-11 items-center gap-2 rounded-[var(--curv-control-radius)] border border-input bg-card px-[var(--curv-control-inset)] text-body transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:ring-1 data-[popup-open]:ring-foreground/20",
         className,
       )}
     >

@@ -86,8 +86,8 @@ const CALENDAR_OF_ONE = {
   selected: "[&>button]:bg-data-1 [&>button]:font-medium [&>button]:text-card [&>button:hover]:bg-data-1",
 };
 
-const INPUT = "h-full w-full min-w-0 rounded-md bg-transparent px-3 text-base tabular-nums text-foreground outline-none placeholder:text-muted-foreground/70 disabled:cursor-not-allowed sm:text-body";
-const BOX = "relative flex h-11 w-full min-w-0 items-center rounded-md border border-input bg-card text-foreground transition has-[input:focus]:ring-1 has-[input:focus]:ring-foreground/20 contrast-more:has-[input:focus]:ring-2 contrast-more:has-[input:focus]:ring-ring has-[input:disabled]:opacity-50 has-[input[aria-invalid=true]]:border-verdict-red sm:h-9";
+const INPUT = "h-full w-full min-w-0 rounded-[var(--curv-field-radius)] bg-transparent px-[var(--curv-field-inset)] text-base tabular-nums text-foreground outline-none placeholder:text-muted-foreground/70 disabled:cursor-not-allowed sm:text-body";
+const BOX = "curv-field relative flex h-11 w-full min-w-0 items-center rounded-[var(--curv-field-radius)] border border-input bg-card text-foreground transition has-[input:focus]:ring-1 has-[input:focus]:ring-foreground/20 contrast-more:has-[input:focus]:ring-2 contrast-more:has-[input:focus]:ring-ring has-[input:disabled]:opacity-50 has-[input[aria-invalid=true]]:border-verdict-red sm:h-[var(--curv-field-height)]";
 
 /**
  * DateField: `<input type="date">` on our own calendar. `value` and `onChange` are "yyyy-mm-dd". A date can be typed;

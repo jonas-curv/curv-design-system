@@ -196,7 +196,7 @@ test('"Last visit" keeps the first lastSeenAt while mounted, and starts over for
 test('toolbar: chips and +N are DS buttons, one date label (never "Custom"), Show more and GitHub work', async () => {
   const c = await mount(page({ day: { from: '2026-12-04', to: '2026-12-04' } }));
   const chip = c.querySelector('[aria-label="Author"] button[aria-pressed]:not([aria-label])');
-  assert.ok(chip.className.includes('rounded-md') && chip.className.includes('border'), 'the Button outline look');
+  assert.ok(chip.classList.contains('curv-control') && chip.className.includes('border'), 'the Button outline look');
   assert.ok(c.textContent.includes('Dec 4') || c.textContent.includes('Yesterday'));
   assert.ok(!c.textContent.includes('Custom'));
   const link = c.querySelector('aside a[href]');

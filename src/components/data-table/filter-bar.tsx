@@ -355,11 +355,11 @@ function AddFilterMenu<Row>({
       <Menu.Trigger
         aria-label={mode === "filter" ? "Filter" : "Add filter"}
         className={cn(
-          "inline-flex items-center justify-center rounded-md border text-body text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:bg-accent data-[popup-open]:text-foreground",
-          // The toolbar's Filter is a 36px icon button, like Columns; the "+"
+          "curv-control inline-flex items-center justify-center rounded-[var(--curv-control-radius)] border text-body text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:bg-accent data-[popup-open]:text-foreground",
+          // The toolbar's Filter is an icon button, like Columns; the "+"
           // in the active-filter band is a 28px in-table control.
           mode === "filter"
-            ? "size-11 border-input bg-card sm:size-9"
+            ? "size-11 border-input bg-card sm:size-[var(--curv-control-height)]"
             : "h-7 border-transparent px-1.5 hover:border-border",
         )}
       >

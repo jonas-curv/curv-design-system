@@ -72,8 +72,11 @@ Picked by the owner on 2027-01-02. Do not change them, and do not ask again.
 | Views menu | Only filters saved for that page's list. Never links to other pages, and never which tab opens first. |
 | Count beside a tab | A plain muted number (`font-normal text-muted-foreground`), no pill, no circle |
 | Main action of a table | At the right end of its toolbar, never alone on a row |
-| Page toolbar controls | 36 (`h-9`), 8 apart, in every app and department |
-| Card header, and inside a card, drawer or dialog | 32 (`h-8`), also where the page toolbar is 36 |
+| Controls in a row over a page: buttons, filters, selects, dates, search, and the switch or words beside them | 32, 10 left and right, corners of 8, 8 apart, in every app and department. All one height, also the one with an icon only. The size is set once, in `theme.css` (`--curv-control-height`, `-inset`, `-radius`), and never written in a page. |
+| Fields in a form | 36 (`--curv-field-height`), and the button beside one is as high. |
+| The tag of a filter that is on | 36 (`--curv-tag-height`) |
+| A row an app draws itself | `curv-controls` on the row makes the fields in it as small as its buttons. `curv-fields` on a row of a form makes the buttons as high as its fields. `ControlRow`, `PageToolbar`, a table's toolbar and `Field` do it by themselves. |
+| Buttons in a card header, and inside a card, drawer or dialog | 32 (`size="sm"` or the default, they are the same height) |
 | Inside a table row | 28 (`h-7`). No other control height on desktop. |
 | A button that changes its word while it works ("Posting…") | Keeps its width, so the button beside it never slides under the pointer. |
 | Table rows | 44, or 36 in dense finance grids. Header 36, `bg-muted`, `text-caption font-medium text-muted-foreground`. Cell padding 12, outer 16. |
@@ -285,8 +288,9 @@ Ask and Curv Chat open from the top bar.
 | Thing | Rule |
 | --- | --- |
 | Card and floating surfaces (popover, menu, dialog, sheet) | 12 (`rounded-lg`) |
-| Button, field, select, segmented track | 10 (`rounded-md`) |
-| Inside a segmented track, a 28 control in a row | 8 (`rounded-sm`) |
+| Button, filter, date, search, select and switch in a row of controls | 8, from `--curv-control-radius`; 10 on a phone |
+| Field of a form, chart switch, filter tag | 10 (`rounded-md`) |
+| A 28 control in a row, an option in a chart switch | 8 (`rounded-sm`) |
 | Pills, dots, avatars, count badges | Round (`rounded-full`) |
 | Card edge | `bg-card shadow-card`, no border. Never both. |
 | Control edge | `border border-input bg-card`, no shadow |

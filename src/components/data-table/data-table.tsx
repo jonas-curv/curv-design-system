@@ -39,9 +39,9 @@ export type { MobilePriority } from "./mobile-rows";
 export type { DataTableGroup } from "./grouping";
 
 // One toolbar-button treatment for links and controls that sit beside a
-// table's toolbar, at the canonical control height (h-9 / 36px).
+// table's toolbar, as high as the controls there.
 export const dataTableToolbarButton =
-  "inline-flex h-9 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-body font-medium text-foreground transition-[transform,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-foreground/20 active:scale-[0.97]";
+  "curv-control inline-flex h-[var(--curv-control-height)] items-center gap-1.5 rounded-[var(--curv-control-radius)] border border-input bg-card px-[var(--curv-control-inset)] text-body font-medium text-foreground transition-[transform,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-foreground/20 active:scale-[0.97]";
 
 /** An empty cell's dash. */
 const DASH = <span className="text-muted-foreground/60">{EMPTY}</span>;
