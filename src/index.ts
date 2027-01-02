@@ -23,6 +23,12 @@ export { ViewSwitch, type ViewSwitchProps, type ViewKind, type ViewLinkProps } f
 export { GroupedList, ListGroup, ListRow, type GroupedListProps, type ListGroupProps, type ListRowProps, type ListRowCheckbox, type ListRowLinkProps } from "./components/grouped-list";
 export { MonthCalendar, type MonthCalendarProps, type CalendarItem } from "./components/month-calendar";
 export { LineChart, BarChart, type LineChartProps, type BarChartProps, type ChartSeries } from "./components/chart";
+export { QuickActions, type QuickAction, type QuickActionsProps } from "./components/quick-actions";
+export { DateTile, type DateTileProps } from "./components/date-tile";
+export { ProgressRing, type ProgressRingProps } from "./components/progress-ring";
+export { MiniColumns, type MiniColumnsProps } from "./components/mini-columns";
+export { SegmentBar, type SegmentBarProps } from "./components/segment-bar";
+export { SpanTimeline, type SpanTimelineProps, type SpanTimelineRow } from "./components/span-timeline";
 export { BarBreakdown, type BarBreakdownProps, type BreakdownItem } from "./components/bar-breakdown";
 export {
   ReportTable,
@@ -310,3 +316,9 @@ export { mobileButtonClassName, type MobileButtonStyle, type MobileButtonVariant
 export { mobileAvatarColor } from "./components/shell/mobile-content/avatar";
 
 export { LinkProvider, useAppLink, type AppLinkProps, type AppRenderLink } from "./lib/app-link";
+export { MedalIcon, MilestoneTrack, GoalMeter, type Medal, type Milestone, type MilestoneTrackProps, type GoalMeterProps } from "./components/milestone-track";
+export { PersonPage, PersonPanel, type PersonPageProps, type PersonPanelProps } from "./components/person-page";
+export {
+  ProfileCard, PersonRows, TimeOffCard, PerformanceCard, PayCard, TeamAwayCard, SpendCard, SpendSplitCard, RateBonusCard, BonusGoalsCard, RateHistoryCard, HideFigures,
+  type PersonRow, type TimeOffCardProps, type PerformanceCardProps, type PayCardProps, type SpendCardProps, type RateBonusCardProps,
+} from "./components/person-cards";

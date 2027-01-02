@@ -16,6 +16,7 @@ import {
 import { BreakdownColumnsDemo, CountStripDemo, FixedLineDemo, NamedLinesDemo, OwnPartDemo, OwnScaleDemo, RankDemo, SmallLossDemo, TestDaysDemo, TrendDemo, TwoColumnsDemo } from "./series-demos";
 import { DayControls, ListControls, MonthControls, NavControls, WordFilter } from "./control-demos";
 import { GridBoardDemo, RowsDemo, ViewLinksDemo, ViewsDemo } from "./view-demos";
+import { PersonBonusDemo, PersonPageDemo, PersonSpendDemo } from "./person-demos";
 import { EndValuesDemo, PeriodComparisonDemo, ReportingPageDemo } from "./report-demos";
 import { MonthGridDemo, StatementDemo, StatementKindsDemo, StatementLossDemo, StatementPageDemo } from "./statement-demos";
 import {
@@ -2096,6 +2097,26 @@ const [range, setRange] = React.useState();
         canvas: "plain",
         render: () => <DateRangePickerDemo />,
       },
+    ],
+  },
+  {
+    slug: "person-page",
+    name: "A person's own page",
+    group: "Data display",
+    isNew: true,
+    summary: "What a person starts, what is coming, how much is left and who is away.",
+    usage: `import { PersonPage, ProfileCard, TimeOffCard, PayCard, RateBonusCard } from "@curvgroup/design-system";
+
+<PersonPage
+  profile={<ProfileCard name={name} items={actions} />}
+  lead={<RateBonusCard title="Conversion bonus" {...bonus} />}
+  timeOff={<TimeOffCard left={12} allocation={20} />}
+  pay={<PayCard next={payday} slips={slips} onReveal={readAmounts} />}
+/>`,
+    demos: [
+      { title: "Everyone", description: "", canvas: "plain", render: () => <PersonPageDemo /> },
+      { title: "With a company card", description: "", canvas: "plain", render: () => <PersonSpendDemo /> },
+      { title: "With a bonus on a rate", description: "", canvas: "plain", render: () => <PersonBonusDemo /> },
     ],
   },
   {
