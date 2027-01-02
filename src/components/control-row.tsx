@@ -198,6 +198,13 @@ export interface FilterMenuGroup {
   single?: boolean;
   /** The placeholder of the field over the list: "Search products". A list of more than eight has the field without it. */
   search?: string;
+  /** Any word can be picked: type it, press Enter and it is a tag. `options` are suggestions, and may be empty. */
+  freeText?: boolean;
+  /**
+   * Ticking every option empties the list, as if nothing were picked (as before 0.25.0).
+   * For a list whose options do not cover every row: a filter with them all would hide the rows that have none.
+   */
+  allIsNone?: boolean;
 }
 
 export interface FilterMenuToggle {
@@ -209,7 +216,7 @@ export interface FilterMenuToggle {
 
 export interface FilterMenuProps {
   groups: FilterMenuGroup[];
-  /** What is picked, by group. An empty list, or none, is all of them. */
+  /** What is picked, by group. An empty list, or none, is all of them. Every option ticked stays a full list (`allIsNone`). */
   value: Record<string, string[]>;
   onValueChange: (value: Record<string, string[]>) => void;
   /** Under a line at the bottom: "Side by side". */
@@ -328,17 +335,76 @@ function FilterOptions({ group, picked, onPick, search }: { group: FilterMenuGro
   const [text, setText] = React.useState("");
   const words = text.trim().toLowerCase();
   const options = words ? group.options.filter((o) => o.label.toLowerCase().includes(words)) : group.options;
-  const field = group.search ?? (group.options.length > 8 ? `Search ${group.label.toLowerCase()}` : undefined);
+  const field = group.search ?? (group.freeText ? `Add ${group.label.toLowerCase()}` : group.options.length > 8 ? `Search ${group.label.toLowerCase()}` : undefined);
   const pick = (option: string) => {
     const on = picked.includes(option);
     const next = on ? picked.filter((v) => v !== option) : group.single ? [option] : [...picked, option];
-    // Everything picked is the same as nothing picked: all there are, not all that the search left.
-    onPick(!group.single && next.length === group.options.length ? [] : next);
+    // Where asked, everything picked is the same as nothing picked: all there are, not all that the search left.
+    onPick(group.allIsNone && !group.single && !group.freeText && next.length === group.options.length ? [] : next);
+  };
+  // Free text: the words that are no option are tags, and what is typed can be added unless it is already on.
+  const tags = group.freeText ? picked.filter((v) => !group.options.some((o) => o.value === v)) : [];
+  const typed = text.trim();
+  const named = group.options.find((o) => o.label.toLowerCase() === words);
+  const fresh = !!group.freeText && !!typed && !(named ? picked.includes(named.value) || named.disabled : picked.some((v) => v.toLowerCase() === words));
+  const add = () => {
+    if (!group.freeText || !typed) return;
+    if (fresh) {
+      const word = named ? named.value : typed;
+      onPick(group.single ? [word] : [...picked, word]);
+    }
+    setText("");
   };
   return (
     <>
       {field && (
-        <Input ref={search} type="search" aria-label={field} placeholder={field} value={text} onChange={(e) => setText(e.target.value)} className="mb-1 sm:h-8 [&::-webkit-search-cancel-button]:hidden" />
+        <Input
+          ref={search}
+          type={group.freeText ? "text" : "search"}
+          enterKeyHint={group.freeText ? "done" : undefined}
+          aria-label={field}
+          placeholder={field}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={
+            group.freeText
+              ? (e) => {
+                  // Enter that ends a composed character is not the end of the word.
+                  if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                  e.preventDefault();
+                  add();
+                }
+              : undefined
+          }
+          className="mb-1 sm:h-8 [&::-webkit-search-cancel-button]:hidden"
+        />
+      )}
+      {tags.length > 0 && (
+        <ul aria-label={`${group.label} added`} className="m-0 flex max-h-32 list-none flex-wrap gap-1 overflow-y-auto p-0 pb-1">
+          {tags.map((tag) => (
+            <li key={tag} className="inline-flex min-h-11 max-w-full items-center rounded-sm bg-muted pl-2 text-body sm:min-h-7">
+              <span className="min-w-0 break-words">{tag}</span>
+              <button
+                type="button"
+                aria-label={`Remove ${tag}`}
+                onClick={() => {
+                  onPick(picked.filter((v) => v !== tag));
+                  // The button goes with its tag: the field takes the focus.
+                  search?.current?.focus({ preventScroll: true });
+                }}
+                className="grid w-11 shrink-0 self-stretch place-items-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:w-7"
+              >
+                <Glyph name="close" size={12} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {fresh && !named && (
+        <button type="button" onClick={() => { add(); search?.current?.focus({ preventScroll: true }); }} className={ROW}>
+          <Glyph name="plus" className="text-muted-foreground" />
+          <span className="min-w-0 truncate">Add “{typed}”</span>
+        </button>
       )}
       <div role="group" aria-label={group.label} className="max-h-80 overflow-y-auto overscroll-contain">
         {options.map((o) => (
@@ -352,7 +418,7 @@ function FilterOptions({ group, picked, onPick, search }: { group: FilterMenuGro
       </div>
       {field && (
         <p role="status" className="m-0 px-2 py-6 text-center text-muted-foreground empty:hidden">
-          {words && options.length === 0 ? "No matches" : ""}
+          {words && options.length === 0 && !group.freeText ? "No matches" : ""}
         </p>
       )}
     </>
@@ -600,6 +666,9 @@ export interface SegmentedNavItem {
   href: string;
   label: React.ReactNode;
   active?: boolean;
+  /** What a hover says: the name, where `label` is only an icon. */
+  title?: string;
+  onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
 }
 
 /**
@@ -607,12 +676,14 @@ export interface SegmentedNavItem {
  * like a SegmentedControl. They are links, so they open in a new tab and the
  * browser's back button works. Pass the app's own link with `renderLink`.
  */
-export function SegmentedNav({ items, "aria-label": ariaLabel, renderLink, className }: { items: SegmentedNavItem[]; "aria-label": string; renderLink?: (props: { href: string; className: string; children: React.ReactNode; "aria-current"?: "page" }) => React.ReactElement; className?: string }) {
+export function SegmentedNav({ items, "aria-label": ariaLabel, renderLink, className }: { items: SegmentedNavItem[]; "aria-label": string; renderLink?: (props: { href: string; className: string; children: React.ReactNode; "aria-current"?: "page"; title?: string; onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void }) => React.ReactElement; className?: string }) {
   return (
     <nav aria-label={ariaLabel} className={cn("inline-flex h-11 max-w-full items-stretch gap-0.5 overflow-x-auto rounded-md border border-input bg-muted p-0.5 [scrollbar-width:none] sm:h-9", className)}>
-      {items.map(({ href, label, active }) => {
+      {items.map(({ href, label, active, title, onClick }) => {
         const props = {
           href,
+          ...(title && { title }),
+          ...(onClick && { onClick }),
           "aria-current": active ? ("page" as const) : undefined,
           className: cn(
             "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-3 text-body max-sm:grow font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",

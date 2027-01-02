@@ -16,6 +16,8 @@ const PATHS = {
   board: "M4 4h6v16H4zM14 4h6v10h-6z",
   calendar: "M4 5h16v16H4zM4 10h16M8 3v4M16 3v4",
   plus: "M12 5v14M5 12h14",
+  timeline: "M3 6h10M9 12h12M5 18h9",
+  table: "M4 5h16v14H4zM4 10h16M4 14.5h16M10 10v9",
   filter: "M3 6h18M7 12h10M10 18h4",
 } as const;
 

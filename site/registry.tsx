@@ -11,10 +11,11 @@ import {
   RatingDemo,
   StatementChartDemo,
   TileKindsDemo,
+  HighlightDemo,
 } from "./number-demos";
 import { BreakdownColumnsDemo, CountStripDemo, FixedLineDemo, NamedLinesDemo, OwnPartDemo, OwnScaleDemo, RankDemo, SmallLossDemo, TestDaysDemo, TrendDemo, TwoColumnsDemo } from "./series-demos";
-import { DayControls, ListControls, MonthControls, NavControls } from "./control-demos";
-import { ViewsDemo } from "./view-demos";
+import { DayControls, ListControls, MonthControls, NavControls, WordFilter } from "./control-demos";
+import { GridBoardDemo, RowsDemo, ViewLinksDemo, ViewsDemo } from "./view-demos";
 import { EndValuesDemo, PeriodComparisonDemo, ReportingPageDemo } from "./report-demos";
 import { MonthGridDemo, StatementDemo, StatementKindsDemo, StatementLossDemo, StatementPageDemo } from "./statement-demos";
 import {
@@ -1897,6 +1898,7 @@ const byPo = (line) => line.po;
       { title: "A target, and days that may still change", canvas: "plain", render: () => <FixedLineDemo /> },
       { title: "A place in a list: 1 is on top", canvas: "plain", render: () => <RankDemo /> },
       { title: "The days of a test", canvas: "plain", render: () => <TestDaysDemo /> },
+      { title: "One week at full strength", canvas: "plain", render: () => <HighlightDemo /> },
       { title: "A small loss under a stack", canvas: "plain", render: () => <SmallLossDemo /> },
       { title: "A rare count under the columns", canvas: "plain", render: () => <CountStripDemo /> },
       { title: "Losses, gaps, many columns, nothing found", canvas: "plain", render: () => <NumberChartStatesDemo /> },
@@ -1946,6 +1948,7 @@ const byPo = (line) => line.po;
       { title: "Days", canvas: "plain", render: () => <DayControls /> },
       { title: "Pages in the row", canvas: "plain", render: () => <NavControls /> },
       { title: "A filter with long lists", canvas: "plain", render: () => <ListControls /> },
+      { title: "A filter for any word", canvas: "plain", render: () => <WordFilter /> },
     ],
   },
   {
@@ -2122,6 +2125,9 @@ const [range, setRange] = React.useState();
       { title: "Board", description: "", canvas: "plain", render: () => <ViewsDemo start="board" /> },
       { title: "List", description: "", canvas: "plain", render: () => <ViewsDemo start="list" /> },
       { title: "Calendar", description: "", canvas: "plain", render: () => <ViewsDemo start="calendar" /> },
+      { title: "Rows with a checkbox, two lines and an amount", description: "", canvas: "plain", render: () => <RowsDemo /> },
+      { title: "Five views, and views that are links", description: "", canvas: "plain", render: () => <ViewLinksDemo /> },
+      { title: "A board inside a grid", description: "", canvas: "plain", render: () => <GridBoardDemo /> },
     ],
   },
   {

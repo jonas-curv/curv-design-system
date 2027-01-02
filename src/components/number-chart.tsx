@@ -127,6 +127,11 @@ export interface NumberChartProps {
   drawPrevious?: boolean;
   /** A tint behind some periods, by index and both included: the days of a test. The label is on their card; a `renderCard` says it itself. */
   band?: { from: number; to: number; label: string } | null;
+  /**
+   * The periods drawn at full strength, by index and both included: a picked week in a quarter.
+   * The others are lighter. The card, the screen reader's table and what is exported stay as they are.
+   */
+  highlight?: { from: number; to: number } | null;
   /** Default `"columns"`. */
   view?: NumberChartView;
   /** Line view: the soft fill under the main line, broken where a figure is not known. Default on. Never with `more`, `scale="own"` or `rank`. */
@@ -242,6 +247,7 @@ export function NumberChart({
   endNames,
   drawPrevious,
   band,
+  highlight,
   view = "columns",
   areaFill = true,
   endValues,
@@ -332,6 +338,8 @@ export function NumberChart({
   const least = room < USUAL_HEIGHT ? undefined : dip > 2 ? `calc((var(--number-plot, 0px) + 2px) / ${1 + under})` : "var(--number-plot, 0px)";
   // Only between two periods that are there: a search that found nothing gives -1.
   const banded = band && Number.isInteger(band.from) && Number.isInteger(band.to) && band.from >= 0 && band.from < count && band.to >= band.from ? { ...band, to: Math.min(count - 1, band.to) } : null;
+  const lit = highlight && Number.isInteger(highlight.from) && Number.isInteger(highlight.to) && highlight.from >= 0 && highlight.from < count && highlight.to >= highlight.from ? { from: highlight.from, to: Math.min(count - 1, highlight.to) } : null;
+  const faded = (i: number) => !!lit && (i < lit.from || i > lit.to);
   const widest = (labels: string[]) => Math.max(0, ...labels.map((l) => l.length)) * 6.6 + 14;
   const named = !!endNames && lines && !second;
   const hasRight = second !== undefined && !named;
@@ -340,6 +348,7 @@ export function NumberChart({
   const oneLine = lines && !many && !metric.rank && !loading;
   const filled = areaFill && oneLine;
   const fillId = `area-${cardId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const maskId = `lit-${cardId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const shortFigure = (v: number) => (metric.digits === undefined ? formatCompact(v, unit) : formatFigure(v, unit, metric.digits));
   // The value at the end of each line: this period's, then the earlier one's.
   const ends =
@@ -647,7 +656,7 @@ export function NumberChart({
           ) : (
             <div className="absolute inset-0 flex">
               {periods.map((_, i) => (
-                <div key={i} className="relative min-w-0 flex-1">
+                <div key={i} className={cn("relative min-w-0 flex-1", faded(i) && "opacity-35")} data-faded={faded(i) || undefined}>
                   {second ? drawWithSecond(i, second) : many ? drawBeside(i) : stacked ? drawStack(i) : drawColumns(i)}
                 </div>
               ))}
@@ -709,7 +718,7 @@ export function NumberChart({
             return (
               <span
                 key={i}
-                className={cn("absolute top-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-micro font-semibold leading-none tabular-nums text-background", value > 0 ? "bg-foreground" : "bg-muted-foreground/60")}
+                className={cn("absolute top-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-micro font-semibold leading-none tabular-nums text-background", value > 0 ? "bg-foreground" : "bg-muted-foreground/60", faded(i) && "opacity-35")}
                 style={{ left: `${x(i)}%`, width: size, height: size }}
               >
                 {/* One too wide or too tall for its dot is on the card. */}
@@ -718,6 +727,22 @@ export function NumberChart({
             );
           })}
       </div>
+    );
+  }
+
+  /** Lines outside `highlight`, lighter: one mask over them, so each is drawn once. */
+  function lighter(paths: React.ReactNode, layer: string) {
+    if (!lit) return paths;
+    const from = (lit.from / count) * 100;
+    return (
+      <>
+        {/* Well past the plot, so a line's width and a loss below the lowest gridline are not clipped. */}
+        <mask id={`${maskId}-${layer}`} maskUnits="userSpaceOnUse" x="-20" y="-100" width="140" height="300">
+          <rect x="-20" y="-100" width="140" height="300" fill="white" fillOpacity="0.35" />
+          <rect data-lit x={from} y="-100" width={((lit.to + 1) / count) * 100 - from} height="300" fill="white" />
+        </mask>
+        <g mask={`url(#${maskId}-${layer})`}>{paths}</g>
+      </>
     );
   }
 
@@ -812,7 +837,7 @@ export function NumberChart({
     return (
       <>
         <svg className={SVG_CLASS} viewBox="0 0 100 100" preserveAspectRatio="none">
-          {all.map((m, k) =>
+          {lighter(all.map((m, k) =>
             lineRuns(m.values, x, yOf(k)).map((run, i) => {
               const { solid, dashed } = splitRun(run, (at) => isOpen(at) || settles(m, at));
               return (
@@ -822,12 +847,12 @@ export function NumberChart({
                 </React.Fragment>
               );
             }),
-          )}
+          ), "many")}
         </svg>
         {all.map((m, k) => {
           const i = active ?? (named ? lastIndex(m.values) : -1);
           const value = i < 0 ? null : at(m.values, i);
-          return known(value) && <Dot key={k} x={x(i)} y={yOf(k)(value)} color={shades[k]} hollow={isOpen(i)} />;
+          return known(value) && <Dot key={k} x={x(i)} y={yOf(k)(value)} color={shades[k]} hollow={isOpen(i)} faded={faded(i)} />;
         })}
       </>
     );
@@ -939,6 +964,7 @@ export function NumberChart({
     return (
       <>
         <svg className={SVG_CLASS} viewBox="0 0 100 100" preserveAspectRatio="none">
+          {lighter(<>
           {filled && (
             <>
               <defs>
@@ -962,18 +988,20 @@ export function NumberChart({
               </React.Fragment>
             );
           })}
+          </>, "main")}
         </svg>
         {/* This period's points over the earlier one's, so the line of the year stays whole. */}
         {points && oneLine && columnWidth >= 18 && (
           <>
-            {metric.previous?.map((v, i) => known(v) && i !== active && <Dot key={`p-${i}`} x={x(i)} y={y(v)} color="var(--data-prev-edge)" hollow small />)}
-            {values.map((v, i) => known(v) && i !== dotAt && !openAt.has(i) && <Dot key={`c-${i}`} x={x(i)} y={y(v)} color={tint} small />)}
+            {metric.previous?.map((v, i) => known(v) && i !== active && <Dot key={`p-${i}`} x={x(i)} y={y(v)} color="var(--data-prev-edge)" hollow small faded={faded(i)} />)}
+            {values.map((v, i) => known(v) && i !== dotAt && !openAt.has(i) && <Dot key={`c-${i}`} x={x(i)} y={y(v)} color={tint} small faded={faded(i)} />)}
           </>
         )}
         {active != null && known(at(metric.previous, active)) && <Dot x={x(active)} y={y(at(metric.previous, active)!)} color="var(--data-prev-edge)" />}
         {active != null && known(at(metric.plan, active)) && <Dot x={x(active)} y={y(at(metric.plan, active)!)} color={INK} />}
-        {[...openAt].map((i) => i !== dotAt && known(at(values, i)) && <Dot key={i} x={x(i)} y={y(at(values, i)!)} color={tint} hollow />)}
-        {dotAt != null && known(at(values, dotAt)) && <Dot x={x(dotAt)} y={y(at(values, dotAt)!)} color={tint} hollow={isOpen(dotAt)} />}
+        {[...openAt].map((i) => i !== dotAt && known(at(values, i)) && <Dot key={i} x={x(i)} y={y(at(values, i)!)} color={tint} hollow faded={faded(i)} />)}
+        {/* The dot under the pointer is at full strength, as its card reads it. */}
+        {dotAt != null && known(at(values, dotAt)) && <Dot x={x(dotAt)} y={y(at(values, dotAt)!)} color={tint} hollow={isOpen(dotAt)} faded={dotAt !== active && faded(dotAt)} />}
       </>
     );
   }
@@ -984,7 +1012,7 @@ export function NumberChart({
     return (
       <>
         <svg className={SVG_CLASS} viewBox="0 0 100 100" preserveAspectRatio="none">
-          {lineRuns(second.values, x, y2).map((run, i) => {
+          {lighter(lineRuns(second.values, x, y2).map((run, i) => {
             const { solid, dashed } = splitRun(run, (at) => settles(second, at));
             return (
               <React.Fragment key={i}>
@@ -992,7 +1020,7 @@ export function NumberChart({
                 {dashed.length > 1 && <path d={roundedPath(dashed)} {...LINE} stroke={SECOND_COLOR} strokeWidth={1.75} strokeDasharray="1 5" />}
               </React.Fragment>
             );
-          })}
+          }), "second")}
         </svg>
         {active != null && known(at(second.values, active)) && <Dot x={x(active)} y={y2(at(second.values, active)!)} color="var(--muted-foreground)" />}
       </>
@@ -1049,11 +1077,11 @@ export function NumberChart({
   }
 }
 
-function Dot({ x, y, color, hollow, small }: { x: number; y: number; color: string; hollow?: boolean; small?: boolean }) {
+function Dot({ x, y, color, hollow, small, faded }: { x: number; y: number; color: string; hollow?: boolean; small?: boolean; faded?: boolean }) {
   return (
     <span
       data-point={small || undefined}
-      className={small ? "pointer-events-none absolute size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full" : "pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full shadow-[0_0_0_2px_var(--card)]"}
+      className={cn(small ? "pointer-events-none absolute size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full" : "pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full shadow-[0_0_0_2px_var(--card)]", faded && "opacity-35")}
       style={{ left: `${x}%`, top: `${y}%`, ...(hollow ? { background: "var(--card)", border: `${small ? 1.5 : 2}px solid ${color}` } : { background: color }) }}
     />
   );

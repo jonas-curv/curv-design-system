@@ -483,7 +483,7 @@ test('the arrows step a month and stop at the newest one without losing the keyb
   assert.equal(next.disabled, false);
 });
 
-test('the filter counts what is on, and everything picked is the same as nothing picked', async () => {
+test('the filter counts what is on, and everything picked is a full list, not nothing', async () => {
   const got = [];
   const group = { key: 'brand', label: 'Brand', all: 'All brands', options: [{ value: 'a', label: 'Northfield' }, { value: 'b', label: 'Lakeside' }] };
   const c = await mount(h(ds.FilterMenu, { groups: [group], value: { brand: ['a'] }, onValueChange: (v) => got.push(v) }));
@@ -495,7 +495,87 @@ test('the filter counts what is on, and everything picked is the same as nothing
   await click(box('Northfield'));
   assert.equal(box('All brands'), undefined, 'nothing picked is all of them');
   await click(byName(document, 'Clear all'));
-  assert.deepEqual(got, [{ brand: [] }, { brand: [] }, { brand: [] }]);
+  assert.deepEqual(got, [{ brand: ['a', 'b'] }, { brand: [] }, { brand: [] }]);
+});
+
+test('allIsNone: everything picked empties the list, as it did before', async () => {
+  const got = [];
+  const group = { key: 'brand', label: 'Brand', allIsNone: true, options: [{ value: 'a', label: 'Northfield' }, { value: 'b', label: 'Lakeside' }] };
+  const c = await mount(h(ds.FilterMenu, { groups: [group], value: { brand: ['a'] }, onValueChange: (v) => got.push(v) }));
+  await click(byName(c, 'Filter, 1 on'));
+  await wait(30);
+  await click([...document.querySelectorAll('[role=checkbox]')].find((el) => text(el) === 'Lakeside'));
+  assert.deepEqual(got, [{ brand: [] }]);
+});
+
+test('the only option of a list can be ticked, and counts', async () => {
+  const got = [];
+  const c = await mount(h(ds.FilterMenu, { groups: [{ key: 'tag', label: 'Tag', options: [{ value: 'vip', label: 'VIP' }] }], value: {}, onValueChange: (v) => got.push(v) }));
+  await click(byName(c, 'Filter'));
+  await wait(30);
+  await click(document.querySelector('[role=checkbox]'));
+  assert.deepEqual(got, [{ tag: ['vip'] }]);
+});
+
+// A list of one's own words, held by a page that keeps what is picked.
+async function openWords(group, start = []) {
+  const got = [];
+  function Page() {
+    const [value, setValue] = React.useState({ word: start });
+    return h('div', null,
+      h(ds.FilterMenu, { groups: [{ key: 'word', label: 'Word', freeText: true, options: [], ...group }], value, onValueChange: (v) => { got.push(v.word); setValue(v); } }),
+      h(ds.FilterTags, { groups: [{ key: 'word', label: 'Word', options: group.options ?? [] }], value, onValueChange: setValue }));
+  }
+  const c = await mount(h(Page));
+  await click(c.querySelector('button'));
+  await wait(60);
+  const field = () => document.querySelector('[role=dialog] input, input[aria-label="Add word"]');
+  const type = (words) => act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(field(), words);
+    field().dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const enter = () => act(async () => { field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); });
+  return { c, got, field, type, enter };
+}
+
+test('a free-text list: Enter makes the typed word a tag, once, and a tag can be removed', async () => {
+  const { c, got, field, type, enter } = await openWords({});
+  assert.equal(field().getAttribute('aria-label'), 'Add word');
+  assert.ok(document.activeElement === field(), 'ready to type in');
+  await type('  gift box ');
+  await enter();
+  await type('Gift Box');
+  await enter();
+  await type('ribbon');
+  await enter();
+  await enter();
+  assert.deepEqual(got, [['gift box'], ['gift box', 'ribbon']]);
+  assert.equal(field().value, '');
+  assert.deepEqual([...document.querySelectorAll('ul[aria-label="Word added"] li')].map(text), ['gift box', 'ribbon']);
+  assert.match(text(c), /Wordgift box, ribbon/);
+  await click(byName(document, 'Remove gift box'));
+  assert.deepEqual(got.at(-1), ['ribbon']);
+  assert.ok(document.activeElement === field(), 'the field takes the focus back');
+});
+
+test('a free-text list: a click adds too, and a suggestion is picked as itself', async () => {
+  const { got, type, enter } = await openWords({ options: [{ value: 'r', label: 'Rush' }, { value: 'g', label: 'Gift' }] });
+  await type('samp');
+  await click(byName(document, 'Add “samp”'));
+  await type('rush');
+  assert.equal(byName(document, 'Add “rush”'), undefined, 'the option itself is there to tick');
+  await enter();
+  await type('gift');
+  await enter();
+  assert.deepEqual(got, [['samp'], ['samp', 'r'], ['samp', 'r', 'g']]);
+  assert.deepEqual([...document.querySelectorAll('ul[aria-label="Word added"] li')].map(text), ['samp'], 'a ticked option is no tag');
+});
+
+test('a free-text list of one word: Enter replaces it', async () => {
+  const { got, type, enter } = await openWords({ single: true }, ['first']);
+  await type('second');
+  await enter();
+  assert.deepEqual(got, [['second']]);
 });
 
 test('compare says what it is held against, and closes on a choice', async () => {

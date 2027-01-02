@@ -1139,7 +1139,10 @@ Data display.
 - **One control row, always in the same order.** What the figures are of stands at
   the left: search, the period with its arrows, the filters, `vs …`, then a tag for each
   filter that is on. How they show stands at the right: view, `$`/`%`, icons, also where
-  the row folds. Give `RowFilters` and `FilterTags` the same `groups` and `value`. A page's own views can lead the row as
+  the row folds. Give `RowFilters` and `FilterTags` the same `groups` and `value`.
+  Every option ticked is a full list, not an empty one; `allIsNone` on a group keeps
+  it empty where the options do not cover every row. `freeText` on a group takes words
+  of one's own: Enter makes a tag. A page's own views can lead the row as
   a `SegmentedNav`. On a phone the period, filter and export share the first line.
 - **Never say when the figures were read.** No "Updated 12:19 PM", "Last synced" or
   "as of 9:41" on a page, and no table column for it: figures that are up to date
@@ -1219,6 +1222,10 @@ Data display.
   is not read as a drop.
 - **A place in a list is a line that runs downward** (`rank`): 1 is on top, and less
   is better.
+- **One stretch can stand out** (`highlight={{ from, to }}`, by index, both
+  included), like the picked week in a quarter: it is drawn at full strength and the
+  other periods are lighter, in columns, stacks and lines. The card, the table a
+  screen reader gets and an export are unchanged.
 - **Some periods can stand on a tint** (`band`), like the days of a test. The card
   names it.
 - **At most five gridlines**, columns always from zero, lines rounded without
