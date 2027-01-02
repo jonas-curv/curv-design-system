@@ -123,7 +123,7 @@ test('a ListRow without the new options is drawn as before', () => {
     + '<span class="flex min-w-0 flex-1 gap-x-2 max-sm:flex-col sm:items-baseline">'
     + '<a href="/a" class="min-w-0 truncate text-left font-medium text-foreground outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">A</a>'
     + '<span class="min-w-0 truncate text-muted-foreground max-sm:text-caption">m</span></span>'
-    + '<span class="flex shrink-0 items-center gap-3 tabular-nums text-muted-foreground [&amp;_a]:relative [&amp;_a]:z-[1] [&amp;_button]:relative [&amp;_button]:z-[1]">Jan 8</span></div>');
+    + '<span class="flex shrink-0 items-center gap-3 tabular-nums text-muted-foreground [&amp;_a:not(.fixed,.absolute)]:relative [&amp;_a:not(.fixed)]:z-[1] [&amp;_button:not(.fixed,.absolute)]:relative [&amp;_button:not(.fixed)]:z-[1]">Jan 8</span></div>');
 });
 
 test('a ListRow checkbox stands beside the row control, with a name of its own', async () => {
