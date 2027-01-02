@@ -222,7 +222,8 @@ a size next to a text colour.
 | Default UI text | `text-body` (13 / 20) |
 | Labels, meta, column headers | `text-caption` (12 / 16) |
 | Axes, count chips | `text-micro` (11 / 16) |
-| A control: button, input, select, segmented, search | `h-9` (36) |
+| A button, and a filter, select, date, search or switch in a row over a page | 32, by itself: `Button`, `ControlRow`, `PageToolbar`. On a row of your own `curv-controls`. Never a height in the page |
+| A field of a form | 36, by itself. On a row with a button, `curv-fields` |
 | A small control, a card header control, a sidebar row | `h-8` (32) |
 | An in-table control | `h-7` (28) |
 | A table row, a touch target | `h-11` (44) |

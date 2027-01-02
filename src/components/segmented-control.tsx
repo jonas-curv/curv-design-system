@@ -33,6 +33,9 @@ export const WORDS = {
   count: "font-normal tabular-nums text-muted-foreground",
 } as const;
 
+/** The option of a switch lies 2 inside its track, and its corner follows. */
+export const SWITCH_ITEM = "rounded-[calc(var(--curv-control-radius)-2px)]";
+
 /** Where the words scroll, the open one is in view when the page opens. */
 export function useOpenWordInView(track: React.RefObject<HTMLElement | null>, look: SegmentedLook) {
   React.useEffect(() => {
@@ -74,7 +77,7 @@ export interface SegmentedControlProps {
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
-  /** `default` = the h-9 (36px) toolbar band; `sm` = h-8 (32px) card header. */
+  /** `default` = as high as the controls beside it; `sm` = 32, in a card's header. */
   size?: "sm" | "default";
   /**
    * `words`: a line under the open word, for words with counts that filter the list under them. By itself so in the `view`
@@ -112,12 +115,10 @@ export function SegmentedControl({
       disabled={disabled}
       aria-label={ariaLabel}
       className={cn(
-        // Fixed height on the track (border-box) so the whole control lands on
-        // the toolbar band; `items-stretch` makes each segment fill it. The doc
-        // names segmented toggles as h-9 controls (design-system.md → Control
-        // height), so a default SegmentedControl aligns with Select/Button.
-        words ? WORDS.track : "inline-flex items-stretch gap-0.5 rounded-md border border-input bg-muted p-0.5",
-        size === "sm" ? "h-11 sm:h-8" : "h-11 sm:h-9",
+        // Fixed height on the track (border-box), the one of the controls beside it;
+        // `items-stretch` makes each segment fill it.
+        words ? WORDS.track : cn("curv-control inline-flex items-stretch gap-0.5 border border-input bg-muted p-0.5", size === "sm" ? "rounded-md" : "rounded-[var(--curv-control-radius)]"),
+        size === "sm" ? "h-11 sm:h-8" : "h-11 sm:h-[var(--curv-control-height)]",
         disabled && "opacity-50",
         className,
       )}
@@ -135,7 +136,8 @@ export function SegmentedControl({
                   // A switch that fills a phone's row gives each option its share of it.
                   // A finger gets the whole height of the track.
                   "max-sm:relative max-sm:before:absolute max-sm:before:inset-x-0 max-sm:before:-inset-y-[3px]",
-                  "group inline-flex select-none items-center justify-center gap-1.5 rounded-sm px-3 font-medium outline-none transition-colors max-sm:grow",
+                  "group inline-flex select-none items-center justify-center gap-1.5 px-3 font-medium outline-none transition-colors max-sm:grow",
+                  size === "sm" ? "rounded-sm" : SWITCH_ITEM,
                   "text-muted-foreground hover:text-foreground",
                   "data-[checked]:bg-card data-[checked]:text-foreground data-[checked]:shadow-sm",
                   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0",

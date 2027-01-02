@@ -14,6 +14,7 @@ import {
   HighlightDemo,
 } from "./number-demos";
 import { AxisTopDemo, BreakdownColumnsDemo, CountStripDemo, FixedLineDemo, NamedLinesDemo, OwnPartDemo, OwnScaleDemo, RankDemo, SmallLossDemo, TestDaysDemo, TrendDemo, TwoColumnsDemo } from "./series-demos";
+import { ControlSizesDemo } from "./control-size-demo";
 import { ListPageDemo, PicturesDemo, WordsAndSwitchDemo } from "./list-demos";
 import { DayControls, ListControls, MonthControls, NavControls, WordFilter } from "./control-demos";
 import { GridBoardDemo, RowsDemo, ViewLinksDemo, ViewsDemo } from "./view-demos";
@@ -1979,6 +1980,7 @@ const byPo = (line) => line.po;
 />`,
     demos: [
       { title: "Months", canvas: "plain", render: () => <MonthControls /> },
+      { title: "Every control in a row, and the fields of a form", canvas: "plain", render: () => <ControlSizesDemo /> },
       { title: "Over a list, under the page's tabs", canvas: "plain", render: () => <ListPageDemo /> },
       { title: "Days", canvas: "plain", render: () => <DayControls /> },
       { title: "Pages in the row", canvas: "plain", render: () => <NavControls /> },

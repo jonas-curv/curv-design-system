@@ -13,7 +13,7 @@ import { Input } from "./input";
 import { Menu, MenuItem, MenuRadioGroup, MenuRadioItem } from "./menu";
 import { RowElement, RowPanel } from "./row-panel";
 import { AFTER_CHOSEN, LONG_LIST, OptionMark, useChosenFirst, type OptionPicture } from "./option-mark";
-import { SegmentedControl, useOpenWordInView, useSegmentedLook, ViewPlace, WORDS, type SegmentedLook } from "./segmented-control";
+import { SegmentedControl, SWITCH_ITEM, useOpenWordInView, useSegmentedLook, ViewPlace, WORDS, type SegmentedLook } from "./segmented-control";
 import { Tooltip } from "./tooltip";
 import { useBelowTablet, useHydrated, usePhone } from "../lib/use-phone";
 import { useAppLink } from "../lib/app-link";
@@ -304,7 +304,7 @@ export function ControlRow({ title, lead, search, period, filter, compare, more,
   );
   return (
     <RowElement.Provider value={row}>
-    <div ref={row} className={cn("curv-row flex w-full min-w-0 min-h-9 flex-wrap items-center gap-2", className)}>
+    <div ref={row} className={cn("curv-row curv-controls flex w-full min-w-0 min-h-9 sm:min-h-[var(--curv-control-height)] flex-wrap items-center gap-2", className)}>
       {title != null && title !== "" && <h1 className="sr-only">{title}</h1>}
       {lead && <div className={cn("min-w-0 max-w-full max-sm:order-first max-sm:w-full", fill)}>{lead}</div>}
       {search && <div className="flex shrink-0 max-sm:order-1 max-sm:has-[:focus]:w-full max-sm:has-[[data-filled]]:w-full">{search}</div>}
@@ -392,7 +392,7 @@ function StepArrow({ side, step, busy }: { side: "left" | "right"; step: PeriodS
       aria-label={step.label}
       aria-disabled={off || undefined}
       onClick={() => !off && step.onStep?.()}
-      className="inline-flex h-full w-11 min-w-7 shrink-[999] items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-disabled:opacity-40 aria-disabled:hover:text-muted-foreground sm:w-8 sm:shrink-0"
+      className="inline-flex h-full w-11 min-w-7 shrink-[999] items-center justify-center rounded-[var(--curv-control-radius)] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-disabled:opacity-40 aria-disabled:hover:text-muted-foreground sm:w-8 sm:shrink-0"
     >
       <Glyph name={side} />
     </button>
@@ -405,7 +405,7 @@ export function PeriodStepper({ "aria-label": ariaLabel = "Period", label, previ
   const bar = React.useRef<HTMLDivElement>(null);
   const text = "min-w-0 flex-1 truncate text-center text-body font-medium tabular-nums";
   return (
-    <div ref={bar} role="group" aria-label={ariaLabel} aria-busy={busy || undefined} className={cn("inline-flex h-11 items-center rounded-md border border-input bg-card sm:h-9", className)}>
+    <div ref={bar} role="group" aria-label={ariaLabel} aria-busy={busy || undefined} className={cn("curv-control inline-flex h-11 items-center rounded-[var(--curv-control-radius)] border border-input bg-card sm:h-[var(--curv-control-height)]", className)}>
       <StepArrow side="left" step={previous} busy={busy} />
       {children == null ? (
         <span aria-live="polite" className={cn(text, "px-1")}>
@@ -913,7 +913,7 @@ export function FilterTags({ groups, value, onValueChange }: FilterTagsProps) {
         // Nothing picked where the page opens on a choice: everything shows.
         const text = !picked.some(Boolean) ? "All" : g.range ? rangeText(g.range, picked) : names.length > 2 ? `${names.slice(0, 2).join(", ")} +${names.length - 2}` : names.join(", ");
         return (
-          <span key={g.key} title={!g.range && names.length > 2 ? names.join(", ") : undefined} className="inline-flex h-11 max-w-full items-center rounded-md bg-muted pl-3 text-body sm:h-9 sm:max-w-80">
+          <span key={g.key} title={!g.range && names.length > 2 ? names.join(", ") : undefined} className="inline-flex h-11 max-w-full items-center rounded-md bg-muted pl-3 text-body sm:h-[var(--curv-tag-height)] sm:max-w-80">
             <span className="mr-1.5 shrink-0 text-muted-foreground">{g.label}</span>
             <span className="min-w-0 truncate font-medium">{text}</span>
             <button type="button" aria-label={`Remove ${g.label} filter`} onClick={() => onValueChange({ ...value, [g.key]: cleared(g) })} className="grid h-full w-9 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:w-8">
@@ -1144,7 +1144,7 @@ export function SegmentedNav({ items, "aria-label": ariaLabel, look: asked, rend
   const track = React.useRef<HTMLElement>(null);
   useOpenWordInView(track, look);
   return (
-    <nav ref={track} data-look={words ? "words" : undefined} aria-label={ariaLabel} className={cn("h-11 sm:h-9", words ? WORDS.track : "inline-flex max-w-full items-stretch gap-0.5 overflow-x-auto rounded-md border border-input bg-muted p-0.5 [scrollbar-width:none]", className)}>
+    <nav ref={track} data-look={words ? "words" : undefined} aria-label={ariaLabel} className={cn("h-11 sm:h-[var(--curv-control-height)]", words ? WORDS.track : "curv-control inline-flex max-w-full items-stretch gap-0.5 overflow-x-auto rounded-[var(--curv-control-radius)] border border-input bg-muted p-0.5 [scrollbar-width:none]", className)}>
       {items.map(({ href, label, active, count, title, onClick }) => {
         const counted = count == null ? null : <span className={words ? WORDS.count : "text-caption tabular-nums text-muted-foreground"}>{count.toLocaleString("en-US")}</span>;
         const props = {
@@ -1157,7 +1157,8 @@ export function SegmentedNav({ items, "aria-label": ariaLabel, look: asked, rend
             : cn(
                 // A finger gets the height of the track.
                 "max-sm:relative max-sm:before:absolute max-sm:before:inset-x-0 max-sm:before:-inset-y-0.5",
-                "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-3 text-body max-sm:grow font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap px-3 text-body max-sm:grow font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                SWITCH_ITEM,
                 active ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
               ),
           children: words ? (
@@ -1246,7 +1247,7 @@ export function StatusNote({ children, caution = true, hint, action, className }
     </span>
   );
   return (
-    <p role="status" className={cn("flex min-h-9 items-center gap-2 text-body text-muted-foreground", className)}>
+    <p role="status" className={cn("flex min-h-9 items-center gap-2 text-body text-muted-foreground sm:min-h-[var(--curv-control-height)]", className)}>
       {caution && <span aria-hidden className="size-2 shrink-0 rounded-full bg-data-5" />}
       {hint ? <Tooltip content={hint} tap>{text}</Tooltip> : text}
       {hint && <span className="sr-only">{hint}</span>}

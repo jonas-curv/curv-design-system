@@ -181,7 +181,7 @@ off-colour, or with a hand-rolled `bg-neutral-100` shell.*
    If a shared component *almost* fits, **improve the shared component** — don't
    fork a private copy. **If the system genuinely has nothing that fits, you may
    build a new component — but it joins the language, it doesn't start a dialect:**
-   built from the tokens, the `h-9` rhythm, concentric radius, `shadow-card`, and
+   built from the tokens, the shared control size, concentric radius, `shadow-card`, and
    the taste rules, so a stranger can't tell it wasn't in the package. Treat it as
    a chance to *simplify* — cut clutter, drop what doesn't drive a decision, make
    it easier for the user, not just fill the gap. If the pattern recurs, promote it
@@ -215,16 +215,17 @@ off-colour, or with a hand-rolled `bg-neutral-100` shell.*
 ## Corners (four, lint-checked)
 
 `rounded-sm` (8: inside a segmented track, a 28 control in a row, menu rows),
-`rounded-md` (10: buttons, fields, tracks), `rounded-lg` (12: cards and floating
+`rounded-md` (10: fields of a form; controls are 8 from 640 up, in the parts), `rounded-lg` (12: cards and floating
 surfaces), `rounded-full` (pills, dots, avatars, count badges). Nothing else on
 staff pages. Keep nested corners concentric (outer = inner + padding).
 
 ## Polish details (the unseen correctness)
 
 - **Fixed control heights — never padding-derived.** Every control gets an
-  *explicit* height so a row aligns by rule, not by luck: controls **`h-9`
-  (36)** — search inputs, filter buttons, triggers, primary buttons, the control
-  row; small controls and sidebar rows **`h-8` (32)**; in-table controls
+  *explicit* height so a row aligns by rule, not by luck: buttons, and
+  the search, filters, selects, dates and switches in a row over a page, **32**
+  (`--curv-control-height`, already in the parts: never write it in a page); fields of a
+  form **36** (`--curv-field-height`); small controls and sidebar rows **`h-8` (32)**; in-table controls
   **`h-7` (28)**; table rows and touch targets **`h-11` (44)**; the page tab bar
   is 48. A control
   whose height comes from `py-*` + text is the classic source of 1–2px
@@ -312,8 +313,8 @@ remove until it breaks, then add the one thing back:
   job — if `shadow-card` already conveys the surface, the border is noise.
 - **Progressive disclosure.** Hide advanced or rare controls behind a menu or a
   reveal; the common path stays clean.
-- **One control row.** Filters/toolbar controls share one height (`h-9`) and one
-  shape (`rounded-md border border-input bg-card`); Export sits rightmost.
+- **One control row.** Filters/toolbar controls share one height (32) and one
+  shape (the parts do it; `curv-controls` on a row of your own); Export sits rightmost.
 
 When unsure whether something earns its place, remove it and see if anyone misses it.
 

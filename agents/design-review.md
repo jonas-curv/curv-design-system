@@ -47,7 +47,7 @@ doesn't scan).
   don't encode real structure. Two things competing for "most important."
 - **Radius / elevation / spacing drift.** Panels using borders where the system
   uses `shadow-card`; off-scale spacing (not the 4px grid); control rows whose
-  heights or shapes don't match (`h-9 rounded-md border border-input bg-card`).
+  heights or shapes don't match (32 in a row over a page, 36 in a form, both from the parts).
 - **Reporting-standard violations** (if the diff touches reports): control order
   (scope → date → comparison → Options), Export rightmost, dates evaluated in
   `REPORTING_TZ`, no moved numbers.

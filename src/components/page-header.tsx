@@ -38,7 +38,7 @@ export function PageHeader({ title, eyebrow, count, badge, description, actions,
         </div>
         {description && <p className="mt-1 max-w-2xl text-body text-muted-foreground text-pretty">{description}</p>}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="curv-controls flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
@@ -47,8 +47,8 @@ export function PageHeader({ title, eyebrow, count, badge, description, actions,
  * PageToolbar: how an INDEX page opens. The sidebar already says where you are,
  * so the page name is a visually hidden <h1> for screen readers, and the page
  * starts on ONE control row: views (segmented) · search · filter on the left,
- * columns · Export · the primary action on the right. Every control is 36 tall
- * (`h-9`), 8 apart; the row wraps on a narrow window. Leave 16 (`mt-4`) between
+ * columns · Export · the primary action on the right. Every control is 32 tall
+ * (`--curv-control-height`), 8 apart; the row wraps on a narrow window. Leave 16 (`mt-4`) between
  * it and the content.
  *
  *   <PageToolbar
@@ -69,7 +69,7 @@ export interface PageToolbarProps {
 
 export function PageToolbar({ title, controls, actions, className }: PageToolbarProps) {
   return (
-    <div className={cn("flex min-h-9 flex-wrap items-center gap-2", className)}>
+    <div className={cn("curv-controls flex min-h-[var(--curv-control-height)] flex-wrap items-center gap-2", className)}>
       <h1 className="sr-only">{title}</h1>
       {controls && <div className="flex min-w-0 flex-wrap items-center gap-2">{controls}</div>}
       {actions && <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>}

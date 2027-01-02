@@ -570,7 +570,7 @@ const rules = {
     description: "Disallow corners off the 8, 10, 12 and full set.",
     messageId: "noOddRadius",
     message:
-      '"{{token}}" is not a corner we use: {{suggestion}}. Cards and floating surfaces are rounded-lg, buttons and fields rounded-md, rows and segments rounded-sm, pills rounded-full.',
+      '"{{token}}" is not a corner we use: {{suggestion}}. Cards and floating surfaces are rounded-lg, fields rounded-md, buttons, rows and segments rounded-sm, pills rounded-full.',
     test: (base) => {
       const suggestion = radiusSuggestion(base.replace(/^!|!$/g, ""));
       return suggestion ? { suggestion } : null;

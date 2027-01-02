@@ -236,7 +236,8 @@ export function NeedsYouRow({ item, linkAs, onFollow, onDecided }: NeedsYouRowPr
             cancel();
           }}
         >
-          <Input autoFocus value={reason} onChange={(event) => setReason(event.target.value)} readOnly={saving} maxLength={500} placeholder="Reason" aria-label={`Reason to ${asking.label.toLowerCase()}: ${about}`} className="h-8 min-w-0 flex-1 max-sm:h-11 max-sm:basis-full" />
+          <Input autoFocus value={reason} onChange={(event) => setReason(event.target.value)} readOnly={saving} maxLength={500} placeholder="Reason" aria-label={`Reason to ${asking.label.toLowerCase()}: ${about}`} // As high as the buttons beside it: 28, and 36 for a finger. On a phone it has a line of its own.
+            className="min-w-0 flex-1 [--curv-field-height:1.75rem] max-sm:basis-full sm:rounded-sm [@media(hover:none)]:[--curv-field-height:2.25rem]" />
           <InboxRowButton about={about} onClick={cancel}>Cancel</InboxRowButton>
           <InboxRowButton about={about} primary busy={saving || !reason.trim()} submit>{asking.label}</InboxRowButton>
         </form>

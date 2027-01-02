@@ -187,7 +187,7 @@ test('PageToolbar: a hidden h1 and ONE wrapping control row, controls left, acti
   const html = render(ds.PageToolbar, { title: 'Deals', controls: h('span', null, 'views'), actions: h('span', null, 'New deal') });
   assert.match(html, /<h1 class="sr-only">Deals<\/h1>/);
   const row = classOf(html, 'div');
-  for (const cls of ['flex', 'flex-wrap', 'items-center', 'gap-2', 'min-h-9']) assert.ok(row.split(' ').includes(cls), cls);
+  for (const cls of ['flex', 'flex-wrap', 'items-center', 'gap-2', 'min-h-[var(--curv-control-height)]', 'curv-controls']) assert.ok(row.split(' ').includes(cls), cls);
   assert.match(html, /<div class="ml-auto flex flex-wrap items-center gap-2"><span>New deal<\/span><\/div>/);
   assert.ok(html.indexOf('views') < html.indexOf('New deal'));
 });

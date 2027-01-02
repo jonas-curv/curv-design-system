@@ -411,7 +411,7 @@ row already says where you are. It opens on **ONE control row**, `PageToolbar`:
 
     views (SegmentedControl) · search (Input, w-60) · filter · sort · ─ spacer ─ · columns · Export · primary action
 
-Every control is 36 tall (`h-9`), 8 apart (`gap-2`); the row stays one row down to a
+Every control is 32 tall (`--curv-control-height`), 8 apart (`gap-2`); the row stays one row down to a
 1280 window; the primary action is last. `PageToolbar` renders a visually hidden
 `<h1>` with the page name for screen readers. The content starts 16 below the
 row (`mt-4`). Counts live in the table footer, not next to a title.
@@ -550,14 +550,16 @@ card is never nested in a card.
 
 | Height | Class  | What |
 | ------ | ------ | ---- |
-| 36     | `h-9`  | Controls: buttons, inputs, selects, segmented toggles, the search, the control row |
+| 36     | `--curv-field-height`  | Fields of a form |
+| 32     | `--curv-control-height` | Controls: buttons, and the filters, their tags, selects, dates, search and switches in a row over a page |
 | 32     | `h-8`  | Small controls, sidebar rows |
 | 28     | `h-7`  | In-table controls |
 | 44     | `h-11` | Table rows, touch targets, phone tabs |
 | 48     | (`Tabs`) | The page tab bar, including its hairline, from `md` |
 
 The space steps are 4, 8, 12, 16, 24 (`curv/no-odd-spacing` names the nearest).
-A page toolbar's controls are 36, a card header's 32, a table row's 28.
+A page toolbar's controls and a card header's are 32, a table row's 28. The size of a control is set
+once, in `theme.css`; a page never writes it.
 
 Popovers/menus are generously sized — `text-body` rows at `py-2`, not cramped
 `text-xs` at `py-1`.
@@ -588,7 +590,7 @@ fractional opacity for genuine subtlety.
 | Class | Px | What |
 | ----- | -- | ---- |
 | `rounded-sm` | 8 | Inside a segmented track, a 28 control in a row, menu rows |
-| `rounded-md` | 10 | Buttons, fields, selects, segmented tracks |
+| `rounded-md` | 10 | Fields of a form, a chart switch, a filter tag, and every control on a phone. From 640 a control is 8 (`--curv-control-radius`) |
 | `rounded-lg` | 12 | Cards, and floating surfaces (popover, menu, dialog, sheet) |
 | `rounded-full` | | Pills, dots, avatars, count badges |
 
@@ -669,7 +671,7 @@ against the real screen, not speculatively — and document its recipe here. Unt
 then, "no breadcrumbs" is the decision, on the record.
 
 **Toolbar controls** are visually uniform: every filter trigger, dropdown,
-and the date picker share `h-9 rounded-md border border-input bg-card`
+and the date picker share one height (`--curv-control-height`), one corner and `border border-input bg-card`
 (white fill) so the row reads as one set. Don't mix filled and unfilled
 triggers in the same row.
 
@@ -1424,8 +1426,7 @@ Different section = page tab → top.
 When the control-selection rule says "dropdown," it's a base-ui `Menu`, styled
 one way so every dropdown in the app matches (never a native `<select>`):
 
-- **Trigger** — the shared toolbar chrome: `h-9 rounded-md border border-input
-  bg-card px-3 text-body font-medium`, a trailing muted `ChevronDown` (14px),
+- **Trigger** — the shared toolbar chrome, a `Button variant="outline"`, a trailing muted `ChevronDown` (14px),
   `data-[popup-open]:bg-accent`. A compact `h-8` variant is fine inside a card
   header — keep the border + chevron.
 - **Popup** — `z-50 min-w-[180px] rounded-lg border border-border bg-popover
@@ -1517,7 +1518,7 @@ menus/tooltips are origin-aware and ~150ms; the modal is ~200ms from center;
 exits are faster than entries; `motion-safe:` gates every transform so
 reduced-motion keeps the fade and drops the movement. A card, tile or row
 that can be pressed gets a little smaller while it is (`.curv-press`, `theme.css`): 0.98,
-a wide row 0.99, and nothing with reduced motion.
+a wide row 0.99, a `Button` 0.97, and nothing with reduced motion.
 
 ## Components to reuse (don't hand-roll)
 
@@ -1528,7 +1529,7 @@ control, scan this list; after building a new shared component, add it here**
 **When the system genuinely has nothing — building new.** If no shared component
 fits and improving one won't either, you may build a new component. Three
 non-negotiables: (1) **it joins the language, it doesn't start a dialect** — built
-from the tokens, the `h-9` control rhythm, the four corners, `shadow-card`
+from the tokens, the shared control size, the four corners, `shadow-card`
 elevation, and every taste rule in this doc, so a stranger can't tell it wasn't in
 the package; (2) **it earns its shape by simplifying** — a bespoke component is a
 chance to do *better* than what it replaces: cut clutter, drop anything that
