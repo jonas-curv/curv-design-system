@@ -5,6 +5,7 @@ export { Card, type CardProps } from "./components/card";
 export { Button, buttonClasses, type ButtonProps } from "./components/button";
 export { Avatar, AvatarGroup, type AvatarProps, type AvatarGroupProps } from "./components/avatar";
 export { ChannelMark, type ChannelMarkProps, type Channel } from "./components/channel-mark";
+export { BrandMark, type BrandMarkProps, type OptionPicture } from "./components/option-mark";
 export { NameCell, type NameCellProps } from "./components/name-cell";
 export { TopicIcon, TopicPerson, type TopicIconProps, type TopicPersonProps } from "./components/topic-icon";
 export { TOPICS, topicLook, type Topic, type TopicState, type TopicTone } from "./lib/topics";
@@ -183,6 +184,7 @@ export {
   SegmentedControl,
   type SegmentedControlProps,
   type SegmentedItem,
+  type SegmentedLook,
 } from "./components/segmented-control";
 export { Tabs, type TabsProps, type TabItem } from "./components/tabs";
 export { Field, type FieldProps } from "./components/field";
@@ -203,6 +205,18 @@ export { TopBar, type TopBarProps } from "./components/shell/top-bar";
 export { Wordmark, type WordmarkProps } from "./components/shell/wordmark";
 export { ThemeToggle, type ThemeToggleProps } from "./components/shell/theme-toggle";
 export { AccountMenu, AccountMenuItem, type AccountMenuProps, type AccountMenuItemProps } from "./components/shell/account-menu";
+export {
+  NeedsYouList,
+  NeedsYouMeta,
+  NeedsYouRow,
+  waitingAge,
+  type NeedsYouAction,
+  type NeedsYouFacts,
+  type NeedsYouItem,
+  type NeedsYouListProps,
+  type NeedsYouNotice,
+  type NeedsYouRowProps,
+} from "./components/shell/needs-you";
 export { NotificationBell, NotificationInbox, type NotificationBellProps, type NotificationInboxProps, type NotificationItem } from "./components/shell/notification-bell";
 export {
   InboxButton,
@@ -211,12 +225,14 @@ export {
   InboxFrame,
   InboxLinks,
   InboxRow,
+  InboxRowButton,
   InboxSection,
   InboxSectionAction,
   inboxLabel,
   type InboxButtonProps,
   type InboxFrameProps,
   type InboxLink,
+  type InboxRowButtonProps,
   type InboxRowProps,
   type InboxSectionProps,
 } from "./components/shell/inbox";

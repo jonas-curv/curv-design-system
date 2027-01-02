@@ -85,6 +85,13 @@ export interface DataTableColumn<Row> {
    * behind a name. Not in the Columns picker or on phone cards.
    */
   exportOnly?: boolean;
+  /**
+   * The row's buttons: shown while the row is pointed at or holds the keyboard's
+   * focus, and always on a touch screen. The column keeps its width, so nothing
+   * else in the row moves. Only for what `render` already draws: never a status,
+   * an amount or anything to read.
+   */
+  showOnHover?: boolean;
   className?: string;
 }
 
@@ -207,13 +214,22 @@ export interface DataTableProps<Row> {
   bulkActions?: React.ReactNode | ((rows: Row[], context: DataTableBulkContext) => React.ReactNode);
 
   /**
-   * A totals row, sticky at the bottom of the scroll area, over the rows in
+   * A totals row, always in sight while the rows scroll (`totalsAt`), over the rows in
    * view (search, filters and tabs applied). Per column key: `"sum"`, or a
    * function of the rows. "Total" sits in the first text column without a total.
    * Give totalled columns a `type` (or `format`) so the total reads like its cells.
    */
   totals?: Partial<Record<string, TotalSpec<Row>>>;
   totalsLabel?: string;
+  /**
+   * Where the total stands. `auto` (default): right under the headings once the
+   * list is long (more than 15 rows before search and filters), otherwise at the
+   * bottom, and at the bottom for a `rowCap` preview. It stays on top while a
+   * search makes the list shorter. Pass `"top"` for a list that loads as it
+   * scrolls, with a total of every row from the server (`totals={{ amount: () => total }}`),
+   * never of the rows loaded so far. Pass `"bottom"` for a statement.
+   */
+  totalsAt?: "auto" | "top" | "bottom";
 
   rowHeight?: number;
   maxHeight?: number | string;

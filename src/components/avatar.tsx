@@ -26,9 +26,11 @@ export interface AvatarProps {
   src?: string;
   size?: keyof typeof SIZES;
   className?: string;
+  /** `lazy` in a long list: a photo loads when its row comes near. */
+  loading?: "lazy";
 }
 
-export function Avatar({ name, src, size = "md", className }: AvatarProps) {
+export function Avatar({ name, src, size = "md", className, loading }: AvatarProps) {
   // A broken or expired photo URL falls back to initials; a new src gets a fresh try.
   const [failed, setFailed] = React.useState<string | null>(null);
   const showImage = Boolean(src) && failed !== src;
@@ -46,6 +48,7 @@ export function Avatar({ name, src, size = "md", className }: AvatarProps) {
         <img
           src={src}
           alt={name}
+          loading={loading}
           referrerPolicy="no-referrer"
           onError={() => setFailed(src ?? null)}
           className="size-full object-cover"

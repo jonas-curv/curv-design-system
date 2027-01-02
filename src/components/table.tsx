@@ -197,9 +197,11 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(({ 
     data-state={selected ? "selected" : undefined}
     data-identity={identity === false ? "false" : undefined}
     aria-selected={selected}
+    data-press={props.onClick ? "row" : undefined}
     className={cn(
       "border-b border-border align-middle transition-colors",
       "[tbody>&:not([data-state=selected])]:hover:bg-accent/30 data-[state=selected]:bg-accent/50",
+      props.onClick && "curv-press",
       className,
     )}
     {...props}
@@ -375,6 +377,11 @@ export interface TableCellProps extends Omit<React.TdHTMLAttributes<HTMLTableCel
    * column. Default: the table's `identityColumn` decides.
    */
   identity?: boolean;
+  /**
+   * The row's buttons: shown while the row is pointed at or holds the keyboard's focus, and always on a touch screen.
+   * They keep their place, so the other columns never move. Not for a status, an amount or anything to read.
+   */
+  showOnHover?: boolean;
 }
 
 /**
@@ -383,7 +390,7 @@ export interface TableCellProps extends Omit<React.TdHTMLAttributes<HTMLTableCel
  * alignment comes from its row.
  */
 export const TableCell = React.forwardRef<HTMLTableCellElement, TableCellProps>(
-  ({ className, align, numeric = false, priority, sticky, identity, ...props }, ref) => {
+  ({ className, align, numeric = false, priority, sticky, identity, showOnHover = false, children, ...props }, ref) => {
     const right = numeric || align === "right";
     const side = stickySide(sticky);
     return (
@@ -404,7 +411,9 @@ export const TableCell = React.forwardRef<HTMLTableCellElement, TableCellProps>(
           className,
         )}
         {...props}
-      />
+      >
+        {showOnHover ? <div className="curv-on-hover">{children}</div> : children}
+      </td>
     );
   },
 );

@@ -3,16 +3,18 @@
 import * as React from "react";
 import { Combobox as C } from "@base-ui/react/combobox";
 import { cn } from "../lib/cn";
+import { AFTER_CHOSEN, chosenFirst as order, OptionMark, type OptionPicture } from "./option-mark";
 
 /**
  * MultiSelect — pick several options (the Linear filter pattern, on base-ui
  * combobox). A button trigger shows the selection (first labels + "+N" and a
  * count badge); the popover has a search box and a checkable, keyboard-navigable
- * list that stays open while you toggle. For a single choice use <Select>.
+ * list that stays open while you toggle. What was picked when it opened stands first,
+ * above a thin line. For a single choice use <Select>.
  *
  * <MultiSelect items={brands} value={sel} onValueChange={setSel} placeholder="All brands" />
  */
-export interface MultiSelectOption {
+export interface MultiSelectOption extends OptionPicture {
   value: string;
   label: string;
 }
@@ -28,6 +30,8 @@ export interface MultiSelectProps {
   id?: string;
   disabled?: boolean;
   className?: string;
+  /** What was picked when the list opened stands first, above a thin line. Default true: `false` where the order says something (months, sizes). */
+  chosenFirst?: boolean;
 }
 
 export function MultiSelect({
@@ -40,6 +44,7 @@ export function MultiSelect({
   id,
   disabled,
   className,
+  chosenFirst = true,
 }: MultiSelectProps) {
   const [internal, setInternal] = React.useState<string[]>(defaultValue ?? []);
   const selectedVals = value ?? internal;
@@ -47,6 +52,9 @@ export function MultiSelect({
     () => items.filter((o) => selectedVals.includes(o.value)),
     [items, selectedVals],
   );
+  // Set when the list opens, never while someone ticks.
+  const [opened, setOpened] = React.useState<string[] | null>(null);
+  const list = React.useMemo(() => order(items, chosenFirst ? opened : null), [items, opened, chosenFirst]);
   const commit = (opts: MultiSelectOption[]) => {
     const next = opts.map((o) => o.value);
     if (value === undefined) setInternal(next);
@@ -56,7 +64,8 @@ export function MultiSelect({
   return (
     <C.Root
       multiple
-      items={items}
+      items={list.options}
+      onOpenChange={(open) => open && setOpened(selectedVals)}
       value={selectedOptions}
       onValueChange={(opts) => commit(opts as MultiSelectOption[])}
       itemToStringLabel={(o: MultiSelectOption) => o.label}
@@ -114,7 +123,8 @@ export function MultiSelect({
                 <C.Item
                   key={item.value}
                   value={item}
-                  className="flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 max-sm:min-h-11 outline-none transition-colors data-[highlighted]:bg-accent"
+                  data-first={list.isFirst(item.value) ? "" : undefined}
+                  className={cn(AFTER_CHOSEN, "flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 max-sm:min-h-11 outline-none transition-colors data-[highlighted]:bg-accent")}
                 >
                   {/* always-visible checkbox that fills when selected */}
                   <span className="grid size-4 shrink-0 place-items-center rounded-[4px] border border-input">
@@ -124,6 +134,7 @@ export function MultiSelect({
                       </svg>
                     </C.ItemIndicator>
                   </span>
+                  <OptionMark name={item.label} photo={item.photo} logo={item.logo} color={item.color} />
                   <span className="truncate">{item.label}</span>
                 </C.Item>
               )}

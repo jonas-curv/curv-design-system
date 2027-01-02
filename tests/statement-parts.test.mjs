@@ -996,7 +996,7 @@ test('a long filter list narrows by name, and what is picked is counted over all
   await open();
   assert.ok(document.activeElement === field(), 'ready to type in');
   assert.equal(field().getAttribute('aria-label'), 'Search products');
-  assert.deepEqual(lines(), ['Berry Pop', 'Blue Raspberry', 'Lemon Ice']);
+  assert.deepEqual(lines(), ['Lemon Ice', 'Berry Pop', 'Blue Raspberry'], 'what is picked stands first');
   await type('BERRY');
   assert.deepEqual(lines(), ['Berry Pop', 'Blue Raspberry']);
   await click([...document.querySelectorAll('[role=checkbox]')][0]);

@@ -505,9 +505,17 @@ uses `NotificationBell`, or the parts below it when its rows do more.
   small blue dot with no number.
 - **Two sections**: "Needs you", then "FYI" with "Clear" beside its title. Clear never
   touches what needs the viewer.
-- **A row**: topic icon or person, title, one muted line. Under "Needs you" it has one
+- **A row**: topic icon or person, title, one muted line. Under "Needs you" it has its
   button (Review, Sign, Open). Under "FYI" it has its age, which gives its place to Save
   and Done on hover, focus and touch.
+- **An approval is one row, the same in every OS**: an item with a `kind`. Who or what, then
+  "Bill · INV-204 · $12,400 · 3d": kind, detail, amount, wait. The detail is cut first, the amount
+  and the wait never. Longest wait first; from 7 days the wait is red.
+- **Decide in the row only where that decision already exists** (`actions`). **Money never has
+  one**: it has Review, which opens its own last screen.
+- **A queue that did not load is named** in the list with Retry (`needsNotices`), and nothing
+  says "All clear". Where approvals are decided somewhere else, `partial` makes empty "Nothing new".
+- **On a phone** the same rows stand on Home under the figures (`NeedsYouList`).
 - **The filter is the one control beside the title.** Inbox, Saved and Done are tabs, for
   an app that keeps them.
 - **The links are always in view** under the list, in this order: What's new, Changelog,
@@ -517,8 +525,8 @@ uses `NotificationBell`, or the parts below it when its rows do more.
 - **Cleared is kept.** `done` adds a Done tab, and a row someone opened or cleared goes there.
   An app that cannot keep rows leaves them in the list as read.
 - **Several of one kind at once** are one row with their number (`items`). It opens in place.
-- **A count of work that lives elsewhere** ("3 approvals waiting") is one row that leaves when the
-  work does (`stays`), never a copy of the list.
+- **A count of work the app cannot list** ("3 approvals waiting") is one row that leaves when the
+  work does (`stays`). Where the app can read the queue, draw its rows.
 - **On a phone** the same inbox fills the sheet the app opens (`NotificationInbox` with `sheet`).
 
 ## Spacing & layout
@@ -618,19 +626,24 @@ hover:shadow-card-hover`). Canvas → gray column → white card.
    nav back by the tab padding, e.g. `-ml-3`), active marked with an
    **underline** (`after:-bottom-px after:h-0.5 after:bg-foreground`),
    inactive muted. Chrome/navigation — the Clerk/GitHub pattern.
-2. **Filter toggles within a view** — mutually-exclusive filters on the
-   current data (money-state All/Confirmed/To Collect, Collected/Posted
-   lens). Use the package **`SegmentedControl`** (a radiogroup — exactly-one-of-N
+2. **Toggles within a view**: one of a few ways to see the current data
+   (Summary/Monthly, Collected/Posted lens). Use the package **`SegmentedControl`** (a radiogroup — exactly-one-of-N
    + arrow-key selection) — never hand-roll the track, so every instance is
    identical. Recipe: a `bg-muted`
    track with `p-0.5` (2px) padding, `gap-0.5` (2px), `rounded-md`, and a
    1px `border-input`; the active segment is a raised `bg-card` pill,
    `rounded-sm`, `shadow-sm`, `font-medium`, inactive muted.
+3. **Words with counts over a list**: All 48, Open 12, Done 36. The same
+   `SegmentedControl` (same radiogroup, same keys) with `look="words"`: no track,
+   a 2px ink line close under the open word and its count. By itself so in the
+   `view` place of a `ControlRow` once an item has a `count`, and in
+   `DataTableViews`. See [Words or a switch](house-rules.md#words-or-a-switch).
 
 If it changes *what page-view you're looking at*, it's an underline bar. If
-it *filters the data in the current view*, it's segmented pills.
+it *changes how the current view is shown*, it's segmented pills. If it
+*filters the list, with counts*, it's words with a line.
 
-**These two are the only view-switching patterns we use** — no dropdown
+**These three are the only view-switching patterns we use** — no dropdown
 view-switchers, no secondary left rails. (Validated against Stripe / Vercel /
 Linear, which use underline tabs for a small fixed set of views and segmented
 pills for filtering; a dropdown-switcher only earns its keep for unbounded
@@ -769,8 +782,10 @@ standard look.
   range; Escape clears; the footer reads "3 of N selected". Ids come from
   `getRowId`. Reporting surfaces (the P&L) never get selection.
 - **Totals** (`totals={{ value: "sum" }}`, or a function of the rows): a 44 row
-  sticky at the bottom of the scroll area, `bg-muted border-t font-semibold`,
-  "Total" in the first text column. It sums the rows in view, so it follows
+  that stays in sight while the rows scroll, `bg-muted font-semibold`, "Total" in the
+  first text column. It stands at the bottom, and right under the headings once the
+  list is long: more than 15 rows before any search or filter (`totalsAt`). A list
+  that loads as it scrolls passes `totalsAt="top"` with the server's total. It sums the rows in view, so it follows
   search, filters and tabs. Give a totalled column a `type` (or `format`) so the
   total reads like its cells.
 - **Footer.** 36 (`h-9 px-4`), the row count in 12px muted ("8 deals", grouped
@@ -780,7 +795,7 @@ standard look.
   `EmptyState` inside the card, the header kept: one line, at most one action
   (`emptyLabel`, or your own `emptyState`).
 - **Toolbar.** By default it sits inside the card, above the header, as one
-  36px row: search · Filter · views (the `tabs`, a segmented control) ·
+  36px row: search · Filter · views (the `tabs`, words with a line) ·
   your `toolbarActions` · spacer · `summary` · Columns · Export. **On an index
   page the page owns ONE control row** (search · filter · views · spacer ·
   columns · Export · primary action) and the card shows no toolbar: wrap the
@@ -1500,7 +1515,9 @@ Per component:
 Motion (from the motion-system skill, encoded in the components): popovers/
 menus/tooltips are origin-aware and ~150ms; the modal is ~200ms from center;
 exits are faster than entries; `motion-safe:` gates every transform so
-reduced-motion keeps the fade and drops the movement.
+reduced-motion keeps the fade and drops the movement. A card, tile or row
+that can be pressed gets a little smaller while it is (`.curv-press`, `theme.css`): 0.98,
+a wide row 0.99, and nothing with reduced motion.
 
 ## Components to reuse (don't hand-roll)
 
@@ -1535,7 +1552,7 @@ system and add it below — the second copy is the signal to extract, never to f
 - **The bell**: `NotificationBell` (the whole thing, from plain data), `NotificationInbox`
   (what it opens, for a phone's sheet), or its parts
   for an app whose rows do more: `InboxButton`, `InboxFrame`, `InboxSection`,
-  `InboxRow`, `InboxLinks`, `InboxClear`. See *The bell*.
+  `InboxRow`, `InboxRowButton`, `InboxLinks`, `InboxClear`, and the approvals `NeedsYouList`, `NeedsYouRow`, `NeedsYouMeta`. See *The bell*.
 - **Navigation**: `Tabs` (view-navigation underline bar — see *Page tabs*),
   `CommandPalette` (⌘K).
 - **Overlays & feedback**: `Tooltip` / `TooltipProvider`, `Menu` / `MenuItem` /

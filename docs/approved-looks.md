@@ -7,7 +7,8 @@ Read this before you touch one of them, and before you "bring a page to the hous
 
 | Page | What is its own, and stays | What still follows the house rules |
 | --- | --- | --- |
-| Home, Curv OS and Consumer OS | One view on a laptop: the greeting, the month clock, the dark card, what needs you, then the lists, built from the [home kit](home.md). In Curv OS the dark card and the round buttons in the black bar stay on a phone. | Full figures, the words, text sizes, 44 high controls on a phone. |
+| Home, Curv OS and Consumer OS | One view on a laptop: the greeting, the month clock, the dark card, what needs you, then the lists, built from the [home kit](home.md). | Full figures, the words, text sizes, 44 high controls on a phone. |
+| Home on a phone, every app | The first card is dark. The figures come first, then what needs you. The icons in the black bar have no circles. | The same as on a laptop. |
 | Home, Customs OS | For leadership it is the Sales overview, the row below. | The same. |
 | Sales overview, Customs OS | Its layout, its order and its green chart. | How figures are written: in full. |
 | Forecast, Customs OS | The table on a laptop, and the heat map on the inputs under it. | The plan is a column beside the actual in its chart. |
