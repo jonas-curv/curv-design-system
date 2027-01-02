@@ -1196,3 +1196,23 @@ test('a filter button of the page\u2019s own leaves the comparison in the row, a
   assert.equal(byName(desk, 'Filter, 1 on'), undefined);
   assert.equal([...desk.querySelectorAll('[data-row-filter]')].length <= 1, true);
 });
+
+test('FilterMenu: past a dozen groups a phone lists them and opens one at a time', async () => {
+  narrow();
+  const groups = Array.from({ length: 13 }, (_, i) => ({ key: `g${i}`, label: `Group ${i}`, options: [{ value: 'a', label: `Choice ${i}` }] }));
+  const root = await mount(h(ds.FilterMenu, { groups, value: { g3: ['a'] }, onValueChange() {} }));
+  await act(async () => { root.querySelector('button').click(); });
+  await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
+  const dialog = () => document.querySelector('[role=dialog]');
+  const row = (key) => dialog().querySelector(`[data-group="${key}"]`);
+  assert.equal(dialog().querySelectorAll('[data-group]').length, 13);
+  assert.equal(row('g3').textContent, 'Group 31');
+  assert.doesNotMatch(dialog().textContent, /Choice/);
+  await act(async () => { row('g5').click(); });
+  assert.match(dialog().textContent, /Choice 5/);
+  assert.equal(dialog().querySelectorAll('[data-group]').length, 0);
+  const back = dialog().querySelector('[aria-label="Back to all filters, from Group 5"]');
+  assert.ok(document.activeElement === back);
+  await act(async () => { back.click(); });
+  assert.ok(document.activeElement === row('g5'), 'back on the row it came from');
+});
