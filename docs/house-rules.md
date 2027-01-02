@@ -13,14 +13,14 @@ in any app. Each one is a yes or a no when you check your own work.
 
 | Thing | Rule |
 | --- | --- |
-| Before you build | A change people will see is shown first: the whole screen today and the whole screen after, side by side, with real figures. Build it after the yes. |
+| Before you build | A change people will see is shown first: the whole screen today and the whole screen after, side by side, with real figures. Build it after the yes. Bringing a page to what this page already says needs no new yes. |
 | How much to change | The least that fixes it. People know these pages: refine lines, colors, the chart and the table, never move a page around. |
 | Words | No helper text, no color key, no labels on a chart, no "what changed" or insights line above the figures. Pointing at a thing says what it is. |
 | State of the data | No "Live", no "Source checks", no time. A page that is fine says nothing. A source that is late or failed is named, and the alert goes to whoever fixes it. |
 | Figures | In full everywhere but on a chart's axis. Few columns, and never two rows of figures where one row and a card on hover will do. |
-| Filters | The row keeps the filters people use most. Fold the rest into Filter. One Filter button that holds everything is a step too far. |
+| Filters | See [The control row](#the-control-row). One Filter button that holds everything is a step too far. |
 | Ask and Chat | A sidebar beside the page, never a floating button or panel over the figures. See [Sidebars](#sidebars). |
-| Colors | Blue first, gray second. A chart never needs more than that until it is split into its parts, and then the parts are shades of blue. |
+| Colors | Blue first, gray second. A chart never needs more than that until it is split into its parts. Channels then wear their own colors, everything else shades of blue. |
 
 ## What stays as it is
 
@@ -45,9 +45,9 @@ in any app. Each one is a yes or a no when you check your own work.
 | Card inset | 16 (`p-4`) |
 | Space is set once | The page frame owns the page sides, so a page never adds its own. A `Card` whose content brings its own inset gets `md:py-0`, or its top has twice the space of its sides. |
 | Page bar (tabs under the top bar) | 48 with its hairline, white. The first tab's label starts at 24, on the same line as the content. Active tab: `text-foreground` with a 2px underline in the same ink, never the brand color. Tabs and their counts only. No button, menu or switch shares this line, also not a "⋯ More". |
-| Controls over a list or board | One row right under the tabs, in this order: Board or List, search, date, filters, sort. The main action is always last, at the right end. |
+| Controls over a list or board | The same [control row](#the-control-row), right under the tabs. |
 | Sort and grouping | One menu. How a board is grouped sits above the sort choices, not in its own control. |
-| Same filter twice | A filter is on the row or inside Filter, never in both and never in neither. The row's own widths decide, in one place, and Filter lists what the row is not showing. Its count is what is on inside it, and each of those has a chip. |
+| Same filter twice | A filter has a button on the row or stands inside Filter, never both and never neither. `RowFilters` decides. |
 | Views menu | Only filters saved for that page's list. Never links to other pages, and never which tab opens first. |
 | Count beside a tab | A plain muted number (`font-normal text-muted-foreground`), no pill, no circle |
 | Main action of a table | At the right end of its toolbar, never alone on a row |
@@ -57,24 +57,54 @@ in any app. Each one is a yes or a no when you check your own work.
 | A button that changes its word while it works ("Posting…") | Keeps its width, so the button beside it never slides under the pointer. |
 | Table rows | 44, or 36 in dense finance grids. Header 36, `bg-muted`, `text-caption font-medium text-muted-foreground`. Cell padding 12, outer 16. |
 
+## The control row
+
+Picked by the owner on 2027-01-01, one standard for every page: a report, a list and a
+board. `ControlRow` puts everything in this order, so a page only fills the places.
+
+| Place | What | Part |
+| --- | --- | --- |
+| 1 | Search, always first at the left. A square until it is used. | `RowSearch` |
+| 2 | The dates, with an arrow at each side. Quick dates, two months and the comparison inside. | `DayPeriodStepper`, `MonthPeriodStepper` |
+| 3 | Filters. Up to three have a button each; with more, the two or three used most do, and the rest is in Filter. | `RowFilters` |
+| 4 | "vs Previous 30 days": the period before, last year, two years ago, custom, nothing. | `PeriodCompareMenu`, `MonthCompareMenu` |
+| 5 | What is on, as tags. Clear once there are two. | `FilterTags` |
+| Right | Views and quick filters with their counts (`SegmentedControl`), then less used buttons as icons, then the one black button. | `view`, `display`, `actions` |
+
+| Thing | Rule |
+| --- | --- |
+| A choice | Counts right away. No Apply button. |
+| Inside a filter menu | A search once the list is long. Up to four filters are tabs, more stand at the left with their choices at the right. Checkboxes are black. |
+| Picked days | Blue, one band, in every calendar. |
+| A custom comparison | As long as the dates on the page: one press on its first day is enough. |
+| A page without dates, or without a comparison | Leaves the place out. It never shows a control that does nothing there. |
+| On a phone | Search, the dates wide, and Filter as an icon in one line. Every menu opens from the bottom. |
+| Several rows chosen | The dark `SelectionBar` at the bottom of the screen. The table does not move. `DataTable` has it. |
+| A row opens | A panel from the right (`Drawer`), never a dialog. |
+| Saved | One short dark message at the bottom: "Saved". |
+| Delete | At once, with Undo in the message, where it can be undone. `ConfirmDialog` only where it cannot. |
+| First time a page opens | Gray shapes (`loading`). |
+| New dates or filters | The last figures stay, faded (`Refreshing`), until the new ones are there. Never back to gray shapes. |
+| Nothing there | Only words: "No orders". No picture. |
+
 ## Tables and charts
 
 | Thing | Rule |
 | --- | --- |
 | Sort arrow | Before the label on right-aligned columns, after it on text columns (the shared `TableHead` does this). A sortable head carries its padding on the inner button, so overriding the cell's padding shifts the label off its figures. |
-| Filter button | "Filter" with the funnel icon (the shared `FilterButton` is the icon alone, named Filter). Chips only for filters that are on. |
+| Filter button | "Filter" with the funnel icon (the shared `FilterButton` is the icon alone, named Filter). Tags only for filters that are on. |
 | Names | About 360 wide from a 1920 screen up, but never cut a name that was whole before. Campaign and ticket names up to 600, video titles 500. |
 | Names on a narrow laptop | At least 200 wide, and frozen while the table scrolls inside its card. |
 | Figures | End on the same line as their heading, also when the figure is a button or an edit box that reaches into the cell's padding. An edit box shows its longest real value whole. |
 | Never cut | Order numbers, amounts, and how late something is. They wrap. |
 | Page filters | Only on a page that uses them. Never a bar that does nothing there. |
 | Chart axes | Labels are never cut. Ones that do not fit are left out. |
-| Controls over a page's figures | One `ControlRow`: period, filter, compare at the left, view, `$`/`%`, export at the right. |
+| Controls over a page's figures | One [`ControlRow`](#the-control-row). |
 | Financial statement or month grid | `StatementTable`. Only results carry a dollar sign, and only results are green or red. No tinted cells. |
 | Chart over a page's figures | `NumberChart` in a `ChartCard`, with `SelectorTiles` or `SummaryTiles` over it. No color key: the card on hover names everything. |
 | Two years in one chart | No key: solid is now, dashed is the year before. Hover names both (`ReportChart`, `years`). |
 | Reporting page | Start from the [recipe](design-system.md#reporting-page): `ControlRow`, `SelectorTiles`, `ReportChart`. |
-| Date and compare on a report | The button reads YTD, QTD, MTD, WTD (`shortLabel`). Compare is its own short menu. |
+| Date and compare on a report | `DayPeriodStepper` and `PeriodCompareMenu`. A `DateRangePicker` left on a page reads YTD, QTD, MTD, WTD (`shortLabel`). |
 | Chart choices on a report | Line or columns, and by channel where the figure has channels. No "Chart options" menu. |
 | Actions on a report | Visible buttons at the right, nothing important in a More menu. The money figure that matters is a tile. |
 | The open month | Named with its days ("Dec 1–29") and compared over the same days. A late source is named with the days it really covers. Missing is a gap or "Unavailable", never 0. |
@@ -105,11 +135,12 @@ color follows from that, in one function (`changeTone`), and is never chosen in 
 | Chart color | Rule |
 | --- | --- |
 | Series | `--data-1` to `--data-5`, then `--data-other` in gray. Never verdict green or red. |
-| A channel in a table, a list or a pie | Keeps its color on every page (`CHANNEL_COLOR`): Shopify blue, Amazon orange, B2B teal, TikTok purple. |
+| A channel | One color on every page, also inside a chart (`CHANNEL_COLOR`): Shopify blue, Amazon yellow, B2B teal, TikTok purple. |
 | The first figure picked | Blue. The second is gray, on the right axis: a line in the line view, a slimmer column in the others. |
 | Last year or the period before | The lighter blue column beside it, a dashed line in the line view |
 | Plan | An ink mark across the column, a thin ink line in the line view. On a page that is about the plan it is a thin gray line: [actual and estimate against a plan](#actual-and-estimate-against-a-plan). |
-| One figure split by channel, in a chart | Shades of blue, each channel its own shade on every page (`CHANNEL_SHADE`). A statement whose table marks its channels with colored dots keeps those colors in its chart, so the two match. |
+| One figure split by anything else | Shades of blue (`SERIES_SHADES`), each part its own shade on every page. |
+| A, B and C players | Green, yellow, red (`GRADE_COLOR`), in the chart, the tiles and the dots. |
 | A month that is not over | Hatched, up to where it is expected to land. On a reporting page a month labelled with its days and compared over the same days stays solid; one without that label, or with an expected landing, is hatched. |
 
 ## Sidebars
@@ -191,7 +222,7 @@ One pill, [`StatusPill`](design-system.md#status-pill), five tones.
 
 | Question | Rule |
 | --- | --- |
-| Which mark goes in front? | A check (green) or a dot. Never a minus, clock, X or other icon. |
+| Which mark goes in front? | None. The color says it: no check, no dot, no icon. |
 | Does this row need a status at all? | Only if something needs doing or has changed. A normal state shows nothing. |
 | Someone is away | Not a status. Quiet text with the day they are back ("Back Jan 4"), never a pill. The reason shows only where the viewer may already see it. |
 | Several apply | Show the most urgent first (red, amber, blue, green, grey), then "+1". A red or amber one is never hidden behind a grey one. |
@@ -202,7 +233,7 @@ One pill, [`StatusPill`](design-system.md#status-pill), five tones.
 | Brand | A small colored dot |
 | One status on two pages | Same word, same tone. Map it once in shared code; never pick the tone in the page. |
 | Text inside | One phrase. Two spans inside a pill lose the space between them, and a second icon doubles the mark. |
-| Nearly every row would be the same red or amber | A dot and text, not a column of pills. Due dates and lateness stay a dot with text. |
+| Nearly every row would be the same red or amber | Plain text with a dot, not a column of pills. Due dates and lateness are plain text too. |
 
 ## Dates
 

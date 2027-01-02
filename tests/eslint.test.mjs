@@ -79,7 +79,7 @@ test('presets: default keeps the older rules as errors and starts the new ones a
   assert.deepEqual(severity(strict), { 'curv/no-uppercase-utility': 2, 'curv/no-arbitrary-text-size': 2, 'curv/no-wide-tracking': 2 });
   assert.deepEqual(severity(migration), { 'curv/no-uppercase-utility': 1, 'curv/no-arbitrary-text-size': 1, 'curv/no-wide-tracking': 1 });
   for (const config of [curv, strict, migration]) {
-    assert.deepEqual(Object.keys(config[0].rules).sort(), ['curv/no-arbitrary-text-size', 'curv/no-border-and-shadow', 'curv/no-hand-made-number', 'curv/no-hand-tinted-pill', 'curv/no-hyphen-minus', 'curv/no-odd-radius', 'curv/no-odd-spacing', 'curv/no-palette-utility', 'curv/no-raw-hex', 'curv/no-raw-recharts', 'curv/no-uppercase-utility', 'curv/no-wide-tracking', 'curv/no-zoom']);
+    assert.deepEqual(Object.keys(config[0].rules).sort(), ['curv/no-arbitrary-text-size', 'curv/no-border-and-shadow', 'curv/no-hand-made-number', 'curv/no-hand-tinted-pill', 'curv/no-hyphen-minus', 'curv/no-odd-radius', 'curv/no-odd-spacing', 'curv/no-own-controls', 'curv/no-palette-utility', 'curv/no-raw-hex', 'curv/no-raw-recharts', 'curv/no-uppercase-utility', 'curv/no-wide-tracking', 'curv/no-zoom']);
   }
 });
 
@@ -205,6 +205,11 @@ test('no-raw-recharts: a chart built on recharts, however it is loaded; its type
   for (const ok of ['import type { TooltipProps } from "recharts";', 'import { type TooltipProps } from "recharts";', 'export type { TooltipProps } from "recharts";', 'import { NumberChart } from "@curvgroup/design-system";', 'import x from "recharts-to-png";']) {
     assert.deepEqual(rules(lint(ok)), [], ok);
   }
+});
+
+test('no-own-controls: a calendar or a search field of a page of its own', () => {
+  for (const bad of ['import { DayPicker } from "react-day-picker";', 'const a = <input type="search" />;', 'const a = <Input className="w-60" type="search" value={q} />;']) assert.deepEqual(rules(lint(bad)), ['curv/no-own-controls'], bad);
+  for (const ok of ['import type { DateRange } from "react-day-picker";', 'import "react-day-picker/style.css";', 'const a = <input type="text" />;', 'const a = <RowSearch value={q} onValueChange={setQ} />;']) assert.deepEqual(rules(lint(ok)), [], ok);
 });
 
 test('no-hand-made-number: money, percents and short figures written by hand', () => {

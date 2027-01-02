@@ -176,7 +176,7 @@ test('rowCap shows the first N with "Show all" in the footer; totals, select-all
  assert.match(totalsRow.textContent, /\$109,800/, 'the total is over all four');
  await click(q(headers(container)[0], '[role=checkbox]'));
  assert.equal(footer(container), '4 of 4 selected', 'select-all covers the capped rows too');
- await click(button(container, 'Clear'));
+ await click(q(container, '[aria-label="Clear selection"]'));
  await click(button(container, 'Show all'));
  assert.equal(bodyRows(container).length, 4);
  assert.equal(footer(container), '4 deals');

@@ -240,10 +240,9 @@ Application rules:
   Geist/Polaris pattern). No left accent stripe. A page still has at most one
   large emphasized surface.
 - **Chart colors name a series, they never judge it.** `NumberChart` and
-  `BreakdownCard` take `data-1` to `data-5` (blue, orange, teal, purple, yellow)
-  and gray for the rest. A channel keeps its color on every page
-  (`CHANNEL_COLOR`), and its own shade of blue where a chart splits one figure by
-  channel (`CHANNEL_SHADE`). **Never green or red for a category**: a red brand reads as
+  `BreakdownCard` take `data-1` to `data-5` (blue, yellow, teal, purple, orange)
+  and gray for the rest. A channel keeps its color on every page, also where a chart
+  splits one figure by channel (`CHANNEL_COLOR`). **Never green or red for a category**: a red brand reads as
   "bad", not as "brand".
 - **Green and red belong to a change, and the page says which way is better**:
   see [Number pages](#number-pages).
@@ -275,8 +274,7 @@ Application rules:
 ## Status pill
 
 **`StatusPill`** is the one status pill: 24 tall, `rounded-full px-2`, `text-caption
-font-medium`, a tinted fill, colored text and a decorative mark in front (a 12px
-check with a 1.5px line when green, otherwise a 6px dot). Never hand-build it
+font-medium`, a tinted fill and colored text, no icon and no dot. Never hand-build it
 (`curv/no-hand-tinted-pill`). Server components import it from
 `@curvgroup/design-system/table`.
 
@@ -295,15 +293,14 @@ check with a 1.5px line when green, otherwise a 6px dot). Never hand-build it
 - A word or two. Not for counts, plain categories (stage, product type, brand),
   people, prices or dates. Brand stays a small colored dot. A judged figure (a
   margin ratio, days on hand) may wear a tinted pill (`StatusPill` or `Badge`,
-  never hand-built). In a table of results against goals it is `plain`: no mark,
+  never hand-built). In a table of results against goals it is `plain`:
   6px corners, and the cell's label or card says the result in words.
 - **Color is an exception, not wallpaper.** Where nearly every row would carry the
   same red or amber pill, keep a dot and text.
 
 **When to show one** ([house rules](house-rules.md#status)):
 
-- The only marks are the check and the dot. Never a minus, clock, X or other icon
-  in front of a status.
+- No mark in front of a status: no check, dot, clock or X. The color says it.
 - A status says something needs doing or has changed. A normal state shows nothing.
 - Being away is not a status: quiet text with the day they are back ("Back Jan 4"),
   never a pill. The reason shows only where the viewer may already see it.
@@ -758,8 +755,8 @@ standard look.
   than 6 months away).
 - **Selection is opt-in** (`selectable`): only when a table has a genuine bulk
   action (assign, change stage, export a subset). A 40px checkbox column;
-  selecting rows replaces the header with a 36px **bulk bar**: "3 selected"
-  (13/500), the actions (`DataTableBulkAction`, 28px), Clear on the right.
+  selecting rows brings the dark **`SelectionBar`** at the bottom of the screen: "3
+  selected", the actions (`DataTableBulkAction`, 28px) and a cross. The table stays put.
   Select-all covers **every row in view** (search, filters and tabs applied), not
   just the rendered ones; it shows a mixed state for some; shift-click selects a
   range; Escape clears; the footer reads "3 of N selected". Ids come from
@@ -776,9 +773,9 @@ standard look.
   `EmptyState` inside the card, the header kept: one line, at most one action
   (`emptyLabel`, or your own `emptyState`).
 - **Toolbar.** By default it sits inside the card, above the header, as one
-  36px row: views (the `tabs`, a segmented control) · search (240) · Filter ·
+  36px row: search · Filter · views (the `tabs`, a segmented control) ·
   your `toolbarActions` · spacer · `summary` · Columns · Export. **On an index
-  page the page owns ONE control row** (views · search · filter · spacer ·
+  page the page owns ONE control row** (search · filter · views · spacer ·
   columns · Export · primary action) and the card shows no toolbar: wrap the
   page in a `DataTableProvider` with the table's props, place the pieces, and
   render `<DataTable toolbar="external" />` below.
@@ -786,7 +783,7 @@ standard look.
   ```tsx
   <DataTableProvider columns={columns} rows={deals} tabs={views} filters={filters} tableId="deals" exportFilename="deals">
     <div className="flex items-center gap-2">
-      <DataTableViews /> <DataTableSearch /> <DataTableFilterButton />
+      <DataTableSearch /> <DataTableFilterButton /> <DataTableViews />
       <div className="flex-1" />
       <DataTableColumnsButton /> <DataTableExportMenu /> <Button>New deal</Button>
     </div>
@@ -1124,7 +1121,7 @@ Data display.
 
 | Part | Component |
 | --- | --- |
-| The controls on top | `ControlRow`: period, filter, compare at the left; view, `$`/`%`, export at the right |
+| The controls on top | `ControlRow`: search, period, filters, compare and what is on at the left; view, `$`/`%`, icons, the black button at the right ([house rules](house-rules.md#the-control-row)) |
 | The figures over the chart | `SelectorTiles` (one or two picked, up to five with `max`) or `SummaryTiles` (a statement's results, one picked). Where they go: on a [reporting page](#reporting-page) they are their own card above the chart, on every other number page they are in `ChartCard`'s `tiles` slot |
 | The chart | `NumberChart`, with `ChartViewSwitch` in `ChartCard`'s `controls` |
 | The chart and its table, side by side on a 27 inch screen (never a statement) | `ChartWithTable` |
@@ -1140,9 +1137,9 @@ Data display.
   margin), `"down"` (refund rate, CPA, returns) or `"none"` (spend, costs that
   follow revenue). `changeTone` turns it into green, red or gray.
 - **One control row, always in the same order.** What the figures are of stands at
-  the left: the period with its arrows, Filter, `vs …`. How they show stands at
-  the right: view, `$`/`%`, export, also where the row folds. Everything that narrows the page is in the one
-  Filter button, which counts what is on; a long list in it has a `search`. A page's own views can lead the row as
+  the left: search, the period with its arrows, the filters, `vs …`, then a tag for each
+  filter that is on. How they show stands at the right: view, `$`/`%`, icons, also where
+  the row folds. Give `RowFilters` and `FilterTags` the same `groups` and `value`. A page's own views can lead the row as
   a `SegmentedNav`. On a phone the period, filter and export share the first line.
 - **Never say when the figures were read.** No "Updated 12:19 PM", "Last synced" or
   "as of 9:41" on a page, and no table column for it: figures that are up to date
@@ -1162,11 +1159,11 @@ Data display.
   bar and a minus, a part that is not known a dash, and with nothing to compare there is
   no "vs" and no change. Against a plan or last year (no `previousPeriodNames`) it stays
   the one-figure `FigureCard`, and several figures (`more`) stay a small table.
-- **The parts of one figure in a chart are shades of blue**, in a fixed order per
-  channel: `CHANNEL_SHADE` for channels, `SERIES_SHADES` for any other split. A part keeps
-  its shade whatever is filtered away. Pass `parts` in every view: they are stacked in
+- **The parts of one figure in a chart**: a channel wears its own color (`CHANNEL_COLOR`),
+  any other split shades of blue (`SERIES_SHADES`). A part keeps its color whatever is
+  filtered away. Pass `parts` in every view: they are stacked in
   `view="stacked"`, and on the card in all three.
-- **Outside such a chart a channel or a brand keeps its color**: `CHANNEL_COLOR` for its
+- **Outside a chart a channel or a brand keeps that color**: `CHANNEL_COLOR` for its
   dot, its row and its slice of a pie, and `metric.color` for a brand whose chart shows
   nothing else.
 - **A missing figure is a gap, never a 0.** Pass `null`. A line breaks there, a
@@ -1242,7 +1239,7 @@ Data display.
   with its sign. Server code takes them from `@curvgroup/design-system/table`.
 
 Recharts draws the pie and loads only when a pie shows. Pages never import it.
-Two lint rules hold the line for new code: `curv/no-raw-recharts` and
+Lint rules hold the line for new code: `curv/no-own-controls`, `curv/no-raw-recharts` and
 `curv/no-hand-made-number`. What an app had before is on its own list
 ([how](consuming-in-an-os.md#3-wire-the-eslint-config-this-is-the-enforcement)) and moves over when its page
 is next worked on.
@@ -1451,8 +1448,8 @@ Per component:
   If a "dialog" is becoming a multi-step form, it wants to be a page.
 - **`ToastProvider` + `toast.success/error/message`** — outcome feedback for
   async operations ("Deal confirmed", "Couldn't save"). Mount the provider
-  **once at the app root**; call the imperative helpers from anywhere. Stacks
-  bottom-right (max 4), auto-dismisses, pauses on a hidden tab. Toasts are for
+  **once at the app root**; call the imperative helpers from anywhere. One dark
+  message at the bottom, in the middle (max 4), auto-dismisses, pauses on a hidden tab. Toasts are for
   *outcomes* — validation errors live at the field (`aria-describedby`), never
   in a toast. Title is sentence-case and short; the description carries the
   detail.
@@ -1478,7 +1475,8 @@ Per component:
   `ConfirmDialog` for the truly irreversible.
 - **Loading is a skeleton, not a spinner** — for layout-shaped content (cards,
   tables, charts) use `Skeleton` / the components' `loading` prop so the page
-  keeps its geometry. A spinner is only for a *button* (`Button loading`, which
+  keeps its geometry. That is for the first time only: when dates or filters
+  change, the last figures stay, faded (`Refreshing`). A spinner is only for a *button* (`Button loading`, which
   preserves width) or a tiny inline control — never a big blank card.
 - **`Kbd`** for every shortcut hint (⌘K, ↵, Esc) — one chip treatment across the
   palette, menus, and tooltips; never ad-hoc styled keys.

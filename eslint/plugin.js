@@ -481,8 +481,34 @@ export const stylesheet = {
   },
 };
 
+const noOwnControls = {
+  meta: {
+    type: "problem",
+    docs: { description: "Disallow a date picker or a search field of a page's own; the shared control row has both." },
+    schema: [],
+    messages: {
+      noOwnCalendar: 'A calendar of its own: use DayPeriodStepper (a page that reads by day), MonthPeriodStepper (by month), PeriodCompareMenu or DateRangePicker from "@curvgroup/design-system", so dates are picked the same way everywhere.',
+      noOwnSearch: 'A search field of its own: use RowSearch from "@curvgroup/design-system", first in the ControlRow.',
+    },
+  },
+  create(context) {
+    if (TEST_FILE.test(context.filename)) return {};
+    return {
+      ImportDeclaration(node) {
+        if (node.importKind !== "type" && !allTypes(node.specifiers) && /^react-day-picker(?:\/|$)/.test(String(node.source.value)) && !/\.css$/.test(String(node.source.value))) context.report({ node, messageId: "noOwnCalendar" });
+      },
+      JSXOpeningElement(node) {
+        if (node.name.type !== "JSXIdentifier" || !/^(?:input|Input)$/.test(node.name.name)) return;
+        const type = node.attributes.find((a) => a.type === "JSXAttribute" && a.name.name === "type");
+        if (type?.value?.type === "Literal" && type.value.value === "search") context.report({ node, messageId: "noOwnSearch" });
+      },
+    };
+  },
+};
+
 const rules = {
   "no-zoom": noZoom,
+  "no-own-controls": noOwnControls,
   "no-raw-recharts": noRawRecharts,
   "no-hand-made-number": noHandMadeNumber,
   "no-hyphen-minus": noHyphenMinus,

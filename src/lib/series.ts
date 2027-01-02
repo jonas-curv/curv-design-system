@@ -35,8 +35,8 @@ export function keepColors(before: Readonly<Record<string, SeriesColor>>, picked
 
 /**
  * The sales channels that show on more than one page. A channel keeps its color
- * everywhere, so read it from here and never pick one in a page. Inside a chart that
- * splits one figure by channel it is `CHANNEL_SHADE`.
+ * everywhere, in a chart, a tile, a table and a pie, so read it from here and never
+ * pick one in a page.
  */
 export const CHANNEL_COLOR = {
   shopify: "var(--data-1)",
@@ -56,16 +56,18 @@ export const SECOND_COLUMN: SeriesColor = "var(--data-quiet-soft)";
 export const SERIES_SHADES: readonly SeriesColor[] = ["var(--data-shade-1)", "var(--data-shade-2)", "var(--data-shade-3)", "var(--data-shade-4)", "var(--data-shade-5)", "var(--data-shade-6)"];
 
 /**
- * A channel's shade where one figure is split by channel inside a chart. Fixed per
- * channel, so filtering one away never recolors the rest. `CHANNEL_COLOR` stays for a
- * channel outside such a chart: its dot, its row, its slice of a pie.
+ * The same as `CHANNEL_COLOR`, also where one figure is split by channel inside a
+ * chart: blue, yellow, teal, purple, the colors the team knows. Kept for the pages
+ * that read it by this name. Any other split takes `SERIES_SHADES`.
  */
-export const CHANNEL_SHADE = {
-  shopify: SERIES_SHADES[0],
-  amazon: SERIES_SHADES[1],
-  tiktok: SERIES_SHADES[2],
-  other: SERIES_SHADES[3],
-  b2b: SERIES_SHADES[4],
+export const CHANNEL_SHADE = CHANNEL_COLOR;
+
+/** A, B and C players, in a chart, a tile and a dot. */
+export const GRADE_COLOR = {
+  a: "var(--grade-a)",
+  b: "var(--grade-b)",
+  c: "var(--grade-c)",
+  none: SERIES_OTHER,
 } as const satisfies Record<string, SeriesColor>;
 
 /** A shade for each part of a chart's figure. A part with its own color keeps it, the rest take the shades that are still free. */

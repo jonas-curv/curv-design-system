@@ -89,7 +89,13 @@ test('days step by their number, whole months by months, and never past the newe
   same(ds.periodBefore({ from: day(12, 22), to: day(12, 28) }), day(12, 15), day(12, 21));
   same(ds.periodBefore({ from: day(3, 1), to: day(3, 31) }), day(2, 1), day(2, 28));
   assert.equal(ds.daysIn({ from: day(3, 1), to: day(3, 31) }), 31, 'a clock change is not a day');
-  assert.deepEqual(ds.dayPresets(day(12, 28)).map((p) => p.label).slice(0, 4), ['Month to date', 'Quarter to date', 'Year to date', 'Last 7 days']);
+  const quick = (last, now) => ds.dayPresets(last, now).map((p) => p.label);
+  const rest = ['Last 7 days', 'Last 30 days', 'Last 90 days', 'Month to date', 'Quarter to date', 'Year to date', 'Last month', 'Last quarter', 'Last year'];
+  assert.deepEqual(quick(day(12, 28), day(12, 28)), ['Today', 'Yesterday', ...rest]);
+  assert.deepEqual(quick(day(12, 27), day(12, 28)), ['Yesterday', ...rest], 'no today without its figures');
+  assert.deepEqual(quick(day(12, 20), day(12, 28)), rest);
+  const quarter = ds.dayPresets(day(1, 1, 2027), day(1, 1, 2027)).find((p) => p.key === 'lastQuarter');
+  same(quarter, day(10, 1, 2026), day(12, 31, 2026));
   const label = (from, to) => ds.dayPeriodLabel({ from, to }, day(12, 29));
   assert.deepEqual([label(day(12, 4), day(12, 4)), label(day(12, 1), day(12, 5)), label(day(11, 28), day(12, 3)), label(day(11, 1), day(11, 30)), label(day(12, 30, 2025), day(1, 2))], ['Dec 4', 'Dec 1 to 5', 'Nov 28 to Dec 3', 'Nov 2026', 'Dec 30, 2025 to Jan 2, 2026']);
 });
@@ -460,9 +466,9 @@ test('changing the length never lands on a month that has not happened', async (
     return got.at(-1);
   };
   assert.equal(await pick({ kind: 'quarter', year: 2026, month: 12 }, 'Month'), 'Nov 2026');
-  assert.equal(await pick({ kind: 'quarter', year: 2026, month: 12 }, 'YTD'), 'YTD Nov 2026');
+  assert.equal(await pick({ kind: 'quarter', year: 2026, month: 12 }, 'Year to date'), 'YTD Nov 2026');
   assert.equal(await pick({ kind: 'year', year: 2026, month: 12 }, 'Month'), 'Nov 2026');
-  assert.equal(await pick({ kind: 'month', year: 2026, month: 11 }, 'Year', 'Previous year'), 'FY2025', 'the year on show');
+  assert.equal(await pick({ kind: 'month', year: 2026, month: 11 }, 'Full year', 'Previous year'), 'FY2025', 'the year on show');
 });
 
 test('the arrows step a month and stop at the newest one without losing the keyboard', async () => {
@@ -485,10 +491,10 @@ test('the filter counts what is on, and everything picked is the same as nothing
   await wait(30);
   const box = (name) => [...document.querySelectorAll('[role=checkbox]')].find((el) => text(el) === name);
   assert.equal(box('Northfield').getAttribute('aria-checked'), 'true');
-  assert.equal(box('All brands').getAttribute('aria-checked'), 'false');
   await click(box('Lakeside'));
   await click(box('Northfield'));
-  await click(box('All brands'));
+  assert.equal(box('All brands'), undefined, 'nothing picked is all of them');
+  await click(byName(document, 'Clear all'));
   assert.deepEqual(got, [{ brand: [] }, { brand: [] }, { brand: [] }]);
 });
 
@@ -910,7 +916,7 @@ test('a long filter list narrows by name, and what is picked is counted over all
   await open();
   assert.ok(document.activeElement === field(), 'ready to type in');
   assert.equal(field().getAttribute('aria-label'), 'Search products');
-  assert.deepEqual(lines(), ['All products', 'Berry Pop', 'Blue Raspberry', 'Lemon Ice']);
+  assert.deepEqual(lines(), ['Berry Pop', 'Blue Raspberry', 'Lemon Ice']);
   await type('BERRY');
   assert.deepEqual(lines(), ['Berry Pop', 'Blue Raspberry']);
   await click([...document.querySelectorAll('[role=checkbox]')][0]);
@@ -932,6 +938,7 @@ test('the right half of a control row is one group, so it folds together, and a 
   assert.match(full.lastElementChild.className, /sm:ml-auto/);
   assert.match(full.lastElementChild.className, /max-sm:contents/, 'on a phone each control has its own place');
   assert.deepEqual([...row({}).children].map(text), ['P&L', 'P', 'F', 'C']);
+  assert.deepEqual([...row({ search: 'Q', tags: 'T', actions: 'A' }).children].map(text), ['P&L', 'Q', 'P', 'F', 'C', 'T', 'A'], 'search leads, and what is on follows the buttons');
 });
 
 test('from figure to figure, the last one gets the focus back when its panel closes', async () => {
@@ -966,4 +973,81 @@ test('wider than a laptop the names stop at 360 or at the longest one, and the f
   assert.ok(Math.abs(short.reduce((sum, [, share]) => sum + share, 0) - 1) < 0.001, 'together they take all of it');
   const long = beyond(await table('Marketplace fees, commissions and everything else that is taken before a payout arrives'));
   assert.ok(long[0][0] > short[0][0], 'a longer name keeps its room');
+});
+
+const day = (month, date, year = 2026) => new Date(year, month - 1, date);
+const same = (period, from, to) => assert.deepEqual([period.from.toDateString(), period.to.toDateString()], [from.toDateString(), to.toDateString()]);
+
+test('a comparison is as long as what it stands beside, and whole months stay whole', () => {
+  const key = (k, period) => ds.comparePeriod({ from: day(12, 2), to: day(12, 31) }, { key: k, period });
+  same(key('previous'), day(11, 2), day(12, 1));
+  same(key('year'), day(12, 2, 2025), day(12, 31, 2025));
+  same(key('two_years'), day(12, 2, 2024), day(12, 31, 2024));
+  same(key('custom', { from: day(3, 1), to: day(3, 30) }), day(3, 1), day(3, 30));
+  assert.equal(key('none'), null);
+  assert.equal(key('plan'), null);
+  same(ds.yearsBefore({ from: day(2, 1), to: day(2, 28) }, 2), day(2, 1, 2024), day(2, 29, 2024));
+  same(ds.sameLength({ from: day(12, 2), to: day(12, 31) }, day(2, 10, 2024)), day(2, 10, 2024), day(3, 10, 2024));
+  same(ds.sameLength({ from: day(11, 1), to: day(11, 30) }, day(2, 1, 2024)), day(2, 1, 2024), day(2, 29, 2024));
+  const held = (k) => ds.periodLabel(ds.compareMonthPeriod({ kind: 'ytd', year: 2026, month: 11 }, { key: k }));
+  assert.deepEqual([held('year'), held('two_years')], ['YTD Nov 2025', 'YTD Nov 2024']);
+});
+
+test('custom opens a calendar first, and one press there picks as many days', async () => {
+  wide(true);
+  const got = [];
+  const period = { from: day(12, 2), to: day(12, 31) };
+  const page = (value) => h(ds.PeriodCompareMenu, { period, value, min: day(1, 1, 2024), onValueChange: (v) => got.push(v) });
+  const c = await mount(page({ key: 'previous' }));
+  assert.equal(text(c.querySelector('button')), 'vsPrevious 30 days');
+  await click(c.querySelector('button'));
+  await wait(30);
+  const lines = [...document.querySelectorAll('[role=radio]')];
+  assert.deepEqual(lines.map(text), ['Previous 30 days', 'Last year', 'Two years ago', 'Custom', 'Nothing']);
+  await click(lines[3]);
+  await wait(30);
+  assert.deepEqual(got, [], 'the figures wait for the day');
+  const first = [...document.querySelectorAll('[role=dialog] td button')].find((b) => text(b) === '5');
+  await click(first);
+  assert.equal(got.length, 1);
+  assert.equal(got[0].key, 'custom');
+  same(got[0].period, day(12, 5, 2024), day(1, 3, 2025));
+  await c.rerender(page(got[0]));
+  assert.equal(text(c.querySelector('button')), 'vsDec 5, 2024 to Jan 3, 2025');
+});
+
+test('up to three filters have a button each, more keep two, and a phone has one', async () => {
+  const group = (key) => ({ key, label: key, options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }, { value: 'c', label: 'C' }, { value: 'd', label: 'D' }] });
+  const names = async (n, phone, props) => {
+    wide(!phone);
+    const c = await mount(h(ds.RowFilters, { groups: ['One', 'Two', 'Three', 'Four'].slice(0, n).map(group), value: {}, onValueChange() {}, ...props }));
+    return [...c.querySelectorAll('button')].map(text);
+  };
+  assert.deepEqual(await names(3), ['One', 'Two', 'Three']);
+  assert.deepEqual(await names(4), ['One', 'Two', 'Filter']);
+  assert.deepEqual(await names(4, false, { buttons: ['Three'] }), ['Three', 'Filter']);
+  assert.deepEqual(await names(3, true), ['Filter']);
+  const got = [];
+  const tags = await mount(h(ds.FilterTags, { groups: [group('One'), group('Two')], value: { One: ['a', 'b', 'c'], Two: ['d'] }, onValueChange: (v) => got.push(v) }));
+  assert.equal(text(tags), 'OneA, B +1TwoDClear');
+  await click(byName(tags, 'Remove One filter'));
+  await click(byName(tags, 'Clear'));
+  assert.deepEqual(got, [{ One: [], Two: ['d'] }, { One: [], Two: [] }]);
+});
+
+test('the search is one field at both sizes, and Escape empties it before it leaves', async () => {
+  function Page() {
+    const [value, setValue] = React.useState('hyper');
+    return h(ds.RowSearch, { value, onValueChange: setValue, placeholder: 'Search orders' });
+  }
+  const c = await mount(h(Page));
+  const input = c.querySelector('input');
+  const escape = () => act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+  await act(async () => { input.focus(); });
+  await escape();
+  assert.equal(input.value, '');
+  assert.equal(document.activeElement, input);
+  await escape();
+  assert.notEqual(document.activeElement, input);
+  assert.equal(input.getAttribute('aria-label'), 'Search orders');
 });

@@ -1,20 +1,21 @@
 "use client";
 
 import * as React from "react";
-import { DayPicker, type DateRange as RdpRange } from "react-day-picker";
 import {
   startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfQuarter, endOfQuarter,
   startOfYear, endOfYear, subDays, subWeeks, subMonths, subQuarters, subYears,
   getQuarter, setQuarter, format, isSameDay,
 } from "date-fns";
 import { cn } from "../lib/cn";
-import { Popover } from "./popover";
+import type { DayPreset } from "../lib/day-period";
+import { DayRangePanel } from "./day-range-panel";
+import { RowPanel } from "./row-panel";
 
 /**
  * DateRangePicker — the reporting date control. A pill trigger showing the
- * preset name + resolved range, opening a two-pane popover: presets on the left
- * (each showing what it resolves to right now — "Quarter to date · Q3"), a
- * range calendar on the right (react-day-picker, skinned to our tokens).
+ * preset name + resolved range. It opens what `DayPeriodStepper` opens: quick dates
+ * on the left, two months on the right, from the bottom on a phone. A page with
+ * figures uses `DayPeriodStepper`, which has arrows around the dates.
  */
 export interface DateRange {
   from: Date;
@@ -111,60 +112,6 @@ function formatRange(from: Date, to: Date): string {
   return `${format(from, "MMM d, yyyy")} – ${format(to, "MMM d, yyyy")}`;
 }
 
-const dayCalendarClassNames = {
-  months: "relative",
-  month: "",
-  month_caption: "flex h-8 items-center px-1",
-  caption_label: "text-body font-medium text-foreground",
-  nav: "absolute right-0 top-0 flex items-center gap-1",
-  button_previous: "grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40",
-  button_next: "grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40",
-  month_grid: "mt-1 w-full border-collapse",
-  weekdays: "",
-  weekday: "size-8 text-micro font-normal text-muted-foreground",
-  week: "",
-  day: "p-0 text-center align-middle",
-  day_button: "grid size-8 place-items-center rounded-full text-body text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground/20 aria-selected:hover:bg-transparent",
-  // Today: a small dot under the number. `bg-current` adapts — dark on a normal
-  // day, white when today is the selected range endpoint.
-  today: "[&>button]:relative [&>button]:font-semibold [&>button]:text-foreground [&>button]:after:absolute [&>button]:after:bottom-1 [&>button]:after:left-1/2 [&>button]:after:size-1 [&>button]:after:-translate-x-1/2 [&>button]:after:rounded-full [&>button]:after:bg-current [&>button]:after:content-['']",
-  outside: "[&>button]:text-muted-foreground/40",
-  disabled: "[&>button]:pointer-events-none [&>button]:opacity-30",
-  hidden: "invisible",
-  // Range: a visible gray band on the cells, black circles at the ends.
-  range_middle: "bg-muted [&>button]:rounded-none [&>button]:hover:bg-accent",
-  range_start: "rounded-l-full bg-muted [&>button]:rounded-full [&>button]:bg-primary [&>button]:text-primary-foreground [&>button]:hover:bg-primary",
-  range_end: "rounded-r-full bg-muted [&>button]:rounded-full [&>button]:bg-primary [&>button]:text-primary-foreground [&>button]:hover:bg-primary",
-  selected: "",
-};
-
-function Chevron({ orientation }: { orientation?: "left" | "right" | "up" | "down" }) {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.14" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={cn(orientation === "left" && "rotate-180")}>
-      <path d="m9 18 6-6-6-6" />
-    </svg>
-  );
-}
-
-function PresetRow({ preset, active, onClick }: { preset: Preset; active: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        "flex w-full items-center justify-between gap-6 rounded-md px-2 py-1.5 text-left text-body transition-colors",
-        active ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-accent",
-      )}
-    >
-      <span>{preset.label}</span>
-      {preset.value ? (
-        <span className={cn("tabular-nums", active ? "text-primary-foreground/70" : "text-muted-foreground")}>{preset.value}</span>
-      ) : null}
-    </button>
-  );
-}
-
 export function DateRangePicker({
   value,
   defaultValue,
@@ -188,50 +135,9 @@ export function DateRangePicker({
   const current = value ?? internal;
 
   const [open, setOpen] = React.useState(false);
-  const [range, setRange] = React.useState<RdpRange | undefined>(current.range);
-  const [month, setMonth] = React.useState<Date>(current.range.to);
-  // True once the user has clicked a start day and is picking the end.
-  const [picking, setPicking] = React.useState(false);
-
-  // Re-sync the working selection from the committed value each time the panel
-  // opens (intentionally keyed on `open` only — we don't want external value
-  // churn to reset an in-progress selection).
-  React.useEffect(() => {
-    if (open) {
-      setRange(current.range);
-      setMonth(current.range.to);
-      setPicking(false);
-    }
-  }, [open]);
-
   const commit = (v: DateRangeValue) => {
     if (value === undefined) setInternal(v);
     onValueChange?.(v);
-  };
-
-  const pickPreset = (p: Preset) => {
-    setPicking(false);
-    setRange({ from: p.from, to: p.to });
-    setMonth(p.to);
-    commit({ range: { from: p.from, to: p.to }, presetKey: p.key });
-    setOpen(false);
-  };
-
-  // Own the range logic so every sequence is a clean start→end (RDP's default
-  // addToRange would *edit* an existing range on a click inside it).
-  const onDayClick = (day: Date) => {
-    if (!picking || !range?.from) {
-      setRange({ from: day, to: undefined });
-      setPicking(true);
-      return;
-    }
-    const from = range.from;
-    const [a, b] = day < from ? [day, from] : [from, day];
-    setRange({ from: a, to: b });
-    setPicking(false);
-    commit({ range: { from: a, to: b }, presetKey: undefined });
-    setMonth(b);
-    setOpen(false);
   };
 
   const allPresets = [...(customPresets ?? []), ...presets.toDate, ...presets.relative, ...presets.quarters];
@@ -273,58 +179,24 @@ export function DateRangePicker({
     </button>
   );
 
+  const grouped = (list: Preset[] | undefined, group: string): DayPreset[] => (list ?? []).map((p) => ({ key: p.key, label: p.label, from: p.from, to: p.to, group }));
   return (
-    <Popover trigger={trigger} open={open} onOpenChange={setOpen} align={align} className="w-auto max-w-none p-0">
-      <div className="flex">
-        <div className="flex w-[188px] flex-col gap-0.5 border-r border-border p-2">
-          {customPresets?.length ? (
-            <>
-              {customPresets.map((p) => (
-                <PresetRow key={p.key} preset={p} active={current.presetKey === p.key} onClick={() => pickPreset(p)} />
-              ))}
-              <div role="separator" className="my-1 h-px bg-border" />
-            </>
-          ) : null}
-          {presets.toDate.map((p) => (
-            <PresetRow key={p.key} preset={p} active={current.presetKey === p.key} onClick={() => pickPreset(p)} />
-          ))}
-          <div role="separator" className="my-1 h-px bg-border" />
-          {presets.relative.map((p) => (
-            <PresetRow key={p.key} preset={p} active={current.presetKey === p.key} onClick={() => pickPreset(p)} />
-          ))}
-          <div role="separator" className="my-1 h-px bg-border" />
-          <div className="grid grid-cols-4 gap-1 px-0.5">
-            {presets.quarters.map((p) => (
-              <button
-                key={p.key}
-                type="button"
-                onClick={() => pickPreset(p)}
-                aria-pressed={current.presetKey === p.key}
-                className={cn(
-                  "rounded-md py-1 text-caption font-medium tabular-nums transition-colors",
-                  current.presetKey === p.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground",
-                )}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="p-3">
-          <DayPicker
-            mode="range"
-            selected={range}
-            onDayClick={onDayClick}
-            month={month}
-            onMonthChange={setMonth}
-            weekStartsOn={weekStartsOn}
-            showOutsideDays={false}
-            components={{ Chevron }}
-            classNames={dayCalendarClassNames}
-          />
-        </div>
-      </div>
-    </Popover>
+    <RowPanel trigger={trigger} title="Dates" open={open} onOpenChange={setOpen} align={align} className="w-auto max-w-[var(--available-width)] p-0">
+      <DayRangePanel
+        presets={[...grouped(customPresets, "own"), ...grouped(presets.toDate, "toDate"), ...grouped(presets.relative, "relative"), ...grouped(presets.quarters, "quarters")]}
+        current={presetKey}
+        value={current.range}
+        weekStartsOn={weekStartsOn}
+        onPreset={(p) => {
+          commit({ range: { from: p.from, to: p.to }, presetKey: p.key });
+          setOpen(false);
+        }}
+        onValueChange={(next) => {
+          commit({ range: next, presetKey: undefined });
+          setOpen(false);
+        }}
+        onType={(next) => commit({ range: next, presetKey: undefined })}
+      />
+    </RowPanel>
   );
 }

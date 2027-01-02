@@ -161,15 +161,15 @@ test('selection: select-all covers every row in view, bulk bar, footer, Escape c
  await click([...container.querySelectorAll('[role=radio]')].find((r) => r.textContent.startsWith('Open')));
  await click(q(headers(container)[0], '[role=checkbox]'));
  const bar = q(container, '[role=toolbar][aria-label="Bulk actions"]');
- assert.ok(bar, 'the bulk bar replaces the header');
+ assert.ok(bar, 'the bar is there');
  assert.match(bar.textContent, /3 selected/);
  assert.match(bar.textContent, /Assign 3/);
  assert.equal(footer(container), '3 of 3 selected');
  assert.deepEqual([...seen.at(-1)].sort(), ['a', 'b', 'd']);
  assert.equal(bodyRows(container)[0].getAttribute('aria-selected'), 'true');
- // One off: the bar's checkbox is mixed.
+ // One off: the header's checkbox is mixed, and the header stays where it is.
  await click(q(bodyRows(container)[0], '[role=checkbox]'));
- assert.equal(q(bar, '[role=checkbox]').getAttribute('aria-checked'), 'mixed');
+ assert.equal(q(headers(container)[0], '[role=checkbox]').getAttribute('aria-checked'), 'mixed');
  assert.equal(footer(container), '2 of 3 selected');
  await key(q(bodyRows(container)[1], '[role=checkbox]'), 'Escape');
  assert.equal(q(container, '[role=toolbar][aria-label="Bulk actions"]'), null);
@@ -183,7 +183,7 @@ test('shift-click selects the range from the last row clicked', async () => {
  await click(box(0));
  await click(box(3), { shiftKey: true });
  assert.equal(footer(container), '4 of 4 selected');
- assert.equal(q(container, '[role=toolbar] [role=checkbox]').getAttribute('aria-checked'), 'true');
+ assert.equal(q(headers(container)[0], '[role=checkbox]').getAttribute('aria-checked'), 'true');
 });
 
 test('totals: a 44 row, sticky at the bottom, over the rows in view, "Total" in the first text column', async () => {

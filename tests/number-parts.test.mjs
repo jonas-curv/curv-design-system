@@ -158,7 +158,7 @@ test('two periods read side by side, with each channel and the second figure', a
   await key(chartOf(c), 'Home');
   const card = text(chartOf(c));
   assert.match(card, /Dec 1vs Nov 1CM\$64\+128\.6%Units9\+200\.0%Shopify\$60TikTok\$4/);
-  assert.match(c.innerHTML, /var\(--data-shade-3\)/, 'TikTok keeps its shade');
+  assert.match(c.innerHTML, /var\(--data-4\)/, 'TikTok keeps its color');
   assert.doesNotMatch(chartOf(c).querySelector('.flex').innerHTML, /verdict/, 'a series is never a verdict color');
 });
 
@@ -522,9 +522,10 @@ test('a brand shown alone keeps its color, in the chart and on its card', async 
   assert.doesNotMatch(c.innerHTML, /var\(--data-1\)/);
 });
 
-test('a plain result pill has no mark', () => {
+test('no pill has a mark, and a plain one has squarer corners', () => {
   const pill = (props) => renderToString(h(ds.StatusPill, { tone: 'green', ...props }, '104%'));
-  assert.match(pill(), /<svg/);
+  assert.doesNotMatch(pill(), /<svg|size-1\.5/);
+  assert.match(pill(), /rounded-full/);
   assert.doesNotMatch(pill({ plain: true }), /<svg|size-1\.5|rounded-full/);
 });
 
@@ -798,7 +799,7 @@ test('the card leads with the two figures and their change, then a bar for each 
   const card = await open({});
   assert.equal(text(card), 'Sun, Dec 13vs Nov 13CM$74,207+690.3%Units13,990+249.1%Shopify$40,515Amazon$34,625TikTok−$933');
   const bars = [...card.querySelectorAll('[data-part-bar]')];
-  assert.deepEqual(bars.map((b) => b.style.background), ['var(--data-shade-1)', 'var(--data-shade-2)'], 'a loss has an empty bar');
+  assert.deepEqual(bars.map((b) => b.style.background), ['var(--data-1)', 'var(--data-2)'], 'a loss has an empty bar');
   assert.equal(bars[0].style.width, '100%');
   assert.equal(Math.round(parseFloat(bars[1].style.width)), 85);
   const plain = await open({ view: 'line' });
@@ -826,9 +827,10 @@ test('days that may still change are paler columns', async () => {
   assert.deepEqual([...c.querySelectorAll('[data-second]')].map((el) => /opacity-50/.test(el.className)), [false, true]);
 });
 
-test('a channel has one shade in every chart, and parts without one take what is free', () => {
-  assert.equal(new Set(Object.values(ds.CHANNEL_SHADE)).size, 5);
-  assert.deepEqual(ds.partShades([{}, { color: ds.CHANNEL_SHADE.shopify }, {}]), ['var(--data-shade-2)', 'var(--data-shade-1)', 'var(--data-shade-3)']);
+test('a channel has one color everywhere, and parts without one take what is free', () => {
+  assert.equal(new Set(Object.values(ds.CHANNEL_COLOR)).size, 5);
+  assert.deepEqual(ds.CHANNEL_SHADE, ds.CHANNEL_COLOR);
+  assert.deepEqual(ds.partShades([{}, { color: ds.CHANNEL_COLOR.shopify }, {}]), ['var(--data-shade-2)', 'var(--data-1)', 'var(--data-shade-3)']);
   assert.deepEqual(ds.partShades([{ color: 'var(--data-1)' }, {}]), ['var(--data-1)', 'var(--data-shade-2)'], 'the first shade is the chart blue');
 });
 

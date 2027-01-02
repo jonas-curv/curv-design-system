@@ -286,6 +286,23 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.23.0
+
+**Looks different after vendoring, with no code change:**
+
+- Every date menu (`DateRangePicker`, `DayPeriodStepper`) is one panel: quick dates, two days to type, two months, blue. On a phone it comes from the bottom, as every menu of the control row does.
+- `dayPresets` has Today, Yesterday and the last whole month, quarter and year, and no longer Last 14 and Last 60 days. An address that names `last14` or `last60` needs its days from the app.
+- A `DataTable`'s search is a square until it is used, and stands first. Chosen rows bring the dark bar at the bottom.
+- Messages (`toast`) are dark and in the middle. `StatusPill` has no check and no dot.
+- Amazon is yellow (`--data-2`), and a chart by channel wears the channel colors: `CHANNEL_SHADE` is now `CHANNEL_COLOR`. `--data-5` is orange.
+- `FilterMenu` has no "All brands" line: nothing picked is all of them, and there is Clear all. A test that clicks that line clicks Clear all instead.
+
+**On your page:** [the control row](house-rules.md#the-control-row). `FilterMenu` and `CompareMenu` become
+`RowFilters` with `FilterTags`, and `PeriodCompareMenu` or `MonthCompareMenu`. The search goes in `search`.
+The numbers stay the same: ask for last year and the previous period exactly as before.
+
+**New lint rule:** `curv/no-own-controls` (a calendar or a search field of a page's own). Use `existing` for what is left.
+
 ## Upgrading to 0.22.0
 
 Every `NumberChart` takes the new look without code changes.

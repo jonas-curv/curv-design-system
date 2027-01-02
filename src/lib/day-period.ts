@@ -11,21 +11,39 @@ export interface DayPeriod {
 export interface DayPreset extends DayPeriod {
   key: string;
   label: string;
+  /** Presets of one group stand together, with a line between the groups. */
+  group?: string;
 }
 
-/** Month, quarter and year to date, then the last 7 to 90 days, all ending on `last`, the newest day with figures. */
-export function dayPresets(last: Date): DayPreset[] {
+/**
+ * The one list of quick dates: single days and the last 7, 30 and 90, then month,
+ * quarter and year to date, then the last whole month, quarter and year. All but
+ * the last three end on `last`, the newest day with figures. "Today" is there only
+ * where that day is today.
+ */
+export function dayPresets(last: Date, now: Date = new Date()): DayPreset[] {
+  const age = differenceInCalendarDays(now, last);
+  const yesterday = subDays(now, 1);
+  const month = subMonths(startOfMonth(last), 1);
+  const quarter = subMonths(startOfQuarter(last), 3);
+  const year = subMonths(startOfYear(last), 12);
   return [
-    { key: "mtd", label: "Month to date", from: startOfMonth(last), to: last },
-    { key: "qtd", label: "Quarter to date", from: startOfQuarter(last), to: last },
-    { key: "ytd", label: "Year to date", from: startOfYear(last), to: last },
-    ...[7, 14, 30, 60, 90].map((days) => ({ key: `last${days}`, label: `Last ${days} days`, from: subDays(last, days - 1), to: last })),
+    ...(age === 0 ? [{ key: "today", label: "Today", group: "last", from: last, to: last }] : []),
+    ...(age === 0 || age === 1 ? [{ key: "yesterday", label: "Yesterday", group: "last", from: yesterday, to: yesterday }] : []),
+    ...[7, 30, 90].map((days) => ({ key: `last${days}`, label: `Last ${days} days`, group: "last", from: subDays(last, days - 1), to: last })),
+    { key: "mtd", label: "Month to date", group: "toDate", from: startOfMonth(last), to: last },
+    { key: "qtd", label: "Quarter to date", group: "toDate", from: startOfQuarter(last), to: last },
+    { key: "ytd", label: "Year to date", group: "toDate", from: startOfYear(last), to: last },
+    { key: "lastMonth", label: "Last month", group: "whole", from: month, to: endOfMonth(month) },
+    { key: "lastQuarter", label: "Last quarter", group: "whole", from: quarter, to: endOfMonth(addMonths(quarter, 2)) },
+    { key: "lastYear", label: "Last year", group: "whole", from: year, to: endOfMonth(addMonths(year, 11)) },
   ];
 }
 
 export const daysIn = ({ from, to }: DayPeriod): number => differenceInCalendarDays(to, from) + 1;
 
-const wholeMonths = ({ from, to }: DayPeriod) => isSameDay(from, startOfMonth(from)) && isSameDay(to, endOfMonth(to));
+/** From the first of a month to the last of one. */
+export const wholeMonths = ({ from, to }: DayPeriod) => isSameDay(from, startOfMonth(from)) && isSameDay(to, endOfMonth(to));
 
 /** The period right before it, as long as it is: whole months before whole months. */
 export function periodBefore(period: DayPeriod): DayPeriod {
