@@ -407,9 +407,14 @@ export function RowFilters({ groups, value, onValueChange, toggles, label, butto
   const rest = groups.filter((g) => !keys.includes(g.key));
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {own.map((g) => (
-        <FilterSelect key={g.key} group={g} picked={value[g.key] ?? []} onPick={(next) => onValueChange({ ...value, [g.key]: next })} />
-      ))}
+      {/* The server draws the page before it knows it is a phone: these never show there, so nothing jumps. */}
+      {own.length > 0 && (
+        <div className="contents max-sm:hidden">
+          {own.map((g) => (
+            <FilterSelect key={g.key} group={g} picked={value[g.key] ?? []} onPick={(next) => onValueChange({ ...value, [g.key]: next })} />
+          ))}
+        </div>
+      )}
       {(rest.length > 0 || toggles?.length) && <FilterMenu groups={rest} value={value} onValueChange={onValueChange} toggles={toggles} label={label} />}
     </div>
   );
