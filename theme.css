@@ -354,10 +354,16 @@
   --data-shade-6: #DBEAFE;
 }
 
-/* A very wide screen: a page's chart is at least this high, so it stays in proportion.
+/* A wide screen: a page's chart is 1.4 times as high from 1920, and on a very wide one at least
+ * this high, so it stays in proportion. `[--number-plot:0px]` around a chart keeps its own height.
  * Text, controls and cards keep one size at every width. Never `zoom` a part of a page:
  * it stops matching the sidebar and tabs around it. */
 @layer base {
+  @media (min-width: 1920px) {
+    :root {
+      --number-grow: 1.4;
+    }
+  }
   @media (min-width: 2200px) {
     :root {
       --number-plot: 320px;

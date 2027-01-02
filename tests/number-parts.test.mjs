@@ -137,7 +137,7 @@ test('the arrow keys open the card, Escape closes it, Enter picks', async () => 
   const chart = chartOf(c);
   assert.equal(chart.getAttribute('tabindex'), '0');
   await key(chart, 'ArrowRight');
-  assert.match(text(chart), /EBITDAJan 20262026\$100,000Plan\$110,000Difference−\$10,000−9\.1%/);
+  assert.match(text(chart), /EBITDAJan 20262026\$100,000Plan\$110,000Difference−\$10,000Down 9\.1%/);
   assert.match(text(c.querySelector('[aria-live]')), /Jan 2026: EBITDA \$100,000/);
   await key(chart, 'End');
   await key(chart, 'Enter');
@@ -157,15 +157,15 @@ test('two periods read side by side, with each channel and the second figure', a
   }));
   await key(chartOf(c), 'Home');
   const card = text(chartOf(c));
-  assert.match(card, /Dec 1vs Nov 1CM\$64\+128\.6%Units9\+200\.0%Shopify\$60TikTok\$4/);
+  assert.match(card, /Dec 1vs Nov 1CM\$64Up 128\.6%Units9Up 200\.0%Shopify\$60TikTok\$4/);
   assert.match(c.innerHTML, /var\(--data-4\)/, 'TikTok keeps its color');
   assert.doesNotMatch(chartOf(c).querySelector('.flex').innerHTML, /verdict/, 'a series is never a verdict color');
 });
 
 test('an open month shows what is there, what is expected, and says it is an estimate', async () => {
-  const c = await mount(h(ds.NumberChart, { label: 'EBITDA', periods: months, metric: { label: 'EBITDA', values: [1, 2, 3, 40_000], expected: [null, null, null, 90_000], plan: [1, 2, 3, 100_000] }, open: 3 }));
+  const c = await mount(h(ds.NumberChart, { label: 'EBITDA', periods: months, view: 'columns', metric: { label: 'EBITDA', values: [1, 2, 3, 40_000], expected: [null, null, null, 90_000], plan: [1, 2, 3, 100_000] }, open: 3 }));
   await key(chartOf(c), 'End');
-  assert.match(text(chartOf(c)), /EBITDAAprEstimateTo date\$40,000Expected\$90,000Plan\$100,000Difference−\$10,000−10\.0%/);
+  assert.match(text(chartOf(c)), /EBITDAAprEstimateTo date\$40,000Expected\$90,000Plan\$100,000Difference−\$10,000Down 10\.0%/);
   assert.equal(c.querySelectorAll('[style*="inset 0 0 0 1.5px"]').length, 2, 'hatched in the chart and in the card');
 });
 
@@ -226,7 +226,7 @@ test('zero is a figure: a metric that is zero all year has its card and its tabl
 test('an expected loss is drawn below zero, also when what is there so far is a gain', async () => {
   const hatched = (c) => c.querySelectorAll('[style*="inset 0 0 0 1.5px"]').length;
   for (const so of [null, 40]) {
-    const c = await mount(h(ds.NumberChart, { label: 'x', periods: ['Jan', 'Feb'], metric: { label: 'x', values: [30, so], expected: [null, -50] }, open: 1 }));
+    const c = await mount(h(ds.NumberChart, { label: 'x', periods: ['Jan', 'Feb'], view: 'columns', metric: { label: 'x', values: [30, so], expected: [null, -50] }, open: 1 }));
     assert.equal(hatched(c), 1, `to date ${so}`);
     assert.match(c.querySelector('[style*="inset 0 0 0 1.5px"]').className, /rounded-b/);
   }
@@ -235,7 +235,7 @@ test('an expected loss is drawn below zero, also when what is there so far is a 
 test('beside an earlier period an open one compares where it will land, and shows its plan', async () => {
   const c = await mount(h(ds.NumberChart, { label: 'x', periods: ['Dec'], previousPeriodNames: ['Nov'], open: 0, metric: { label: 'CM', values: [40], previous: [80], expected: [100], plan: [90] } }));
   await key(chartOf(c), 'Home');
-  assert.match(text(chartOf(c)), /DecEstimatevs NovCM, to date\$40Expected\$100\+25\.0%Plan\$90/);
+  assert.match(text(chartOf(c)), /DecEstimatevs NovCM, to date\$40Expected\$100Up 25\.0%Plan\$90/);
 });
 
 test('a longer earlier period is cut to the periods shown', async () => {
@@ -245,9 +245,10 @@ test('a longer earlier period is cut to the periods shown', async () => {
   assert.doesNotMatch(text(chartOf(c)), /\$1K|\$900/);
 });
 
-test('stacked columns keep the plan mark, and no two parts share a color', async () => {
+test('stacked columns keep the plan as a column, and no two parts share a color', async () => {
   const c = await mount(h(ds.NumberChart, { label: 'x', periods: ['Jan'], view: 'stacked', metric: { label: 'x', values: [10], plan: [20], parts: [{ key: 'a', label: 'Other shop', values: [4] }, { key: 'b', label: 'Shopify', color: ds.CHANNEL_COLOR.shopify, values: [6] }] } }));
-  assert.equal(chartOf(c).querySelectorAll('.h-0\\.5.bg-foreground').length, 1);
+  assert.equal(chartOf(c).querySelectorAll('[data-column=plan] > div').length, 1);
+  assert.equal(chartOf(c).querySelectorAll('.h-0\\.5.bg-foreground').length, 0, 'never a mark on the stack');
   assert.deepEqual(ds.partColors([{}, { color: 'var(--data-1)' }, { other: true }, {}]), ['var(--data-2)', 'var(--data-1)', 'var(--data-other)', 'var(--data-3)']);
 });
 
@@ -654,7 +655,7 @@ const line = (c, color) => [...c.querySelectorAll('path')].filter((p) => p.getAt
 
 test('two figures stand side by side as columns, and the card names both and the line', async () => {
   const c = await mount(h(ds.NumberChart, {
-    label: 'By day', periods: THREE, periodNames: FULL, previousPeriodNames: EARLIER,
+    label: 'By day', periods: THREE, periodNames: FULL, previousPeriodNames: EARLIER, view: 'columns',
     metric: { label: 'CM', values: [100, 200, 300], previous: [90, 250, 200] },
     more: [{ label: 'Spend', good: 'none', values: [40, 50, null], previous: [30, 60, 40] }],
     second: { label: 'Units', unit: 'number', values: [10, 20, 30], previous: [9, 25, 20] },
@@ -744,7 +745,7 @@ test('a place in a list has 1 on top, whole steps, and less is better', async ()
   const right = rows.map((d) => [parseFloat(d.style.top), d.lastElementChild.textContent]).sort((a, b) => a[0] - b[0]);
   assert.deepEqual(right.map(([, t]) => t), ['1', '4', '7', '10']);
   await key(plot(c), 'ArrowLeft');
-  assert.match(text(c), /vs Mar 3Clicks1,0000%Position3\.1−65\.6%/);
+  assert.match(text(c), /vs Mar 3Clicks1,0000%Position3\.1Down 65\.6%/);
   assert.match(text(c), /65\.6%/);
   assert.ok([...c.querySelectorAll('.text-verdict-green')].some((e) => /65\.6%/.test(e.textContent)), 'a better place is green');
 });
@@ -764,12 +765,12 @@ const cardOf = (c) => c.querySelector('.shadow-lg');
 test('columns and stacked columns hold columns only, and a line view holds lines only', async () => {
   for (const view of ['columns', 'stacked']) {
     const c = await mount(h(ds.NumberChart, { label: 'x', ...DAYS2, view, metric: CM, second: UNITS }));
-    assert.equal(c.querySelectorAll('svg path').length, 0, `${view} has no line`);
+    assert.equal(c.querySelectorAll('svg[preserveAspectRatio] path').length, 0, `${view} has no line`);
     const second = [...c.querySelectorAll('[data-second]')];
     assert.equal(second.length, 2);
     assert.ok(second.every((el) => el.style.background === 'var(--data-quiet-soft)'));
     await key(plot(c), 'End');
-    assert.equal(c.querySelectorAll('svg path').length, 0, 'also while it is pointed at');
+    assert.equal(c.querySelectorAll('svg[preserveAspectRatio] path').length, 0, 'also while it is pointed at');
     assert.equal(c.querySelectorAll('.size-2.rounded-full').length, 0, 'no dots');
     assert.match(c.querySelector('[data-pointed]').className, /bg-foreground\/5/);
   }
@@ -797,7 +798,7 @@ test('the card leads with the two figures and their change, then a bar for each 
     return cardOf(c);
   };
   const card = await open({});
-  assert.equal(text(card), 'Sun, Dec 13vs Nov 13CM$74,207+690.3%Units13,990+249.1%Shopify$40,515Amazon$34,625TikTok−$933');
+  assert.equal(text(card), 'Sun, Dec 13vs Nov 13CM$74,207Up 690.3%Units13,990Up 249.1%Shopify$40,515Amazon$34,625TikTok−$933');
   const bars = [...card.querySelectorAll('[data-part-bar]')];
   assert.deepEqual(bars.map((b) => b.style.background), ['var(--data-1)', 'var(--data-2)'], 'a loss has an empty bar');
   assert.equal(bars[0].style.width, '100%');
@@ -807,7 +808,7 @@ test('the card leads with the two figures and their change, then a bar for each 
   const missing = await open({}, 'Home');
   assert.match(text(missing), /TikTok—$/, 'not known is never a zero');
   const gray = await open({ metric: { ...CM, good: 'none' } });
-  assert.match([...gray.querySelectorAll('[data-card-figure]')][0].innerHTML, /text-muted-foreground[^>]*>\+690\.3%/);
+  assert.match([...gray.querySelectorAll('[data-card-figure]')][0].innerHTML, /text-muted-foreground[^>]*>.*690\.3%/);
   assert.match([...gray.querySelectorAll('[data-card-figure]')][1].innerHTML, /text-verdict-green/);
 });
 
@@ -823,7 +824,7 @@ test('without a comparison the card has no "vs" and no change, and one figure st
 });
 
 test('days that may still change are paler columns', async () => {
-  const c = await mount(h(ds.NumberChart, { label: 'x', ...DAYS2, metric: CM, second: { ...UNITS, settling: 1 } }));
+  const c = await mount(h(ds.NumberChart, { label: 'x', ...DAYS2, view: 'columns', metric: CM, second: { ...UNITS, settling: 1 } }));
   assert.deepEqual([...c.querySelectorAll('[data-second]')].map((el) => /opacity-50/.test(el.className)), [false, true]);
 });
 
@@ -1108,11 +1109,12 @@ test('no part of a page is enlarged on a wide screen: it would stop matching the
   const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
   for (const file of ['theme.css', 'dist/index.js']) assert.doesNotMatch(read(file).replace(/\/\*[\s\S]*?\*\//g, ''), /[\s{;"'](zoom|--number-scale)["']?\s*:/, file);
   assert.match(read('theme.css').replace(/\s+/g, ' '), /@media \(min-width: 2200px\) \{ :root \{ --number-plot: 320px; \} \}/);
+  assert.match(read('theme.css').replace(/\s+/g, ' '), /@media \(min-width: 1920px\) \{ :root \{ --number-grow: 1\.4; \} \}/);
 });
 
 test("a page's chart is at least 320 high there, a small one stays low", async () => {
   const least = async (height) => [...(await mount(chart({ height }))).querySelectorAll('[aria-hidden]')].find((el) => el.style.height === `${height}px`).style.minHeight;
-  assert.equal(await least(206), 'var(--number-plot, 0px)');
+  assert.equal(await least(206), 'max(var(--number-plot, 0px), min(206px * var(--number-grow, 1), 206px + var(--number-plot, 9999px) * 1000))');
   assert.equal(await least(120), '');
   const waiting = (chartHeight) => renderToString(h(ds.ChartCard, { loading: true, chartHeight, tiles: h(ds.SummaryTiles, { items: TILES }) })).includes('--number-plot');
   assert.deepEqual([waiting(228), waiting(142)], [true, false], 'the same while it loads');
@@ -1123,7 +1125,7 @@ test('a chart in a drawer or a dialog keeps its own height', async () => {
     await mount(h(part, { open: true, onOpenChange() {}, title: 'Order' }, chart({ height: 206 })));
     const [popup] = [...document.querySelectorAll('[role="dialog"]')].slice(-1);
     assert.match(popup.className, /\[--number-plot:0px\]/);
-    assert.ok([...popup.querySelectorAll('[aria-hidden]')].some((el) => el.style.minHeight === 'var(--number-plot, 0px)'));
+    assert.ok([...popup.querySelectorAll('[aria-hidden]')].some((el) => el.style.minHeight.startsWith('max(var(--number-plot, 0px), min(206px')));
   }
 });
 
@@ -1175,7 +1177,7 @@ test('without a strip the chart is what it was, and a compared one has the count
   assert.equal(renderToString(h(ds.NumberChart, { ...props, strip: null })), renderToString(h(ds.NumberChart, props)));
   const c = await mount(h(ds.NumberChart, { ...props, strip: { label: 'New Silver+', values: [3, 1], previous: [2, 1] } }));
   await key(c.querySelector('[aria-roledescription=chart]'), 'Home');
-  assert.match(text(c), /New Silver\+3\+50\.0%/);
+  assert.match(text(c), /New Silver\+3Up 50\.0%/);
 });
 
 test('the pie shows the part the page names in its middle, and else the largest', async () => {

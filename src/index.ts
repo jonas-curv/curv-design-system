@@ -136,6 +136,7 @@ export {
   changeTone,
   changeOf,
   figureChange,
+  CHANGE_LABEL_CLASS,
   CHANGE_TONE_CLASS,
   type MetricDirection,
   type ChangeTone,
@@ -143,7 +144,7 @@ export {
   type FigureChange,
 } from "./lib/change";
 export { formatFigure, formatDifference, formatCompact, formatCompactDifference, formatAxis, formatRatio, type FigureUnit } from "./lib/figure-format";
-export { CHANNEL_COLOR, CHANNEL_SHADE, SECOND_COLOR, SERIES_COLORS, SERIES_OTHER, SERIES_SHADES, GRADE_COLOR, partColors, partShades, seriesColor, type SeriesColor } from "./lib/series";
+export { CHANNEL_COLOR, CHANNEL_SHADE, SECOND_COLOR, SECOND_LINE_COMPARED, SERIES_COLORS, SERIES_OTHER, SERIES_SHADES, GRADE_COLOR, partColors, partShades, seriesColor, type SeriesColor } from "./lib/series";
 export { PeriodComparison, type PeriodComparisonProps, type PeriodComparisonItem } from "./components/period-comparison";
 export { ReportChart, type ReportChartProps } from "./components/report-chart";
 export { ChartCard, type ChartCardProps, type ChartLegendItem, type ChartCardState } from "./components/chart-card";
