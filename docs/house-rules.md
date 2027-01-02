@@ -91,9 +91,11 @@ board. `ControlRow` puts everything in this order, so a page only fills the plac
 
 | Thing | Rule |
 | --- | --- |
-| The switch | `ViewSwitch` at the right of the control row: List, Board, Calendar, always in that order. A page shows only the ones it has, and opens on the one used last. |
+| The switch | `ViewSwitch` at the right of the control row: List, Board, Calendar, Timeline, Table, always in that order. A page shows only the ones it has, and opens on the one used last. A view with its own address is a link (`hrefs`). More than three show as icons on a phone. |
 | Filters and search | The same in every view, and they stay when the view changes. |
 | List | `GroupedList`: groups fold, with their count and sum in the heading. Rows are 44 high: the name, one gray fact, and at the right the status, the date, the person. |
+| A row that needs more | `ListRow`: a `checkbox` at the left, `wrap` for a reason or free text (two lines each), `value` over `valueMeta` at the far right. The row a queue stands on has `current`, a finished one `dimmed`. |
+| A board in a grid | `KanbanColumn` with `inGrid`: it takes its cell's width and never cuts its name. |
 | Board | `KanbanBoard`: gray columns, white cards. The heading has the count, the sum and a plus. A card has its name, one gray line, the figure at the left and the date and person at the right. |
 | A card that needs something | One line in red or amber at the bottom of the card. The card itself never turns red. |
 | Moving a card | It lands at once, with Undo. The column it would land in is blue. On a phone a card moves through its menu. |

@@ -533,3 +533,15 @@ export function TileKindsDemo() {
     </div>
   );
 }
+
+/** One week of four stands out, in columns and as a line. */
+export function HighlightDemo() {
+  const [view, setView] = React.useState<NumberChartView>("columns");
+  const days = Array.from({ length: 28 }, (_, i) => `Feb ${i + 1}`);
+  const values = days.map((_, i) => 1200 + ((i * 377) % 900) + (i >= 14 && i < 21 ? 700 : 0));
+  return (
+    <ChartCard title="Sales by day" controls={<ChartViewSwitch value={view} onValueChange={setView} />}>
+      <NumberChart label="Sales by day" periods={days} metric={{ label: "Sales", values }} view={view} highlight={{ from: 14, to: 20 }} />
+    </ChartCard>
+  );
+}

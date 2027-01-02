@@ -286,6 +286,27 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.25.0
+
+**Behaves differently after vendoring:** ticking every option of a `FilterMenu` or `RowFilters` list now
+counts as ticked: `onValueChange` gets the full list, the count and the tag show it. It used to get `[]`.
+Where a list's options do not cover every row (some rows have no brand or tag, options taken from what is
+on screen, archived ones hidden until asked for), a full list would filter rows out: give that group
+`allIsNone: true` to keep the old reading. A group with a single option can now stay ticked. A test that
+ticks every option and expects nothing needs `allIsNone` or a new expectation.
+
+**New, each only where you ask for it:**
+
+- `ListRow`: `checkbox`, `value` and `valueMeta` (two lines at the far right), `wrap`, `renderLink`,
+  `current` and `dimmed`.
+- `ViewSwitch`: `"timeline"` and `"table"`, and `hrefs` (with `renderLink`, `onClick`) for views that have an
+  address. They are links with `aria-current`, not radios: a class aimed at `[role=radio]` does not reach
+  them, one aimed at `[&>*]` reaches both. More than three views show as icons on a phone. A
+  `Record<ViewKind, …>` of your own needs the two new keys.
+- `FilterMenu` group: `freeText`.
+- `NumberChart` (and `ReportChart`): `highlight={{ from, to }}`.
+- `KanbanColumn`: `inGrid`. It replaces `minWidth={0}` and classes that undo the column's widths.
+
 ## Upgrading to 0.24.0
 
 New: `ViewSwitch`, `GroupedList`, `MonthCalendar`. A `KanbanColumn` is plain gray with its sum beside the

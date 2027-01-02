@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn";
+import { Checkbox } from "./checkbox";
 import { Glyph } from "./glyphs";
 
 /**
@@ -11,6 +12,7 @@ import { Glyph } from "./glyphs";
  * <GroupedList>
  *   <ListGroup label="In progress" count={4}>
  *     <ListRow href="/tasks/1" title="Order samples" meta="STATIK" aside={<>Jan 8 <Avatar name="Ana" /></>} />
+ *     <ListRow checkbox={{ label: "Select Acme", checked, onCheckedChange }} wrap title="Acme" meta="Price changed" value="$4,300" valueMeta="Alex" onClick={open} />
  *   </ListGroup>
  * </GroupedList>
  */
@@ -78,46 +80,111 @@ export function ListGroup({ label, count, value, action, defaultOpen = true, ope
   );
 }
 
+/** The box at the left of a row. `label` is its accessible name: "Select Order samples". */
+export interface ListRowCheckbox {
+  label: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  disabled?: boolean;
+}
+
+/** What `renderLink` gets: pass it all to the app's link, with `prefetch` or anything else of its own. */
+export interface ListRowLinkProps {
+  href: string;
+  className: string;
+  onClick?: React.MouseEventHandler<HTMLElement>;
+  "aria-current"?: "true";
+  children: React.ReactNode;
+}
+
 export interface ListRowProps extends Omit<React.HTMLAttributes<HTMLElement>, "title"> {
   href?: string;
+  /** Draws the link of `href` with the app's own component. */
+  renderLink?: (props: ListRowLinkProps) => React.ReactElement;
+  /** A checkbox at the left, beside the row's link or button and never inside it. */
+  checkbox?: ListRowCheckbox;
   /** In front: a checkbox, a picture. Its own control, outside the link. */
   lead?: React.ReactNode;
   title: React.ReactNode;
   /** One gray fact beside the title, under it on a phone. */
   meta?: React.ReactNode;
+  /** The name and the fact may each take two lines, the fact under the name. */
+  wrap?: boolean;
   /** At the right: the status, the date, the person. */
   aside?: React.ReactNode;
+  /** The first of two lines at the far right: an amount. */
+  value?: React.ReactNode;
+  /** The gray line under it: whose it is. */
+  valueMeta?: React.ReactNode;
   /** Its panel is open. */
   selected?: boolean;
+  /** The row a queue stands on: a bar at its left edge. */
+  current?: boolean;
+  /** Done with: the name and the amount turn gray. The row still works. */
+  dimmed?: boolean;
   dragging?: boolean;
 }
 
-export function ListRow({ href, onClick, lead, title, meta, aside, selected, dragging, className, ...rest }: ListRowProps) {
+const shown = (node: React.ReactNode) => node != null && node !== false && node !== "";
+
+export function ListRow({ href, onClick, renderLink, checkbox, lead, title, meta, wrap, aside, value, valueMeta, selected, current, dimmed, dragging, className, ...rest }: ListRowProps) {
   // The title is the link and its area is the whole row, so a checkbox or a menu in the row stays its own control.
-  const stretch = "min-w-0 truncate text-left font-medium text-foreground outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring";
+  const ink = dimmed ? "text-muted-foreground" : "text-foreground";
+  const cut = wrap ? "break-words" : "truncate";
+  const stretch = cn("min-w-0", cut, "text-left font-medium", ink, "outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring");
+  const name = wrap ? <span className="line-clamp-2">{title}</span> : title;
+  const marked = current ? ("true" as const) : undefined;
+  // A row of two lines or more: everything lines up with the first one.
+  const tall = wrap || shown(valueMeta);
+  const raised = "[&_a]:relative [&_a]:z-[1] [&_button]:relative [&_button]:z-[1]";
   return (
     <div
       className={cn(
         "relative flex min-h-11 items-center gap-3 border-b border-border/60 px-3 py-2 transition-colors last:border-b-0 sm:py-0",
+        tall && "items-start sm:py-2",
         (href || onClick) && "hover:bg-accent",
         selected && "bg-accent",
+        current && "shadow-[inset_3px_0_0_var(--foreground)]",
         dragging && "opacity-50",
         className,
       )}
+      aria-current={href || onClick ? undefined : marked}
       {...rest}
     >
+      {checkbox && (
+        <span className={cn("relative z-[1] flex shrink-0 items-center", tall && "h-5")}>
+          <Checkbox
+            aria-label={checkbox.label}
+            checked={checkbox.checked}
+            onCheckedChange={checkbox.onCheckedChange}
+            disabled={checkbox.disabled}
+            // A 16px box with a finger's room around it.
+            className="relative before:absolute before:-inset-3.5"
+          />
+        </span>
+      )}
       {lead && <span className="relative z-[1] flex shrink-0 items-center">{lead}</span>}
-      <span className="flex min-w-0 flex-1 gap-x-2 max-sm:flex-col sm:items-baseline">
+      <span className={cn("flex min-w-0 flex-1 gap-x-2", wrap ? "flex-col" : "max-sm:flex-col sm:items-baseline")}>
         {href ? (
-          <a href={href} onClick={onClick} className={stretch}>{title}</a>
+          renderLink ? (
+            renderLink({ href, className: stretch, children: name, ...(onClick && { onClick }), ...(marked && { "aria-current": marked }) })
+          ) : (
+            <a href={href} onClick={onClick} aria-current={marked} className={stretch}>{name}</a>
+          )
         ) : onClick ? (
-          <button type="button" onClick={onClick} className={stretch}>{title}</button>
+          <button type="button" onClick={onClick} aria-current={marked} className={stretch}>{name}</button>
         ) : (
-          <span className="min-w-0 truncate font-medium text-foreground">{title}</span>
+          <span className={cn("min-w-0", wrap ? "line-clamp-2 break-words" : "truncate", "font-medium", ink)}>{title}</span>
         )}
-        {meta && <span className="min-w-0 truncate text-muted-foreground max-sm:text-caption">{meta}</span>}
+        {meta && <span className={cn("min-w-0", wrap ? "line-clamp-2 break-words" : "truncate", "text-muted-foreground max-sm:text-caption")}>{meta}</span>}
       </span>
-      {aside && <span className="flex shrink-0 items-center gap-3 tabular-nums text-muted-foreground [&_a]:relative [&_a]:z-[1] [&_button]:relative [&_button]:z-[1]">{aside}</span>}
+      {aside && <span className={cn("flex shrink-0 items-center gap-3 tabular-nums text-muted-foreground", raised)}>{aside}</span>}
+      {(shown(value) || shown(valueMeta)) && (
+        <span className={cn("flex max-w-[45%] shrink-0 flex-col items-end text-right tabular-nums", raised)}>
+          {shown(value) && <span className={cn("max-w-full font-medium", ink)}>{value}</span>}
+          {shown(valueMeta) && <span className="max-w-full truncate text-muted-foreground max-sm:text-caption">{valueMeta}</span>}
+        </span>
+      )}
     </div>
   );
 }
