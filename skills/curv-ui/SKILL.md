@@ -13,6 +13,10 @@ description: >-
 **Read the house rules FIRST:** `docs/house-rules.md` in
 `@curvgroup/design-system`, one page. An app's own doc never overrides it.
 
+**Then check `docs/approved-looks.md`:** Home, the Customs Sales overview and a few
+more pages have a look the owner chose. Keep it, and follow that page to change one
+or to add one.
+
 Start with its first table, *What the owner always asks for*, and check your
 screen against every row before you show it. When the person you work for says
 something new about how screens should look, in any app, add it to that page in the

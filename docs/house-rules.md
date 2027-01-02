@@ -27,6 +27,7 @@ in any app. Each one is a yes or a no when you check your own work.
 | Thing | Rule |
 | --- | --- |
 | Top bar and sidebar | Unchanged, in every app. |
+| Approved looks | Home, the Customs Sales overview and a few more pages have a look of their own that the owner chose. They are listed in [Approved looks](approved-looks.md): read it before you touch one. |
 | Behavior | A look change never changes data, queries, permissions, numbers, sorting or wording. |
 | Hiding | Before hiding, moving or dropping anything, read the comments near it for who asked for it, and keep it on every screen size. |
 | Content | Never remove a control, column or value, or text about money, tax, payroll timing, privacy, policy, who gets notified, or how to undo. |
