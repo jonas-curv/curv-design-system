@@ -22,3 +22,9 @@ export function LinkProvider({ renderLink, children }: { renderLink: AppRenderLi
 
 /** The app's link, or undefined for a plain `<a>`. A part's own `renderLink` comes before it. */
 export const useAppLink = (): AppRenderLink | undefined => React.useContext(context());
+
+/** One link of a part's own: the app's, or a plain `<a>`. */
+export function AppLink(props: AppLinkProps) {
+  const draw = useAppLink();
+  return draw ? draw(props) : <a {...props} />;
+}

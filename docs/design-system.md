@@ -478,8 +478,9 @@ holds a sidebar search, the `footer` slot the `SidebarToggle`. Nav is
   (persisted per device in a cookie), and the router link (`renderLink`).
 
 **Links in every part.** Put `<LinkProvider renderLink={(props) => <Link {...props} />}>` once in a client file at
-the top of the app. Every part with links (`SegmentedNav`, `ViewSwitch`, `ListRow`, `Sidebar`, the mobile parts) then
-uses it, and a page passes nothing: a server page may not hand a function to a browser component (each app's
+the top of the app. `SegmentedNav`, `ViewSwitch`, `ListRow`, `Sidebar`, the mobile parts, `DataTable` rows,
+`TableLink`, `KanbanCard`, `StatCard`, `StatementTable`, `BreakdownCard`, `MonthCalendar` and `FigurePanel` then use it
+(`AccountMenu` keeps a plain `<a>`: its links include sign-out, which a router must not fetch ahead), and a page passes nothing: a server page may not hand a function to a browser component (each app's
 `server-client-props` test, "no page hands a function to a browser component"). A part's own `renderLink` still wins.
 
 **The "cradle" (rounded frame)** — the layout wrapper is the bar colour

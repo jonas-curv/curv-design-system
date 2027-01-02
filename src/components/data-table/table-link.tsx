@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "../../lib/cn";
+import { useAppLink } from "../../lib/app-link";
 
 /**
  * TableLink — an entity link inside a table cell (Customer → profile,
@@ -15,24 +16,25 @@ export interface TableLinkProps extends React.AnchorHTMLAttributes<HTMLAnchorEle
 }
 
 export const TableLink = React.forwardRef<HTMLAnchorElement, TableLinkProps>(
-  ({ subtle = false, className, onClick, children, ...props }, ref) => (
-    <a
-      ref={ref}
-      onClick={(e) => {
+  ({ subtle = false, className, onClick, children, href, ...props }, ref) => {
+    const draw = useAppLink();
+    const link = {
+      ref,
+      href,
+      onClick: (e: React.MouseEvent<HTMLAnchorElement>) => {
         e.stopPropagation();
         onClick?.(e);
-      }}
-      className={cn(
+      },
+      className: cn(
         "relative z-[2] truncate underline-offset-2 transition-colors hover:underline focus-visible:outline-none focus-visible:underline",
         subtle
           ? "text-muted-foreground tabular-nums hover:text-foreground"
           : "font-medium text-foreground",
         className,
-      )}
-      {...props}
-    >
-      {children}
-    </a>
-  ),
+      ),
+      ...props,
+    };
+    return draw && href ? draw({ ...link, href, children }) : <a {...link}>{children}</a>;
+  },
 );
 TableLink.displayName = "TableLink";

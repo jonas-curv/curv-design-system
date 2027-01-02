@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { AppLink } from "../../lib/app-link";
 import { FigureHover } from "../figure-hover";
 import { Select } from "../select";
 import { Skeleton } from "../skeleton";
@@ -46,7 +47,7 @@ export function MobileRows<Row>({ columns, rows, getRowId, getRowHref, getRowLab
         return <li key={getRowId?.(row, current * count + index) ?? current * count + index} className="space-y-2 border-b border-border p-3 text-body">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1 space-y-1 break-words font-medium">{primary.map(c => <div key={c.key}>{figure(c, row)}</div>)}</div>
-            {href ? <a href={href} aria-label={`Open ${label}`} className="flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2 font-medium text-foreground">Open <span aria-hidden>›</span></a> : onRowClick ? <button type="button" onClick={() => onRowClick(row)} aria-label={`Open ${label}`} className="min-h-11 shrink-0 rounded-md px-2 font-medium">Open <span aria-hidden>›</span></button> : null}
+            {href ? <AppLink href={href} aria-label={`Open ${label}`} className="flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2 font-medium text-foreground">Open <span aria-hidden>›</span></AppLink> : onRowClick ? <button type="button" onClick={() => onRowClick(row)} aria-label={`Open ${label}`} className="min-h-11 shrink-0 rounded-md px-2 font-medium">Open <span aria-hidden>›</span></button> : null}
           </div>
           <dl className="grid grid-cols-2 gap-x-3 gap-y-2">{secondary.map(c => <div key={c.key} className="min-w-0"><dt className="text-caption text-muted-foreground">{c.header}</dt><dd className="m-0 break-words tabular-nums">{figure(c, row)}</dd></div>)}</dl>
           {detail.length > 0 && <details><summary className="min-h-11 cursor-pointer py-3 text-muted-foreground">More details</summary><dl className="space-y-2">{detail.map(c => <div key={c.key} className="grid grid-cols-2 gap-3"><dt className="text-muted-foreground">{c.header}</dt><dd className="m-0 min-w-0 break-words">{figure(c, row)}</dd></div>)}</dl></details>}

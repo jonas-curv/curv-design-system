@@ -77,6 +77,9 @@ const IDENTITY =
 // The pinned cell has the row's color and is never see-through: its own shade covers what scrolls under it, and the
 // row's tint (hover, selected, a wash), which may be see-through, is drawn again on top of that.
 // No strut on a first cell that is plainly not a name: a checkbox or a radio, a number, a width of its own.
+// The first heading goes with its column: left unpinned only when the column opts out, which is when some first cell
+// opts out and none is pinned. One such cell among pinned ones (a Total row) changes nothing. The browser looks for a
+// pinned cell first and finds it in the first row, so a long table is not searched.
 const NAME_COLUMN = [
   "[:where(&>tbody>tr:not([data-identity=false])>td:first-child:not([data-identity=false],[colspan]:not([colspan='1'])))]:sticky",
   "[:where(&>tbody>tr:not([data-identity=false])>td:first-child:not([data-identity=false],[colspan]:not([colspan='1'])))]:left-0",
@@ -91,9 +94,9 @@ const NAME_COLUMN = [
   "max-sm:[&>tbody>tr>td:first-child:not([colspan],[data-identity=false],[class~=text-right],[class^=w-],[class*='_w-'],:has(input,[role=checkbox],[role=radio]))]:after:block",
   "max-sm:[&>tbody>tr>td:first-child:not([colspan],[data-identity=false],[class~=text-right],[class^=w-],[class*='_w-'],:has(input,[role=checkbox],[role=radio]))]:after:w-[min(152px,30vw)]",
   "max-sm:[&>tbody>tr>td:first-child:not([colspan],[data-identity=false],[class~=text-right],[class^=w-],[class*='_w-'],:has(input,[role=checkbox],[role=radio]))]:after:content-['']",
-  "[:where(&:not(:has(>tbody>tr>td:first-child[data-identity=false]:not([colspan])))>thead>tr:last-child>th:first-child:not([colspan]))]:sticky",
-  "[:where(&:not(:has(>tbody>tr>td:first-child[data-identity=false]:not([colspan])))>thead>tr:last-child>th:first-child:not([colspan]))]:left-0",
-  "[:where(&:not(:has(>tbody>tr>td:first-child[data-identity=false]:not([colspan])))>thead>tr:last-child>th:first-child:not([colspan]))]:z-[2]",
+  "[:where(&:not(:not(:has(>tbody>tr:not([data-identity=false])>td:first-child:not([data-identity=false],[colspan]:not([colspan='1'])))):has(>tbody>tr>td:first-child[data-identity=false]:not([colspan]),>tbody>tr[data-identity=false]>td:first-child:not([colspan])))>thead>tr:last-child>th:first-child:not([colspan],[data-identity=false]))]:sticky",
+  "[:where(&:not(:not(:has(>tbody>tr:not([data-identity=false])>td:first-child:not([data-identity=false],[colspan]:not([colspan='1'])))):has(>tbody>tr>td:first-child[data-identity=false]:not([colspan]),>tbody>tr[data-identity=false]>td:first-child:not([colspan])))>thead>tr:last-child>th:first-child:not([colspan],[data-identity=false]))]:left-0",
+  "[:where(&:not(:not(:has(>tbody>tr:not([data-identity=false])>td:first-child:not([data-identity=false],[colspan]:not([colspan='1'])))):has(>tbody>tr>td:first-child[data-identity=false]:not([colspan]),>tbody>tr[data-identity=false]>td:first-child:not([colspan])))>thead>tr:last-child>th:first-child:not([colspan],[data-identity=false]))]:z-[2]",
 ].join(" ");
 
 /**

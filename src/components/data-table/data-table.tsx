@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { AppLink } from "../../lib/app-link";
 import { defaultRangeExtractor, useVirtualizer, type Range } from "@tanstack/react-virtual";
 import { cn } from "../../lib/cn";
 import { EmptyState } from "../empty-state";
@@ -488,7 +489,7 @@ function DataTableCard<Row>({
             navigate — by convention the identity cell there is
             itself a TableLink.) */}
         {href && (
-          <a
+          <AppLink
             href={href}
             aria-label={rowName(row)}
             className="absolute inset-0 z-[1] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-foreground/30"
@@ -570,7 +571,7 @@ function DataTableCard<Row>({
             return withCard(
               <div key={c.key} role="cell" className={sc.className} style={sc.style}>
                 {backing}
-                {href && <a href={href} tabIndex={-1} aria-hidden className="absolute inset-0 z-[1]" />}
+                {href && <AppLink href={href} tabIndex={-1} aria-hidden className="absolute inset-0 z-[1]" />}
                 {toggle}
                 <span className={cn("min-w-0", j === 0 ? NAME : "truncate")}>{content}</span>
               </div>,
@@ -600,7 +601,7 @@ function DataTableCard<Row>({
                 data-dt-grow={m.growable.has(rc.key) ? rc.key : undefined}
                 className={cn("relative flex min-w-0 items-center self-stretch overflow-hidden", href && "z-[2]", pad(cell), indent, j === 0 && "font-medium", right && "justify-end tabular-nums", c.className)}
               >
-                {href && <a href={href} tabIndex={-1} aria-hidden className="absolute inset-0" />}
+                {href && <AppLink href={href} tabIndex={-1} aria-hidden className="absolute inset-0" />}
                 <span data-dt-content className={cn("min-w-0", right ? "whitespace-nowrap" : j === 0 ? NAME : "truncate")}>{content}</span>
               </div>,
             );

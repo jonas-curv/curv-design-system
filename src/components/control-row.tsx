@@ -425,7 +425,11 @@ const countOf = (group: FilterMenuGroup, value: Record<string, string[]>) => {
   const picked = value[group.key] ?? [];
   const usual = group.defaultValue;
   // A range is its two ends in order; a list is the same in any order.
-  if (usual && usual.length === picked.length && usual.every((v, i) => (group.range ? picked[i] === v : picked.includes(v)))) return 0;
+  if (usual) {
+    const same = usual.length === picked.length && usual.every((v, i) => (group.range ? picked[i] === v : picked.includes(v)));
+    // Anything else counts, everything shown (nothing picked) too: otherwise there is no way back.
+    return same ? 0 : group.range ? 1 : Math.max(1, picked.length);
+  }
   return group.range ? (picked.some(Boolean) ? 1 : 0) : picked.length;
 };
 /** What a group goes back to. */
@@ -752,8 +756,10 @@ export function FilterTags({ groups, value, onValueChange }: FilterTagsProps) {
   return (
     <>
       {on.map((g) => {
-        const names = value[g.key].map((v) => g.options.find((o) => o.value === v)?.label ?? v);
-        const text = g.range ? rangeText(g.range, value[g.key]) : names.length > 2 ? `${names.slice(0, 2).join(", ")} +${names.length - 2}` : names.join(", ");
+        const picked = value[g.key] ?? [];
+        const names = picked.map((v) => g.options.find((o) => o.value === v)?.label ?? v);
+        // Nothing picked where the page opens on a choice: everything shows.
+        const text = !picked.some(Boolean) ? "All" : g.range ? rangeText(g.range, picked) : names.length > 2 ? `${names.slice(0, 2).join(", ")} +${names.length - 2}` : names.join(", ");
         return (
           <span key={g.key} title={!g.range && names.length > 2 ? names.join(", ") : undefined} className="inline-flex h-11 max-w-full items-center rounded-md bg-muted pl-3 text-body sm:h-9 sm:max-w-80">
             <span className="mr-1.5 shrink-0 text-muted-foreground">{g.label}</span>

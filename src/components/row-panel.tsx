@@ -21,22 +21,29 @@ export interface RowPanelProps extends Omit<PopoverProps, "trigger" | "aria-labe
 export const RowElement = React.createContext<React.RefObject<HTMLElement | null> | null>(null);
 
 /**
- * The button a panel was opened from can be gone, or hidden, on the other side of the phone width. Focus that fell to
- * the page goes to the button that does its job now: the same one by name, else Filter, a filter's own button, "…".
+ * A button is drawn anew, hidden or folded away on the other side of the phone width. Focus that fell to the page goes
+ * back to the one that was opened if it is still there, else to the one in the same place among those of that name.
+ * Only a control row has something else to offer: Filter, a filter's own button, "…". Never a button of another name
+ * from elsewhere on the page.
  */
-function refocus(root: HTMLElement, title: string) {
-  const all = [...root.querySelectorAll<HTMLElement>("[data-row-panel]")];
-  const seen = all.filter((el) => el.getClientRects().length > 0);
-  const list = seen.length ? seen : all; // Nothing is laid out in a test's document.
+function refocus(row: HTMLElement | null, own: string, title: string, place: number) {
+  // Nothing is laid out in a test's document.
+  const flat = document.body.getClientRects().length === 0;
+  const seen = (el: Element) => el.isConnected && (flat || el.getClientRects().length > 0);
   const at = document.activeElement;
-  if (at && at !== document.body && (!seen.length || at.getClientRects().length > 0)) return;
-  const first = (is: (el: HTMLElement) => unknown) => list.find(is);
-  const to =
-    first((el) => el.dataset.rowPanel === title) ??
-    first((el) => el.hasAttribute("data-row-filter")) ??
-    first((el) => el.closest("[data-row-own]")) ??
-    first((el) => el.hasAttribute("data-row-more")) ??
-    list[0];
+  if (at && at !== document.body && seen(at)) return;
+  const all = [...(row ?? document).querySelectorAll<HTMLElement>("[data-row-panel]")];
+  const named = all.filter((el) => el.dataset.rowPanel === title);
+  let to = named.find((el) => el.dataset.rowOf === own && seen(el)) ?? (named[place] && seen(named[place]) ? named[place] : undefined);
+  if (!to && row) {
+    const list = all.filter(seen);
+    to =
+      named.find(seen) ??
+      list.find((el) => el.hasAttribute("data-row-filter")) ??
+      list.find((el) => el.closest("[data-row-own]")) ??
+      list.find((el) => el.hasAttribute("data-row-more")) ??
+      list[0];
+  }
   to?.focus({ preventScroll: true });
 }
 
@@ -56,15 +63,19 @@ export function RowPanel({ trigger, title, open, onOpenChange, action, children,
   // at once never finishes closing, and its backdrop would stay over the page.
   const shown = open && was === phone;
   // Closed, or taken away with its button, by a crossing: the keyboard keeps its place.
+  const own = React.useId();
   const row = React.useContext(RowElement);
   React.useEffect(() => {
     if (!open) return;
-    const opened = isPhone();
+    const narrow = isPhone();
+    // Two of a name, two date pickers, are told apart by the panel's own mark on its button.
+    const named = [...(row?.current ?? document).querySelectorAll<HTMLElement>("[data-row-panel]")].filter((el) => el.dataset.rowPanel === title);
+    const place = Math.max(0, named.findIndex((el) => el.dataset.rowOf === own));
     return () => {
-      if (isPhone() !== opened) requestAnimationFrame(() => refocus(row?.current ?? document.body, title));
+      if (isPhone() !== narrow) requestAnimationFrame(() => refocus(row?.current ?? null, own, title, place));
     };
-  }, [open, row, title]);
-  const named = React.cloneElement(trigger, { "data-row-panel": title } as object);
+  }, [open, row, title, own]);
+  const named = React.cloneElement(trigger, { "data-row-panel": title, "data-row-of": own } as object);
   if (!phone) {
     return (
       <Popover trigger={named} aria-label={title} open={shown} onOpenChange={onOpenChange} initialFocus={initialFocus} className={className} {...popover}>

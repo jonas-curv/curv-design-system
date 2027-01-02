@@ -323,9 +323,13 @@ test('a list row leaves a self-placed button where it is, takes a third line, an
   assert.equal(root.querySelector('.shadow-card').classList.contains('overflow-clip'), false);
 });
 
-test('a table whose body opts its first column out does not pin that heading either', async () => {
+// The test document cannot match a :has like this one: the class is held here, and was matched in a browser.
+test('the first heading is unpinned when its column opts out, not for one row that does', async () => {
   const root = await mount(h(ds.Table, { 'aria-label': 'Days' }, h(ds.TableBody, {}, h(ds.TableRow, {}, h(ds.TableCell, { identity: false }, 'Jan 1')))));
-  assert.ok([...root.querySelector('table').classList].some((c) => c.includes(':not(:has(>tbody>tr>td:first-child[data-identity=false]:not([colspan])))>thead') && c.endsWith(':sticky')));
+  const token = [...root.querySelector('table').classList].find((c) => c.includes('>thead') && c.endsWith(':sticky'));
+  assert.ok(token.includes(':not(:not(:has(>tbody>tr:not([data-identity=false])>td:first-child:'), 'only when no cell is pinned');
+  assert.ok(token.includes('):has(>tbody>tr>td:first-child[data-identity=false]:not([colspan]),>tbody>tr[data-identity=false]>'), 'and one opts out');
+  assert.ok(token.includes('th:first-child:not([colspan],[data-identity=false])'), 'or the heading itself does');
 });
 
 const phoneScreen = (query) => ({ matches: /max-width/.test(query), media: query, addEventListener() {}, removeEventListener() {} });
@@ -514,4 +518,35 @@ test('a default value is ticked but neither counted nor tagged, and clearing goe
   assert.equal(root.querySelector('button').getAttribute('aria-label'), 'Filter, 2 on');
   await act(async () => { root.querySelector('[aria-label="Remove Status filter"]').click(); });
   assert.deepEqual(picks.at(-1), { status: ['open'] });
+});
+
+test('with a default, anything else can be undone: nothing picked, or everything', async () => {
+  const groups = [{ key: 'status', label: 'Status', allIsNone: true, defaultValue: ['open'], options: [{ value: 'open', label: 'Open' }, { value: 'paid', label: 'Paid' }] }];
+  const picks = [];
+  const root = await mount(h('div', {}, h(ds.FilterMenu, { groups, value: { status: [] }, onValueChange: (next) => picks.push(next) }), h(ds.FilterTags, { groups, value: { status: [] }, onValueChange: (next) => picks.push(next) })));
+  assert.equal(root.querySelector('button').getAttribute('aria-label'), 'Filter, 1 on');
+  assert.match(root.textContent, /StatusAll/);
+  await act(async () => { root.querySelector('button').click(); });
+  await act(async () => { [...document.querySelectorAll('button')].find((b) => b.textContent === 'Clear all').click(); });
+  assert.deepEqual(picks.at(-1), { status: ['open'] });
+});
+
+test('outside a row, focus after a crossing stays with the picker that was opened', async () => {
+  const matchMedia = window.matchMedia;
+  let narrow = false;
+  const heard = new Set();
+  window.matchMedia = (query) => ({ get matches() { return /max-width/.test(query) && narrow; }, media: query, addEventListener: (_, f) => heard.add(f), removeEventListener: (_, f) => heard.delete(f) });
+  const settle = () => act(async () => { await new Promise((ok) => setTimeout(ok, 80)); });
+  const picker = () => h(ds.DateRangePicker, {});
+  const root = await mount(h('div', {}, h('div', {}, picker()), h('div', {}, picker())));
+  const second = () => root.children.length && root.querySelectorAll('[data-row-panel="Dates"]')[1];
+  for (const to of [true, false]) {
+    await act(async () => { second().focus(); second().click(); });
+    await settle();
+    await act(async () => { narrow = to; for (const f of [...heard]) f(); });
+    await settle();
+    const at = [...root.querySelectorAll('[data-row-panel="Dates"]')].indexOf(document.activeElement);
+    assert.equal(at, 1, `the one that was opened, ${to ? 'narrowed' : 'widened'}`);
+  }
+  window.matchMedia = matchMedia;
 });
