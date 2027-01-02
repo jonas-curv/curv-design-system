@@ -183,6 +183,7 @@ export {
   SegmentedControl,
   type SegmentedControlProps,
   type SegmentedItem,
+  type SegmentedLook,
 } from "./components/segmented-control";
 export { Tabs, type TabsProps, type TabItem } from "./components/tabs";
 export { Field, type FieldProps } from "./components/field";

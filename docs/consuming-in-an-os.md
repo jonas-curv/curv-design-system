@@ -286,6 +286,18 @@ restoring a dropped element, moving tabs — is a code change Claude Code makes.
 library can ship a better `DataTable`; it can't decide *your* Name column should
 be 300px wide.
 
+## Upgrading to 0.33.0
+
+**Changes by itself**
+
+- Words with counts in the `view` place of a `ControlRow` (`SegmentedControl` with a `count` on an item), and the view tabs of a `DataTable`, have a line under the open one in place of white on gray. Everything else stays white on gray.
+
+**Each app has to**
+
+- Pass `look="words"` where the counts arrive after the page, or the switch changes its look when they do, and where such words stand outside a `ControlRow`.
+- Give links that filter a list their `count` (new on `SegmentedNav`).
+- Take the count out of a label written by hand ("Open (12)") and pass it as `count`.
+
 ## Upgrading to 0.30.1
 
 - `KanbanBoard` shows one stage at a time below 768, with the stages on top. A card cannot be dragged to another stage there: check that it can be moved from its menu. Drop a stage switch of the app's own.

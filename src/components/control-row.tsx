@@ -12,7 +12,7 @@ import { Glyph } from "./glyphs";
 import { Input } from "./input";
 import { Menu, MenuItem, MenuRadioGroup, MenuRadioItem } from "./menu";
 import { RowElement, RowPanel } from "./row-panel";
-import { SegmentedControl } from "./segmented-control";
+import { SegmentedControl, useOpenWordInView, useSegmentedLook, ViewPlace, WORDS, type SegmentedLook } from "./segmented-control";
 import { Tooltip } from "./tooltip";
 import { useBelowTablet, useHydrated, usePhone } from "../lib/use-phone";
 import { useAppLink } from "../lib/app-link";
@@ -39,7 +39,10 @@ export interface ControlRowProps {
   tags?: React.ReactNode;
   /** A source that is late or failed: `<StatusNote>`. Left out while all is well, and never an "Updated" time. */
   status?: React.ReactNode;
-  /** Summary, Quarterly, Monthly: `<SegmentedControl>`. */
+  /**
+   * Summary, Quarterly, Monthly: `<SegmentedControl>`. All 48, Open 12, Done 36: the same with a `count` on its items, and
+   * it is then words with a line under the open one.
+   */
   view?: React.ReactNode;
   /** `<DisplaySwitch>`. */
   display?: React.ReactNode;
@@ -335,7 +338,12 @@ export function ControlRow({ title, lead, search, period, filter, compare, more,
         // One group, so all of it folds at once. On a phone it is none: each control has its own place there.
         <div className="max-sm:contents sm:ml-auto sm:flex sm:min-w-0 sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
           {status && <div className="min-w-0 max-sm:order-6 max-sm:w-full">{status}</div>}
-          {view && <div className={cn("min-w-0 max-sm:order-5 max-sm:w-full", fill)}>{view}</div>}
+          {view && (
+            // Words that end the row end on the page's edge, not their padding before it.
+            <div className={cn("min-w-0 max-sm:order-5 max-sm:w-full sm:last:[&>[data-look=words]:last-child]:-mr-2.5", fill)}>
+              <ViewPlace.Provider value>{view}</ViewPlace.Provider>
+            </div>
+          )}
           {display && !foldDisplay && <div className={cn("max-sm:order-4 max-sm:grow-[99]", fill, offPhone)}>{display}</div>}
           {menu && <div className={cn("flex shrink-0 max-sm:order-1", !folded && "sm:hidden")}>{menu}</div>}
           {/* On a phone a button with words that does not fit beside the period has its own line, and fills it. */}
@@ -1114,6 +1122,8 @@ export interface SegmentedNavItem {
   href: string;
   label: React.ReactNode;
   active?: boolean;
+  /** How many rows are behind it. */
+  count?: number;
   /** What a hover says: the name, where `label` is only an icon. */
   title?: string;
   onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
@@ -1124,22 +1134,41 @@ export interface SegmentedNavItem {
  * like a SegmentedControl. They are links, so they open in a new tab and the
  * browser's back button works. Pass the app's own link with `renderLink`.
  */
-export function SegmentedNav({ items, "aria-label": ariaLabel, renderLink, className }: { items: SegmentedNavItem[]; "aria-label": string; renderLink?: (props: { href: string; className: string; children: React.ReactNode; "aria-current"?: "page"; title?: string; onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void }) => React.ReactElement; className?: string }) {
+export function SegmentedNav({ items, "aria-label": ariaLabel, look: asked, renderLink, className }: { items: SegmentedNavItem[]; "aria-label": string; /** As on `SegmentedControl`. */ look?: SegmentedLook; renderLink?: (props: { href: string; className: string; children: React.ReactNode; "aria-current"?: "page"; title?: string; onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void }) => React.ReactElement; className?: string }) {
   const appLink = useAppLink();
   const draw = renderLink ?? appLink;
+  const look = useSegmentedLook(asked, items.some((item) => item.count != null));
+  const words = look === "words";
+  const track = React.useRef<HTMLElement>(null);
+  useOpenWordInView(track, look);
   return (
-    <nav aria-label={ariaLabel} className={cn("inline-flex h-11 max-w-full items-stretch gap-0.5 overflow-x-auto rounded-md border border-input bg-muted p-0.5 [scrollbar-width:none] sm:h-9", className)}>
-      {items.map(({ href, label, active, title, onClick }) => {
+    <nav ref={track} data-look={words ? "words" : undefined} aria-label={ariaLabel} className={cn("h-11 sm:h-9", words ? WORDS.track : "inline-flex max-w-full items-stretch gap-0.5 overflow-x-auto rounded-md border border-input bg-muted p-0.5 [scrollbar-width:none]", className)}>
+      {items.map(({ href, label, active, count, title, onClick }) => {
+        const counted = count == null ? null : <span className={words ? WORDS.count : "text-caption tabular-nums text-muted-foreground"}>{count.toLocaleString("en-US")}</span>;
         const props = {
           href,
           ...(title && { title }),
           ...(onClick && { onClick }),
           "aria-current": active ? ("page" as const) : undefined,
-          className: cn(
-            "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-3 text-body max-sm:grow font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-            active ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+          className: words
+            ? cn(WORDS.item, "text-body", active && WORDS.on)
+            : cn(
+                "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-3 text-body max-sm:grow font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                active ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+              ),
+          children: words ? (
+            <span className={cn(WORDS.word, active && WORDS.line)}>
+              {label}
+              {counted}
+            </span>
+          ) : counted ? (
+            <>
+              {label}
+              {counted}
+            </>
+          ) : (
+            label
           ),
-          children: label,
         };
         return <React.Fragment key={href}>{draw ? draw(props) : <a {...props} />}</React.Fragment>;
       })}

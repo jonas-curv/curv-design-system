@@ -37,13 +37,14 @@ function IconColumns() {
 
 /* ---------- pieces ---------- */
 
-/** The table's view tabs as a segmented control (h-9), each with its row count. Renders nothing without `tabs`. */
+/** The table's view tabs: words with their row count, a line under the open one. Renders nothing without `tabs`. */
 export function DataTableViews({ className }: { className?: string }) {
   const m = useDataTableModelContext("DataTableViews");
   const tabs = m.props.tabs;
   if (!tabs?.length) return null;
   return (
     <SegmentedControl
+      look="words"
       aria-label="View"
       value={m.activeTab}
       onValueChange={m.setActiveTab}
@@ -147,8 +148,8 @@ export function DataTableToolbar() {
       {p.searchable && <DataTableSearch />}
       {hasFilters && <DataTableFilterButton />}
       {hasTabs && (
-        // Phones: a long set of tabs scrolls rather than overflowing the card.
-        <div className="max-w-full overflow-x-auto">
+        // Phones: a long set of tabs scrolls by itself rather than overflowing the card.
+        <div className="min-w-0 max-w-full">
           <DataTableViews />
         </div>
       )}

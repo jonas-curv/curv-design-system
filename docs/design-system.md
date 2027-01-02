@@ -618,19 +618,24 @@ hover:shadow-card-hover`). Canvas → gray column → white card.
    nav back by the tab padding, e.g. `-ml-3`), active marked with an
    **underline** (`after:-bottom-px after:h-0.5 after:bg-foreground`),
    inactive muted. Chrome/navigation — the Clerk/GitHub pattern.
-2. **Filter toggles within a view** — mutually-exclusive filters on the
-   current data (money-state All/Confirmed/To Collect, Collected/Posted
-   lens). Use the package **`SegmentedControl`** (a radiogroup — exactly-one-of-N
+2. **Toggles within a view**: one of a few ways to see the current data
+   (Summary/Monthly, Collected/Posted lens). Use the package **`SegmentedControl`** (a radiogroup — exactly-one-of-N
    + arrow-key selection) — never hand-roll the track, so every instance is
    identical. Recipe: a `bg-muted`
    track with `p-0.5` (2px) padding, `gap-0.5` (2px), `rounded-md`, and a
    1px `border-input`; the active segment is a raised `bg-card` pill,
    `rounded-sm`, `shadow-sm`, `font-medium`, inactive muted.
+3. **Words with counts over a list**: All 48, Open 12, Done 36. The same
+   `SegmentedControl` (same radiogroup, same keys) with `look="words"`: no track,
+   a 2px ink line close under the open word and its count. By itself so in the
+   `view` place of a `ControlRow` once an item has a `count`, and in
+   `DataTableViews`. See [Words or a switch](house-rules.md#words-or-a-switch).
 
 If it changes *what page-view you're looking at*, it's an underline bar. If
-it *filters the data in the current view*, it's segmented pills.
+it *changes how the current view is shown*, it's segmented pills. If it
+*filters the list, with counts*, it's words with a line.
 
-**These two are the only view-switching patterns we use** — no dropdown
+**These three are the only view-switching patterns we use** — no dropdown
 view-switchers, no secondary left rails. (Validated against Stripe / Vercel /
 Linear, which use underline tabs for a small fixed set of views and segmented
 pills for filtering; a dropdown-switcher only earns its keep for unbounded
@@ -780,7 +785,7 @@ standard look.
   `EmptyState` inside the card, the header kept: one line, at most one action
   (`emptyLabel`, or your own `emptyState`).
 - **Toolbar.** By default it sits inside the card, above the header, as one
-  36px row: search · Filter · views (the `tabs`, a segmented control) ·
+  36px row: search · Filter · views (the `tabs`, words with a line) ·
   your `toolbarActions` · spacer · `summary` · Columns · Export. **On an index
   page the page owns ONE control row** (search · filter · views · spacer ·
   columns · Export · primary action) and the card shows no toolbar: wrap the

@@ -6,6 +6,47 @@ import { Radio } from "@base-ui/react/radio";
 import { cn } from "../lib/cn";
 
 /**
+ * How a set of choices looks. `switch`: white on gray, for a chart, a unit, List/Board/Calendar, any mode. `words`: a line
+ * under the open word, for words with counts that filter the list under them ("All 48, Open 12, Done 36").
+ */
+export type SegmentedLook = "switch" | "words";
+
+/** True in the `view` place of a `ControlRow`: words with counts there filter the list, so they get the line by themselves. */
+export const ViewPlace = React.createContext(false);
+
+/** Which look it is. Counts alone do not decide: the groups inside a filter menu have them too, and stay a switch. */
+export function useSegmentedLook(look: SegmentedLook | undefined, counted: boolean): SegmentedLook {
+  const overList = React.useContext(ViewPlace);
+  return look ?? (overList && counted ? "words" : "switch");
+}
+
+/**
+ * The words. Not page tabs: no bar, no hairline across the page, and the line sits close under its own word. They are as
+ * high as the other controls of the row. Too many for a phone, they scroll, without a scrollbar.
+ */
+export const WORDS = {
+  track: "inline-flex max-w-full items-stretch overflow-x-auto [scrollbar-width:none] max-sm:-ml-2.5",
+  item: "group inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-sm px-2.5 font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+  on: "text-foreground",
+  word: "relative inline-flex items-center gap-1.5 py-0.5 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-foreground after:opacity-0 forced-colors:after:bg-[Highlight]",
+  line: "after:opacity-100",
+  count: "font-normal tabular-nums text-muted-foreground",
+} as const;
+
+/** Where the words scroll, the open one is in view when the page opens. */
+export function useOpenWordInView(track: React.RefObject<HTMLElement | null>, look: SegmentedLook) {
+  React.useEffect(() => {
+    const el = track.current;
+    if (look !== "words" || !el || el.scrollWidth <= el.clientWidth) return;
+    const open = el.querySelector<HTMLElement>("[data-checked], [aria-current]");
+    if (!open) return;
+    const box = el.getBoundingClientRect();
+    const at = open.getBoundingClientRect();
+    if (at.left < box.left || at.right > box.right) el.scrollLeft += at.left - box.left - (box.width - at.width) / 2;
+  }, [track, look]);
+}
+
+/**
  * Segmented control — the pill toggle for **≤3 mutually-exclusive options that
  * switch a mode/parameter of the current view** (money-state All/Confirmed,
  * Summary/Monthly, compare basis). Not navigation — if it changes *what
@@ -35,6 +76,11 @@ export interface SegmentedControlProps {
   onValueChange?: (value: string) => void;
   /** `default` = the h-9 (36px) toolbar band; `sm` = h-8 (32px) card header. */
   size?: "sm" | "default";
+  /**
+   * `words`: a line under the open word, for words with counts that filter the list under them. By itself so in the `view`
+   * place of a `ControlRow` once an item has a `count`; say it where the counts come later. Everything else stays `switch`.
+   */
+  look?: SegmentedLook;
   disabled?: boolean;
   /** Accessible name for the group (e.g. "Money state"). */
   "aria-label"?: string;
@@ -47,12 +93,19 @@ export function SegmentedControl({
   defaultValue,
   onValueChange,
   size = "default",
+  look: asked,
   disabled,
   className,
   "aria-label": ariaLabel,
 }: SegmentedControlProps) {
+  const look = useSegmentedLook(asked, items.some((it) => it.count != null));
+  const words = look === "words";
+  const track = React.useRef<HTMLDivElement>(null);
+  useOpenWordInView(track, look);
   return (
     <RadioGroup
+      ref={track}
+      data-look={words ? "words" : undefined}
       value={value}
       defaultValue={defaultValue}
       onValueChange={onValueChange ? (v) => onValueChange(String(v)) : undefined}
@@ -63,7 +116,7 @@ export function SegmentedControl({
         // the toolbar band; `items-stretch` makes each segment fill it. The doc
         // names segmented toggles as h-9 controls (design-system.md → Control
         // height), so a default SegmentedControl aligns with Select/Button.
-        "inline-flex items-stretch gap-0.5 rounded-md border border-input bg-muted p-0.5",
+        words ? WORDS.track : "inline-flex items-stretch gap-0.5 rounded-md border border-input bg-muted p-0.5",
         size === "sm" ? "h-11 sm:h-8" : "h-11 sm:h-9",
         disabled && "opacity-50",
         className,
@@ -76,20 +129,33 @@ export function SegmentedControl({
           aria-label={it["aria-label"]}
           title={it.title ?? it["aria-label"]}
           className={cn(
-            // A switch that fills a phone's row gives each option its share of it.
-            "group inline-flex select-none items-center justify-center gap-1.5 rounded-sm px-3 font-medium outline-none transition-colors max-sm:grow",
-            "text-muted-foreground hover:text-foreground",
-            "data-[checked]:bg-card data-[checked]:text-foreground data-[checked]:shadow-sm",
-            "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0",
+            words
+              ? cn(WORDS.item, "data-[checked]:text-foreground")
+              : cn(
+                  // A switch that fills a phone's row gives each option its share of it.
+                  "group inline-flex select-none items-center justify-center gap-1.5 rounded-sm px-3 font-medium outline-none transition-colors max-sm:grow",
+                  "text-muted-foreground hover:text-foreground",
+                  "data-[checked]:bg-card data-[checked]:text-foreground data-[checked]:shadow-sm",
+                  "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0",
+                ),
             "disabled:pointer-events-none",
             size === "sm" ? "text-caption" : "text-body",
           )}
         >
-          {it.label}
-          {it.count != null && (
-            <span className="text-caption tabular-nums text-muted-foreground/60 group-data-[checked]:text-muted-foreground">
-              {it.count.toLocaleString("en-US")}
+          {words ? (
+            <span className={cn(WORDS.word, "group-data-[checked]:after:opacity-100")}>
+              {it.label}
+              {it.count != null && <span className={WORDS.count}>{it.count.toLocaleString("en-US")}</span>}
             </span>
+          ) : (
+            <>
+              {it.label}
+              {it.count != null && (
+                <span className="text-caption tabular-nums text-muted-foreground/60 group-data-[checked]:text-muted-foreground">
+                  {it.count.toLocaleString("en-US")}
+                </span>
+              )}
+            </>
           )}
         </Radio.Root>
       ))}

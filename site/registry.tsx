@@ -14,6 +14,7 @@ import {
   HighlightDemo,
 } from "./number-demos";
 import { BreakdownColumnsDemo, CountStripDemo, FixedLineDemo, NamedLinesDemo, OwnPartDemo, OwnScaleDemo, RankDemo, SmallLossDemo, TestDaysDemo, TrendDemo, TwoColumnsDemo } from "./series-demos";
+import { ListPageDemo, WordsAndSwitchDemo } from "./list-demos";
 import { DayControls, ListControls, MonthControls, NavControls, WordFilter } from "./control-demos";
 import { GridBoardDemo, RowsDemo, ViewLinksDemo, ViewsDemo } from "./view-demos";
 import { PersonBonusDemo, PersonPageDemo, PersonSpendDemo } from "./person-demos";
@@ -1946,6 +1947,7 @@ const byPo = (line) => line.po;
 />`,
     demos: [
       { title: "Months", canvas: "plain", render: () => <MonthControls /> },
+      { title: "Over a list, under the page's tabs", canvas: "plain", render: () => <ListPageDemo /> },
       { title: "Days", canvas: "plain", render: () => <DayControls /> },
       { title: "Pages in the row", canvas: "plain", render: () => <NavControls /> },
       { title: "A filter with long lists", canvas: "plain", render: () => <ListControls /> },
@@ -2731,7 +2733,10 @@ const [open, setOpen] = useState(false);
     { value: "collect", label: "To collect" },
   ]}
 />`,
-    demos: [{ canvas: "center", render: () => <SegmentedControlDemo /> }],
+    demos: [
+      { canvas: "center", render: () => <SegmentedControlDemo /> },
+      { title: "Words that filter a list, and a switch", canvas: "plain", render: () => <WordsAndSwitchDemo /> },
+    ],
   },
   {
     slug: "avatar",

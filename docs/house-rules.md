@@ -71,7 +71,7 @@ board. `ControlRow` puts everything in this order, so a page only fills the plac
 | 3 | Filters. Up to three have a button each; with more, the two or three used most do, and the rest is in Filter. | `RowFilters` |
 | 4 | "vs Previous 30 days": the period before, last year, two years ago, custom, nothing. | `PeriodCompareMenu`, `MonthCompareMenu` |
 | 5 | What is on, as tags. Clear once there are two. | `FilterTags` |
-| Right | Views with their counts (`SegmentedControl`), then less used buttons as icons, then the one black button. | `view`, `display`, `actions` |
+| Right | Words with counts that filter the list, or a switch ([which one](#words-or-a-switch)), then less used buttons as icons, then the one black button. | `view`, `display`, `actions` |
 
 | Thing | Rule |
 | --- | --- |
@@ -92,6 +92,17 @@ board. `ControlRow` puts everything in this order, so a page only fills the plac
 | First time a page opens | Gray shapes (`loading`). |
 | New dates or filters | The last figures stay, faded (`Refreshing`), until the new ones are there. Never back to gray shapes. |
 | Nothing there | Only words: "No orders". No picture. |
+
+### Words or a switch
+
+| What it does | Looks like | Part |
+| --- | --- | --- |
+| Filters the list under it, with counts: All 48, Open 12, Done 36 | Words, a short line under the open one | `SegmentedControl` or `SegmentedNav` in `view`, `DataTableViews` |
+| Changes how the same thing is shown: a chart, a unit, Summary or Monthly, List, Board, Calendar | White on gray | `SegmentedControl`, `ChartViewSwitch`, `ViewSwitch` |
+| Opens another page of the section | The white bar under the top bar | `Tabs` |
+
+The words never pass for the page's tabs: no white bar and no line across the page, the line close under its own word, and
+they stand at the right, in the control row. Tabs with nothing to count never go there.
 
 ## Every screen size
 
