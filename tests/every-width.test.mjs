@@ -164,7 +164,7 @@ test('a row still too wide puts the filter buttons into Filter', async () => {
   const groups = [{ key: 'brand', label: 'Brand', options: [{ value: 'a', label: 'A' }] }];
   const root = await mount(h(ds.ControlRow, { period: 'PERIOD', filter: h(ds.RowFilters, { groups, value: {}, onValueChange() {} }) }));
   assert.ok(root.querySelector('[aria-label="Filter"]'));
-  assert.doesNotMatch(root.textContent, /Brand/);
+  assert.ok([...root.querySelectorAll('button')].find((b) => b.textContent.includes('Brand')).closest('.hidden'), 'its own button is still there, hidden');
   Element.prototype.getBoundingClientRect = was;
   window.matchMedia = matchMedia;
 });
@@ -258,4 +258,53 @@ test('a phone draws a black plus button as a square with its words for a screen 
   const plain = await mount(h(ds.ControlRow, { period: 'PERIOD', actions: h(ds.Button, null, 'Approve all') }));
   assert.match(plain.textContent, /Approve all/);
   window.matchMedia = matchMedia;
+});
+
+// A row that fits with one line of tags and wraps with more: ticking a second group tips it over while its list is open.
+test('ticking in an open list never redraws it, and the row is measured once it closes', async () => {
+  const matchMedia = window.matchMedia;
+  window.matchMedia = wide;
+  const was = Element.prototype.getBoundingClientRect;
+  Element.prototype.getBoundingClientRect = function () {
+    const row = this.parentElement?.closest('[class*="min-h-9"]') ?? this.parentElement;
+    const tags = row?.querySelector('[data-row-tags]')?.childElementCount ?? 0;
+    const folded = !!row?.querySelector('[aria-label="More"]');
+    const top = tags > 1 && !folded && this.textContent.includes('Summary') ? 60 : 0;
+    return { top, bottom: top + 36, height: 36, width: 140, left: 0, right: 140, x: 0, y: top };
+  };
+  const groups = [{ key: 'brand', label: 'Brand', options: [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }] }, { key: 'channel', label: 'Channel', options: [{ value: 'c', label: 'Gamma' }] }];
+  function Page() {
+    const [value, setValue] = React.useState({ brand: ['a'] });
+    return h(ds.ControlRow, { period: 'PERIOD', filter: h(ds.RowFilters, { groups, value, onValueChange: setValue, buttons: [] }), tags: h(ds.FilterTags, { groups, value, onValueChange: setValue }), view: 'Summary', display: 'DISPLAY' });
+  }
+  const root = await mount(h(Page));
+  const trigger = [...root.querySelectorAll('button')].find((b) => b.getAttribute('aria-label')?.startsWith('Filter'));
+  await act(async () => { trigger.click(); });
+  const tab = [...document.querySelectorAll('[role=radio], button')].find((b) => b.textContent.startsWith('Channel'));
+  await act(async () => { tab.click(); });
+  const box = () => [...document.querySelectorAll('[role=checkbox]')].find((b) => b.textContent.includes('Gamma'));
+  const first = box();
+  await act(async () => { first.focus(); first.click(); });
+  await act(async () => { first.click(); });
+  await act(async () => { first.click(); });
+  assert.equal(box(), first, 'the same element');
+  assert.equal(document.activeElement, first);
+  assert.equal(first.getAttribute('aria-checked'), 'true');
+  assert.equal(root.querySelector('[aria-label="More"]'), null, 'not folded while open');
+  await act(async () => { trigger.click(); });
+  await act(async () => { await new Promise((ok) => setTimeout(ok, 50)); });
+  assert.ok(root.querySelector('[aria-label="More"]'), 'folded once closed');
+  assert.equal(trigger.isConnected, true);
+  Element.prototype.getBoundingClientRect = was;
+  window.matchMedia = matchMedia;
+});
+
+test('the server draws the phone Filter square beside the laptop buttons', () => {
+  const groups = [{ key: 'brand', label: 'Brand', options: [{ value: 'a', label: 'Alpha' }] }];
+  const box = document.createElement('div');
+  box.innerHTML = renderToString(h(ds.RowFilters, { groups, value: { brand: ['a'] }, onValueChange() {} }));
+  const square = box.querySelector('[aria-label^="Filter"]');
+  assert.ok(square.closest('.sm\\:hidden'), 'only below 640, by CSS');
+  assert.ok(square.className.includes('max-sm:w-11'));
+  assert.match(square.textContent, /1/);
 });

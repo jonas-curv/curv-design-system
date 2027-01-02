@@ -61,10 +61,15 @@ function splitActions(actions: React.ReactNode, primary: React.ReactNode) {
   return { icons, black: primary ? [...stay, <React.Fragment key="primary">{primary}</React.Fragment>] : stay };
 }
 
+/** A trigger in the row whose panel, menu or dialog is open. */
+const OPEN = '[data-popup-open], [aria-haspopup][aria-expanded="true"]';
+
 /**
  * How much of the row is folded away, from 768 up: one more step each time it still takes a second line.
  * The level only goes up, except when there is clearly more room than at the last step (more than a
- * scrollbar) or the filters that are on change: a fold never undoes itself, so it cannot go round.
+ * scrollbar) or a filter comes off: a fold never undoes itself, so it cannot go round. While anything
+ * opened from the row is open, nothing is measured, so nothing open is drawn again elsewhere; it is
+ * measured once it closes.
  */
 function useFold(on: boolean) {
   const row = React.useRef<HTMLDivElement>(null);
@@ -74,9 +79,10 @@ function useFold(on: boolean) {
     const el = row.current;
     if (!on || !el) return;
     const check = () => {
+      if (el.querySelector(OPEN)) return;
       const width = el.clientWidth;
       const tags = el.querySelector("[data-row-tags]")?.childElementCount ?? 0;
-      const again = level > 0 && (tags !== seen.current.tags || width > seen.current.foldedAt + 24);
+      const again = level > 0 && (tags < seen.current.tags || width > seen.current.foldedAt + 24);
       seen.current.width = width;
       seen.current.tags = tags;
       if (again) return setLevel(0);
@@ -91,10 +97,14 @@ function useFold(on: boolean) {
       }
     };
     check();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => { if (el.clientWidth !== seen.current.width) check(); });
-    observer.observe(el);
-    return () => observer.disconnect();
+    const closing = new MutationObserver(check);
+    closing.observe(el, { subtree: true, attributes: true, attributeFilter: ["aria-expanded", "data-popup-open"] });
+    const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => { if (el.clientWidth !== seen.current.width) check(); });
+    sizes?.observe(el);
+    return () => {
+      closing.disconnect();
+      sizes?.disconnect();
+    };
   });
   return [row, on ? level : 0] as const;
 }
@@ -324,6 +334,7 @@ export interface FilterMenuGroup {
   /**
    * Ticking every option empties the list, as if nothing were picked (as before 0.25.0).
    * For a list whose options do not cover every row: a filter with them all would hide the rows that have none.
+   * Does nothing with `freeText`, where the options are only suggestions.
    */
   allIsNone?: boolean;
 }
@@ -373,7 +384,7 @@ function Count({ n, className }: { n: number; className?: string }) {
  * how many are on. Up to four groups are tabs over their list; with more, the
  * groups stand at the left and the list at the right. A choice counts right away.
  */
-export function FilterMenu({ groups, value, onValueChange, toggles, label = "Filter" }: FilterMenuProps) {
+export function FilterMenu({ groups, value, onValueChange, toggles, label = "Filter", phoneCount }: FilterMenuProps & { /** For `RowFilters`: what the square counts on a phone drawn by the server. */ phoneCount?: number }) {
   const [open, setOpen] = React.useState(false);
   const [tab, setTab] = React.useState(groups[0]?.key);
   const phone = usePhone();
@@ -406,7 +417,8 @@ export function FilterMenu({ groups, value, onValueChange, toggles, label = "Fil
         <Button variant="outline" aria-label={count ? `${label}, ${count} on` : label} className={cn(TRIGGER, "max-sm:w-11 max-sm:justify-center max-sm:px-0")}>
           <Glyph name="filter" size={16} className="text-muted-foreground" />
           <span className="max-sm:hidden">{label}</span>
-          {count > 0 && <Count n={count} className="max-sm:absolute max-sm:-right-1 max-sm:-top-1" />}
+          {count > 0 && <Count n={count} className={cn("max-sm:absolute max-sm:-right-1 max-sm:-top-1", !phone && phoneCount !== undefined && "max-sm:hidden")} />}
+          {!phone && !!phoneCount && <Count n={phoneCount} className="absolute -right-1 -top-1 sm:hidden" />}
         </Button>
       }
     >
@@ -630,20 +642,28 @@ export interface RowFiltersProps extends FilterMenuProps {
 export function RowFilters({ groups, value, onValueChange, toggles, label, buttons }: RowFiltersProps) {
   const phone = usePhone();
   const folded = React.useContext(FiltersFolded);
-  const keys = phone || folded ? [] : (buttons ?? groups.slice(0, groups.length > 3 || (groups.length === 3 && toggles?.length) ? 2 : 3).map((g) => g.key)).slice(0, 3);
+  const keys = (buttons ?? groups.slice(0, groups.length > 3 || (groups.length === 3 && toggles?.length) ? 2 : 3).map((g) => g.key)).slice(0, 3);
   const own = groups.filter((g) => keys.includes(g.key));
   const rest = groups.filter((g) => !keys.includes(g.key));
+  // Everything in one Filter button: on a phone, and when the row has no room for the others.
+  const all = phone || folded;
+  const menu = rest.length > 0 || !!toggles?.length;
+  // Nothing is taken away or put in when the row folds or the screen narrows, only shown or hidden: an open list stays
+  // open. The server draws both, so a phone has its Filter square from the first paint.
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {/* The server draws the page before it knows it is a phone: these never show there, so nothing jumps. */}
       {own.length > 0 && (
-        <div className="contents max-sm:hidden">
+        <div className={all ? "hidden" : "contents max-sm:hidden"}>
           {own.map((g) => (
             <FilterSelect key={g.key} group={g} picked={value[g.key] ?? []} onPick={(next) => onValueChange({ ...value, [g.key]: next })} />
           ))}
         </div>
       )}
-      {(rest.length > 0 || toggles?.length) && <FilterMenu groups={rest} value={value} onValueChange={onValueChange} toggles={toggles} label={label} />}
+      {groups.length > 0 || toggles?.length ? (
+        <div className={menu || all ? "contents" : "contents sm:hidden"}>
+          <FilterMenu groups={all || !menu ? groups : rest} phoneCount={pickedIn(groups, value)} value={value} onValueChange={onValueChange} toggles={toggles} label={label} />
+        </div>
+      ) : null}
     </div>
   );
 }

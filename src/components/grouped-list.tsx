@@ -158,8 +158,8 @@ export function ListRow({ href, onClick, renderLink, checkbox, lead, title, meta
             checked={checkbox.checked}
             onCheckedChange={checkbox.onCheckedChange}
             disabled={checkbox.disabled}
-            // A 16px box with a finger's room around it.
-            className="relative before:absolute before:-inset-3.5"
+            // A 16px box with a finger's room around it. In a tall row it sits 10 from the top, so the room is below it.
+            className={cn("relative before:absolute before:-inset-3.5", tall && "before:-top-2.5 before:-bottom-4.5")}
           />
         </span>
       )}

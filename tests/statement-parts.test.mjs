@@ -1101,7 +1101,8 @@ test('up to three filters have a button each, more keep two, and a phone has one
   const names = async (n, phone, props) => {
     wide(!phone);
     const c = await mount(h(ds.RowFilters, { groups: ['One', 'Two', 'Three', 'Four'].slice(0, n).map(group), value: {}, onValueChange() {}, ...props }));
-    return [...c.querySelectorAll('button')].map(text);
+    // Only what this width shows: the rest is there, hidden, so nothing is drawn again when the width changes.
+    return [...c.querySelectorAll('button')].filter((b) => !b.closest(phone ? '.hidden, .max-sm\\:hidden' : '.hidden, .sm\\:hidden')).map(text);
   };
   assert.deepEqual(await names(3), ['One', 'Two', 'Three']);
   assert.deepEqual(await names(4), ['One', 'Two', 'Filter']);
