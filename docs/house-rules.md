@@ -100,7 +100,7 @@ One page, five widths. Look at each of them before a page ships: a page that is 
 
 | Width | What it is | What a page does |
 | --- | --- | --- |
-| 375 | Phone | The black bar names the page, once. One control row, the switch under it. Lists instead of tables. Figures two by two; an odd last one takes the whole line. |
+| 375 | Phone | The black bar names the page, once: the page, not its section, also where the title opens the tabs. One control row, the switch under it. Lists instead of tables. Figures two by two; an odd last one takes the whole line. |
 | 768 | Tablet upright | The menu is the rail of icons, names on hover and focus, and there is no bottom bar. `AppFrame` does this for any `Sidebar`, whatever was chosen on the desktop. The control row stays one line. The tags of what is on may take their own line and fold nothing. A wide table scrolls inside its card, its name column pinned and readable. Six figures stand three and three, never five and one. |
 | 1024 | Small laptop, tablet on its side | Like a laptop with less room. Nothing wraps to a second line that one menu could hold. |
 | 1280 and 1440 | Laptop | The page as it was designed. Up to five figures on one line. |
@@ -168,7 +168,7 @@ One page, five widths. Look at each of them before a page ships: a page that is 
 | Product rows | Carry their photo: `NameCell` with `photo`. |
 | A table of channels or products | Ends in a Total. Tables that stand under each other line their columns up. |
 | What a figure means | `meaning` on the tile: shown on hover, on focus and on a tap of the name. No "i" icon. |
-| The view switch | In the chart's card, right above the plot, never up in the page's control row. It reads line, columns, by channel. It remembers each person's last pick on that page. Until they pick, the page opens on the line, unless the page has a view of its own (Profit Hub: by channel). |
+| The view switch | In the chart's card, right above the plot, never up in the page's control row. It reads line, columns, by channel. It remembers each person's last pick on that page. Until they pick, the page opens on the line, unless the page has a view of its own (Profit Hub: by channel). A chart without a switch names its view itself (`view="columns"` or `view="line"`), so a release never turns it. |
 | The line | Blue, with a soft blue fill. A second figure is a gray line, no fill. |
 | The card on a chart | `NumberChart` opens it (`PeriodCard`); never build your own. White. The day, and "vs" the day it stands beside. Each picked figure large, its change under it. Then one row per channel or platform: name, small bar, amount. Nothing else. |
 | What "vs" means | The same day of whatever the page compares with: the period before, the month before, last year, or dates of your own. The card names that day. Compare with nothing and both "vs" and the changes are gone. |
