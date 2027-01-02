@@ -595,3 +595,13 @@ test('outside a row, focus after a crossing stays with the picker that was opene
   }
   window.matchMedia = matchMedia;
 });
+
+test('beside three squares on a phone the arrows give way before the words of the period do', async () => {
+  const root = await mount(h(ds.PeriodStepper, { label: 'Last 30 days', previous: { label: 'Back', onStep: () => {} }, next: { label: 'On' }, children: 'x' }));
+  const [back, label, on] = root.querySelectorAll('button');
+  for (const arrow of [back, on]) {
+    for (const name of ['w-11', 'min-w-7', 'shrink-[999]', 'sm:w-8', 'sm:shrink-0']) assert.ok(arrow.classList.contains(name), name);
+  }
+  // Its width starts from the words, so they shrink last.
+  assert.ok(label.classList.contains('flex-auto'));
+});
