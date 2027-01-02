@@ -48,8 +48,8 @@ export interface ControlRowProps {
  * ControlRow: the one row under the tabs, on every page. What it shows at the left
  * (search, period, filters, compare, then the filters that are on), how it shows it at
  * the right (view, $ or %, icons, the black button), always in this order. Where the row folds, the right half stays at the right.
- * On a phone the period, filter and export share the first row, and the rest goes
- * under them.
+ * On a phone the first row is the period, wide, then the filter, search and export as
+ * squares, and the rest goes under them.
  */
 export function ControlRow({ title, lead, search, period, filter, compare, more, tags, status, view, display, actions, className }: ControlRowProps) {
   // On a phone each control fills its place, and the one with a label takes what is left.
@@ -60,7 +60,7 @@ export function ControlRow({ title, lead, search, period, filter, compare, more,
     <div className={cn("flex min-h-9 flex-wrap items-center gap-2", className)}>
       {title != null && title !== "" && <h1 className="sr-only">{title}</h1>}
       {lead && <div className={cn("min-w-0 max-w-full max-sm:order-first max-sm:w-full", fill)}>{lead}</div>}
-      {search && <div className="flex shrink-0 max-sm:has-[:focus]:w-full max-sm:has-[[data-filled]]:w-full">{search}</div>}
+      {search && <div className="flex shrink-0 max-sm:order-1 max-sm:has-[:focus]:w-full max-sm:has-[[data-filled]]:w-full">{search}</div>}
       {period && (
         <div className={cn("min-w-0 max-sm:grow max-sm:basis-[calc(100%-var(--beside))]", fill)} style={{ "--beside": `${beside}px` } as React.CSSProperties}>
           {period}

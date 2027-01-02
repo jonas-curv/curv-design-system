@@ -78,7 +78,7 @@ board. `ControlRow` puts everything in this order, so a page only fills the plac
 | Picked days | Blue, one band, in every calendar. |
 | A custom comparison | As long as the dates on the page: one press on its first day is enough. |
 | A page without dates, or without a comparison | Leaves the place out. It never shows a control that does nothing there. |
-| On a phone | Search, the dates wide, and Filter as an icon in one line. Every menu opens from the bottom. |
+| On a phone | One line: the dates first and wide, then Filter, then search, each an icon. Anything else goes into "…". Every menu opens from the bottom. |
 | Several rows chosen | The dark `SelectionBar` at the bottom of the screen. The table does not move. `DataTable` has it. |
 | A row opens | A panel from the right (`Drawer`), never a dialog. |
 | Saved | One short dark message at the bottom: "Saved". |
