@@ -1408,3 +1408,131 @@ test('a chart and its table stand side by side only where the page has room for 
   assert.equal(alone.firstElementChild.firstElementChild.children.length, 1, 'no empty half without a chart');
   assert.doesNotMatch(alone.innerHTML, /2160px/);
 });
+
+/* ---- a change as a label ---- */
+
+const changeIn = async (node) => (await mount(node)).querySelector('[data-change]');
+
+test('a change is a label by itself, and small text in a table row, in a statement column and where asked', async () => {
+  const label = await changeIn(h(ds.ChangeFigure, { current: 118, previous: 100 }));
+  assert.equal(label.dataset.change, 'label');
+  assert.match(label.className, /rounded-full/);
+  assert.match(label.className, /bg-verdict-green-soft/);
+  assert.match(label.className, /in-\[:is\(tr,\[role=row\]\)\]:bg-transparent/, 'a table row takes the fill away with no prop');
+  assert.ok(label.querySelector('svg'), 'with its small arrow');
+  const neutral = await changeIn(h(ds.ChangeFigure, { current: 118, previous: 100, good: 'none' }));
+  assert.match(neutral.className, /bg-foreground\/5/);
+  assert.match(neutral.className, /text-muted-foreground/);
+  for (const props of [{ look: 'text' }, { mark: 'sign' }]) {
+    const plain = await changeIn(h(ds.ChangeFigure, { current: 118, previous: 100, ...props }));
+    assert.equal(plain.dataset.change, 'text');
+    assert.doesNotMatch(plain.className, /bg-|rounded-full/);
+  }
+  const trend = await changeIn(h(ds.TrendFigure, { values: [1, 2, 3], previous: 2 }));
+  assert.equal(trend.dataset.change, 'text');
+});
+
+test('tiles, stat cards and a signed note under a summary tile wear the label', async () => {
+  const tile = await changeIn(h(ds.SelectorTiles, { items: [{ key: 'a', label: 'CM', value: 5, previous: 4 }], selected: ['a'], onSelectedChange() {} }));
+  assert.equal(tile.dataset.change, 'label');
+  const note = await changeIn(h(ds.SummaryTiles, { items: [{ key: 'a', label: 'CM', value: 5, notes: [{ lead: '−3.3%', tone: 'bad', text: 'vs plan $10' }, { lead: '82%', text: 'of goal' }] }] }));
+  assert.match(note.className, /bg-verdict-red-soft/);
+  assert.equal(note.textContent, 'Down 3.3%');
+  const stat = await mount(h(ds.StatCard, { label: 'Revenue', value: '$5', delta: { value: '2%', direction: 'up' } }));
+  assert.match(stat.querySelector('[aria-label="Up 2%"]').className, /rounded-full.*bg-verdict-green-soft/);
+});
+
+test("the last weeks in a table are light blue columns, the last one blue", async () => {
+  const c = await mount(h(ds.TrendFigure, { values: [1, 2, 3] }));
+  assert.deepEqual([...c.querySelectorAll('[aria-hidden] > span')].map((el) => el.className.match(/bg-data-\S+/)[0]), ['bg-data-prev', 'bg-data-prev', 'bg-data-1']);
+});
+
+/* ---- the chosen figure and what a figure means ---- */
+
+const PICKS = [{ key: 'a', label: 'CM', value: 5, meaning: 'Gross profit less ad spend' }, { key: 'b', label: 'Units', value: 9 }];
+
+test('a checkbox only where several can be picked', async () => {
+  const one = await mount(h(ds.SelectorTiles, { items: PICKS, selected: ['a'], max: 1, onSelectedChange() {} }));
+  assert.equal(one.querySelectorAll('[role=checkbox]').length, 0);
+  assert.equal(one.querySelector('.size-3\\.5'), null);
+  assert.equal(one.querySelector('[aria-pressed=true]').className.includes('bg-muted'), true);
+  const two = await mount(h(ds.SelectorTiles, { items: PICKS, selected: ['a'], onSelectedChange() {} }));
+  assert.equal(two.querySelectorAll('[role=checkbox]').length, 2);
+});
+
+test('the name says what the figure means, as a button of its own with no icon', async () => {
+  const picked = [];
+  const c = await mount(h(ds.SelectorTiles, { items: PICKS, selected: ['a'], onSelectedChange: (next) => picked.push(next) }));
+  const name = c.querySelector('[data-meaning]');
+  assert.equal(name.textContent, 'CM, Gross profit less ad spend');
+  assert.equal(name.closest('[role=checkbox]'), null, 'no button inside a button');
+  assert.equal(name.querySelector('svg'), null);
+  const press = async (pointerType, detail) => {
+    if (pointerType) await pointer(name, 'pointerdown', { pointerType });
+    await click(name, { detail });
+  };
+  await press('touch', 1);
+  assert.equal(picked.length, 0, 'a tap only reads it');
+  await press(null, 0);
+  assert.equal(picked.length, 0, 'so does a key');
+  await press('mouse', 1);
+  assert.equal(picked.length, 1, 'a mouse press picks, as anywhere on the tile');
+  for (const [part, props] of [[ds.SummaryTiles, { items: [PICKS[0]] }], [ds.StatCard, { label: 'CM', value: '$5', meaning: 'Gross profit less ad spend' }]]) {
+    assert.ok((await mount(h(part, props))).querySelector('[data-meaning]'), part.name);
+  }
+});
+
+/* ---- the chart picks ---- */
+
+const TWO = { label: 'x', periods: THREE, periodNames: FULL, metric: { label: 'Revenue', values: [100, 200, 400] } };
+const rightLabels = (c) => [...c.querySelectorAll('span.left-full')].map((el) => el.textContent);
+
+test('a chart opens as a line, and the switch reads line, columns, by channel', async () => {
+  const c = await mount(h(ds.NumberChart, TWO));
+  assert.equal(line(c, 'var(--data-1)').length, 1);
+  const views = await mount(h(ds.ChartViewSwitch, { value: 'line', onValueChange() {}, stackedLabel: 'By channel' }));
+  assert.deepEqual([...views.querySelectorAll('[role=radio]')].map((el) => el.getAttribute('title') ?? el.textContent), ['Line', 'Columns', 'By channel']);
+});
+
+test('two figures of one unit share a scale, different units keep their own', async () => {
+  const same = await mount(h(ds.NumberChart, { ...TWO, view: 'columns', second: { label: 'CM', values: [10, 20, 40] } }));
+  assert.deepEqual(rightLabels(same), []);
+  assert.equal(parseFloat(same.querySelector('[data-second]').style.height), 2.5, '10 of 400, not of 40');
+  const other = await mount(h(ds.NumberChart, { ...TWO, view: 'columns', second: { label: 'Units', unit: 'number', values: [10, 20, 40] } }));
+  assert.ok(rightLabels(other).length > 0);
+});
+
+test('last year is a dashed gray line, or the light blue column after this one', async () => {
+  const metric = { label: 'Revenue', values: [1, 2, 3], previous: [1, 1, 1] };
+  const drawn = await mount(h(ds.NumberChart, { ...TWO, metric }));
+  assert.equal(line(drawn, 'var(--data-quiet)')[0].getAttribute('stroke-dasharray'), '3 5');
+  const columns = await mount(h(ds.NumberChart, { ...TWO, view: 'columns', metric }));
+  assert.deepEqual([...columns.querySelector('[data-column]').parentElement.children].map((el) => el.dataset.column), ['actual', 'previous']);
+});
+
+test('the plan is a column beside the actual one, and stays an ink line among lines', async () => {
+  const metric = { label: 'Revenue', values: [1, 2, 3], plan: [2, 2, 2] };
+  const columns = await mount(h(ds.NumberChart, { ...TWO, view: 'columns', metric }));
+  assert.equal(columns.querySelectorAll('[data-column=plan] > div').length, 3);
+  assert.equal(columns.querySelector('[data-column=plan] > div').style.background, 'var(--data-quiet)');
+  assert.equal(line(await mount(h(ds.NumberChart, { ...TWO, metric })), 'var(--foreground)').length, 1);
+});
+
+test('the second line is purple where the page can compare, on or off, and gray elsewhere', async () => {
+  const second = { label: 'Units', unit: 'number', values: [1, 2, 3] };
+  for (const previousPeriodNames of [undefined, EARLIER]) {
+    const c = await mount(h(ds.NumberChart, { ...TWO, second, previousPeriodNames, canCompare: true }));
+    assert.equal(line(c, 'var(--data-4)').length, 1);
+  }
+  assert.equal(line(await mount(h(ds.NumberChart, { ...TWO, second })), 'var(--data-quiet)').length, 1);
+  const tiles = await mount(h(ds.SelectorTiles, { items: PICKS, selected: ['a', 'b'], canCompare: true, onSelectedChange() {} }));
+  assert.deepEqual([...tiles.querySelectorAll('[role=checkbox] > .absolute')].map((el) => el.style.background), ['var(--data-1)', 'var(--data-4)']);
+});
+
+test('a chart without a height of its own grows on a wide screen, one with a height keeps it', async () => {
+  const series = [{ label: 'Units', data: [1, 2] }];
+  for (const part of [ds.LineChart, ds.BarChart]) {
+    assert.ok((await mount(h(part, { series, xLabels: ['a', 'b'] }))).querySelector('[data-plot-probe]'));
+    assert.equal((await mount(h(part, { series, xLabels: ['a', 'b'], height: 120 }))).querySelector('[data-plot-probe]'), null);
+  }
+});
