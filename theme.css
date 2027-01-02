@@ -202,8 +202,8 @@
 
   /* Curv OS chart vocabulary (curv-os-tokens.json v2) — data series ONLY.
      Never on buttons, never as a verdict. */
-  --chart: #1966D0; /* was #2E90FA: 3.2:1 as text, 2.9:1 on its soft fill; lines were already 3:1 */
-  --chart-soft: rgba(25, 102, 208, 0.09);
+  --chart: #2563EB; /* the same blue as data-1: 5.2:1 as text */
+  --chart-soft: rgba(37, 99, 235, 0.09);
   --chart-prev: #9DC6FB;
   /* Second data series, for overlaying a distinct metric on the same chart
      (e.g. Revenue + Gross profit on the P&L). A deliberate second hue — the
@@ -329,9 +329,9 @@
     0 0 0 0.5px rgba(255, 255, 255, 0.12),
     0 4px 12px -2px rgba(0, 0, 0, 0.5);
 
-  --chart: #5BA8FF;
-  --chart-soft: rgba(91, 168, 255, 0.10);
-  --chart-prev: rgba(91, 168, 255, 0.45);
+  --chart: #3B82F6;
+  --chart-soft: rgba(59, 130, 246, 0.10);
+  --chart-prev: #34567F;
   --chart-compare: #A78BFA;
 
   --data-1: #3B82F6;
